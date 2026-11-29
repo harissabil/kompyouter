@@ -11,8 +11,10 @@ dependencies {
 
     implementation(compose.desktop.currentOs)
     implementation(libs.kotlinx.coroutinesSwing)
+}
 
-    implementation(libs.compose.uiToolingPreview)
+sourceSets.main {
+    resources.srcDir(rootDir.resolve("icons/desktop"))
 }
 
 compose.desktop {
@@ -23,6 +25,8 @@ compose.desktop {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "id.harissabil.kompyouter"
             packageVersion = "1.0.0"
+            windows.iconFile.set(rootDir.resolve("icons/desktop/icon.ico"))
+            linux.iconFile.set(rootDir.resolve("icons/desktop/icon.png"))
         }
     }
 }

@@ -1,0 +1,175 @@
+package id.harissabil.kompyouter.microgames
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.util.lerp
+import id.harissabil.kompyouter.core.game.ScenePoint
+import id.harissabil.kompyouter.core.microgames.network.House
+import id.harissabil.kompyouter.core.microgames.network.Mark
+import id.harissabil.kompyouter.core.microgames.network.Packet
+import id.harissabil.kompyouter.core.microgames.network.PacketRush
+import id.harissabil.kompyouter.core.microgames.network.PacketRushRound
+import id.harissabil.kompyouter.theme.Ink
+import id.harissabil.kompyouter.theme.Palette
+import id.harissabil.kompyouter.theme.SCENE_WIDTH
+import id.harissabil.kompyouter.theme.inkCircle
+import id.harissabil.kompyouter.theme.inkLine
+import id.harissabil.kompyouter.theme.inkPath
+import id.harissabil.kompyouter.theme.inkRect
+import id.harissabil.kompyouter.theme.svgPath
+import kotlin.math.sign
+
+private const val BELT_TOP = 372f
+private const val PACKET_WIDTH = 100f
+private const val PACKET_HEIGHT = 70f
+private val packetCenterY = BELT_TOP - PACKET_HEIGHT / 2 - 2f
+private val packetTilts = listOf(-6f, 5f, -10f, 4f, -3f, 7f)
+
+private val stars =
+    listOf(Offset(120f, 70f) to 3f, Offset(300f, 40f) to 2f, Offset(520f, 90f) to 3f) +
+        listOf(Offset(760f, 50f) to 2f, Offset(980f, 80f) to 3f, Offset(1180f, 40f) to 2f)
+private val shore = svgPath("M0 560 Q160 540 320 560 T640 560 T960 560 T1280 560 V720 H0 Z")
+private val junctionSlot = svgPath("M630 310 V430")
+private val roof = svgPath("M0 60 L70 0 L140 60 Z")
+private val packetFlap = svgPath("M4 6 L50 40 L96 6")
+
+fun DrawScope.drawPacketRush(round: PacketRushRound) {
+    drawNightDocks()
+    round.houses.forEach { drawRoute(it) }
+    round.houses.forEach { drawHouse(it) }
+    round.packets.forEachIndexed { index, packet -> drawPacket(packet, packetTilts[index % packetTilts.size], round) }
+}
+
+private fun DrawScope.drawNightDocks() {
+    drawRect(Palette.DocksSky)
+    stars.forEach { (center, radius) -> drawCircle(Palette.Cream, radius, center) }
+    inkCircle(1110f, 110f, 46f, Palette.Cream, 7f)
+    drawCircle(Palette.Case, 9f, Offset(1094f, 98f))
+    drawCircle(Palette.Case, 6f, Offset(1124f, 126f))
+    drawRect(Palette.DocksWater, Offset(0f, 520f))
+    inkPath(shore, Palette.DocksShore, Ink.REGULAR)
+    inkRect(0f, BELT_TOP, 620f, 54f, Palette.DocksBelt, Ink.BOLD, radius = 12f)
+    for (x in 40..600 step 80) inkCircle(x.toFloat(), 399f, 14f, Palette.Copper, Ink.BOLD)
+    inkRect(590f, 300f, 80f, 140f, Palette.Case, Ink.BOLD, radius = 14f)
+    inkLine(junctionSlot, Ink.REGULAR, dashes = floatArrayOf(4f, 16f))
+}
+
+private fun DrawScope.drawRoute(house: House) {
+    val rise = (house.center.y - PacketRush.JUNCTION.y).sign * 20f
+    val start = Offset(680f, PacketRush.JUNCTION.y + rise)
+    val end = Offset(house.center.x - 80f, house.center.y + 6f)
+    val control = Offset(lerp(start.x, end.x, 0.45f), lerp(start.y, end.y, 0.55f))
+    val route =
+        Path().apply {
+            moveTo(start.x, start.y)
+            quadraticTo(control.x, control.y, end.x, end.y)
+        }
+    inkLine(route, Ink.HEAVY, Palette.Cream, dashes = floatArrayOf(4f, 22f))
+}
+
+private fun DrawScope.drawHouse(house: House) {
+    translate(house.center.x - 70f, house.center.y - 78f) {
+        inkPath(roof, Palette.Copper, Ink.BOLD)
+        inkRect(10f, 60f, 120f, 96f, Palette.Cream, Ink.BOLD)
+        inkRect(48f, 96f, 44f, 60f, markColor(house.mark), Ink.BOLD, radius = 6f)
+        drawMark(house.mark, Offset(70f, 122f), 12f)
+    }
+}
+
+private fun DrawScope.drawPacket(
+    packet: Packet,
+    tilt: Float,
+    round: PacketRushRound,
+) {
+    when (packet) {
+        is Packet.Waiting, is Packet.Delivered -> {}
+
+        is Packet.Riding -> {
+            drawEnvelope(packet.mark, Offset(packet.x, packetCenterY), tilt, 1f)
+        }
+
+        is Packet.Flying -> {
+            val progress = ((round.elapsedMillis - packet.launchedAtMillis) / PacketRush.FLIGHT_MILLIS.toFloat())
+            val door = doorOf(packet.house.center)
+            val center = Offset(lerp(packet.fromX, door.x, progress), lerp(packetCenterY, door.y, progress))
+            drawEnvelope(packet.mark, center, tilt * (1 - progress), lerp(1f, 0.45f, progress))
+        }
+    }
+}
+
+private fun doorOf(houseCenter: ScenePoint) = Offset(houseCenter.x, houseCenter.y + 44f)
+
+private fun DrawScope.drawEnvelope(
+    mark: Mark,
+    center: Offset,
+    tilt: Float,
+    size: Float,
+) {
+    if (center.x < -PACKET_WIDTH || center.x > SCENE_WIDTH + PACKET_WIDTH) return
+    rotate(tilt, center) {
+        scale(size, center) {
+            translate(center.x - PACKET_WIDTH / 2, center.y - PACKET_HEIGHT / 2) {
+                inkRect(0f, 0f, PACKET_WIDTH, PACKET_HEIGHT, markColor(mark), 7f, radius = 10f)
+                inkLine(packetFlap, 7f)
+                drawMark(mark, Offset(50f, 56f), 9f)
+            }
+        }
+    }
+}
+
+private fun DrawScope.drawMark(
+    mark: Mark,
+    center: Offset,
+    half: Float,
+) {
+    val (x, y) = center
+    when (mark) {
+        Mark.Circle -> {
+            inkCircle(x, y, half, Palette.Ink, Ink.THIN)
+        }
+
+        Mark.Square -> {
+            inkRect(x - half, y - half, half * 2, half * 2, Palette.Ink, Ink.THIN)
+        }
+
+        Mark.Triangle -> {
+            inkPath(
+                Path().apply {
+                    moveTo(x, y - half)
+                    lineTo(x + half * 1.2f, y + half * 0.9f)
+                    lineTo(x - half * 1.2f, y + half * 0.9f)
+                    close()
+                },
+                Palette.Ink,
+                Ink.THIN,
+            )
+        }
+
+        Mark.Diamond -> {
+            inkPath(
+                Path().apply {
+                    moveTo(x, y - half * 1.2f)
+                    lineTo(x + half * 1.1f, y)
+                    lineTo(x, y + half * 1.2f)
+                    lineTo(x - half * 1.1f, y)
+                    close()
+                },
+                Palette.Ink,
+                Ink.THIN,
+            )
+        }
+    }
+}
+
+private fun markColor(mark: Mark): Color =
+    when (mark) {
+        Mark.Triangle -> Palette.BitsyYellow
+        Mark.Circle -> Palette.GlitchPink
+        Mark.Square -> Palette.GlitchCyan
+        Mark.Diamond -> Palette.KompyLime
+    }

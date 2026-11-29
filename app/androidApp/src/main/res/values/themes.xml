@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.Kompyouter" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ink</item>
+    </style>
+    <color name="ink">#1A1423</color>
+</resources>

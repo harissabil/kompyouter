@@ -1,0 +1,107 @@
+package id.harissabil.kompyouter.art
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import id.harissabil.kompyouter.theme.Ink
+import id.harissabil.kompyouter.theme.Palette
+import id.harissabil.kompyouter.theme.inkCircle
+import id.harissabil.kompyouter.theme.inkLine
+import id.harissabil.kompyouter.theme.inkOval
+import id.harissabil.kompyouter.theme.inkPath
+import id.harissabil.kompyouter.theme.inkRect
+import id.harissabil.kompyouter.theme.svgPath
+
+enum class PaxFace { Speedy, Lost, Delivered }
+
+const val PAX_WIDTH = 320f
+const val PAX_HEIGHT = 364f
+
+private val leftLeg = svgPath("M122 246 L108 296")
+private val rightLeg = svgPath("M198 246 L214 296")
+private val flap = svgPath("M48 72 L160 156 L272 72")
+private val cap = svgPath("M92 68 Q98 18 160 14 Q222 18 228 68 Z")
+private val capBrim = svgPath("M80 66 Q54 66 42 82 Q66 88 104 72 Z")
+private val board = svgPath("M50 330 Q58 314 82 314 H246 Q270 314 278 330")
+private val speedLines = svgPath("M-10 162 H30 M-30 188 H10 M-6 214 H34")
+private val speedyBrows = svgPath("M104 166 l20 6 M216 166 l-20 6")
+private val speedyMouth = svgPath("M130 214 Q160 240 190 214 Z")
+private val lostMouth = svgPath("M136 222 q8 -8 16 0 t16 0 t16 0")
+private val lostMapLines = svgPath("M276 134 L300 160 L320 136 M290 168 H330")
+private val wink = svgPath("M108 188 Q122 178 136 188")
+private val smile = svgPath("M134 218 Q160 236 186 218")
+
+private val iconFlap = svgPath("M30 28 L44 39 L58 28")
+private val iconCap = svgPath("M32 24 Q34 14 44 13 Q54 14 56 24 Z")
+
+fun DrawScope.drawPaxOnSkateboard(
+    face: PaxFace,
+    topLeft: Offset,
+    size: Float,
+    squash: Float = 1f,
+) {
+    translate(topLeft.x, topLeft.y) {
+        scale(size / PAX_WIDTH, Offset.Zero) {
+            inkPath(board, Palette.SchedOrange, 9f)
+            inkCircle(96f, 344f, 16f, Palette.Copper, Ink.BOLD)
+            inkCircle(232f, 344f, 16f, Palette.Copper, Ink.BOLD)
+            scale(1f / squash, squash, Offset(160f, 314f)) {
+                translate(0f, 12f) {
+                    drawPaxBody()
+                    drawPaxFace(face)
+                }
+            }
+        }
+    }
+}
+
+private fun DrawScope.drawPaxBody() {
+    inkLine(leftLeg, 14f)
+    inkLine(rightLeg, 14f)
+    inkOval(100f, 302f, 24f, 11f, Palette.SchedOrange, 7f)
+    inkOval(222f, 302f, 24f, 11f, Palette.SchedOrange, 7f)
+    inkRect(40f, 62f, 240f, 190f, Palette.PaxBlue, Ink.HEAVY, radius = 26f)
+    inkPath(flap, Palette.PaxBlueLight, Ink.HEAVY)
+    inkPath(cap, Palette.GlitchPink, 9f)
+    inkPath(capBrim, Palette.GlitchPink, Ink.BOLD)
+    inkCircle(160f, 14f, 8f, Palette.Cream, 5f)
+}
+
+private fun DrawScope.drawPaxFace(face: PaxFace) {
+    when (face) {
+        PaxFace.Speedy -> {
+            inkLine(speedLines, Ink.BOLD)
+            inkLine(speedyBrows, 7f)
+            inkOval(122f, 186f, 12f, 15f, Palette.Ink)
+            inkOval(198f, 186f, 12f, 15f, Palette.Ink)
+            inkPath(speedyMouth, Palette.Ink, Ink.REGULAR)
+        }
+
+        PaxFace.Lost -> {
+            inkOval(122f, 190f, 10f, 13f, Palette.Ink)
+            inkOval(198f, 186f, 14f, 17f, Palette.Ink)
+            inkLine(lostMouth, Ink.REGULAR)
+            rotate(180f, Offset(300f, 150f)) {
+                inkRect(262f, 118f, 80f, 62f, Palette.Cream, Ink.REGULAR, radius = 6f)
+                inkLine(lostMapLines, 5f)
+            }
+        }
+
+        PaxFace.Delivered -> {
+            inkLine(wink, 7f)
+            inkOval(198f, 186f, 13f, 16f, Palette.Ink)
+            inkLine(smile, 7f)
+        }
+    }
+}
+
+fun DrawScope.drawPaxIcon(center: Offset) {
+    translate(center.x - 44f, center.y - 35f) {
+        inkCircle(44f, 35f, 27f, Palette.PaxBlue, 5f, strokeColor = Palette.Cream)
+        inkRect(28f, 26f, 32f, 24f, Palette.PaxBlueLight, Ink.THIN, radius = 5f)
+        inkLine(iconFlap, Ink.THIN)
+        inkPath(iconCap, Palette.GlitchPink, Ink.HAIRLINE)
+    }
+}
