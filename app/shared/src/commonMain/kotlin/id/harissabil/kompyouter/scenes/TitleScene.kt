@@ -43,8 +43,11 @@ import id.harissabil.kompyouter.art.YOU_HEIGHT
 import id.harissabil.kompyouter.art.drawGlitchPeeking
 import id.harissabil.kompyouter.art.drawKompyWaving
 import id.harissabil.kompyouter.art.drawYouArrow
+import id.harissabil.kompyouter.art.drawYouCursor
 import id.harissabil.kompyouter.core.game.Swipe
 import id.harissabil.kompyouter.core.story.TitleCopy
+import id.harissabil.kompyouter.input.hiddenSystemCursor
+import id.harissabil.kompyouter.input.mouseTracking
 import id.harissabil.kompyouter.input.sceneGestures
 import id.harissabil.kompyouter.theme.GameType
 import id.harissabil.kompyouter.theme.Ink
@@ -85,6 +88,8 @@ fun TitleScene(
     val type = LocalGameType.current
     var size by remember { mutableStateOf(IntSize.Zero) }
     val latestOnStart by rememberUpdatedState(onStart)
+    var mouse by remember { mutableStateOf<Offset?>(null) }
+    val onMouse = remember { { at: Offset? -> mouse = at } }
     val onTap = remember { { _: Offset -> latestOnStart() } }
     val ignoreSwipe = remember { { _: Swipe -> } }
     val viewport = currentViewport(size)
@@ -99,6 +104,8 @@ fun TitleScene(
         modifier
             .fillMaxSize()
             .onSizeChanged { size = it }
+            .hiddenSystemCursor()
+            .mouseTracking(viewport, onMouse)
             .focusRequester(focus)
             .focusable()
             .onKeyEvent { event ->
@@ -107,7 +114,7 @@ fun TitleScene(
                 startKey
             }.sceneGestures(viewport, onTap = onTap, onSwipe = ignoreSwipe),
     ) {
-        drawTitle(viewport, measurer, type, showCursor = cursorOn < 1f)
+        drawTitle(viewport, measurer, type, showCursor = cursorOn < 1f, mouse = mouse)
     }
 }
 
@@ -116,6 +123,7 @@ private fun DrawScope.drawTitle(
     measurer: TextMeasurer,
     type: GameType,
     showCursor: Boolean,
+    mouse: Offset?,
 ) {
     val screen = viewport.screen
     onStage(viewport) {
@@ -125,10 +133,10 @@ private fun DrawScope.drawTitle(
         drawBand(screen)
         drawLogo(measurer, type, showCursor)
         drawKompyWaving(Offset(880f, 320f), KOMPY_SIZE, tiltDegrees = 4f)
-        drawYouArrow(Offset(796f, 470f), YOU_HEIGHT, tiltDegrees = -10f)
         drawGlitchPeeking(screen.anchor(Offset(40f, STAGE_HEIGHT + 34f - GLITCH_PEEK_HEIGHT)))
         drawPressStart(measurer, type)
         drawMadeWith(screen, measurer, type)
+        if (mouse == null) drawYouArrow(Offset(796f, 470f), YOU_HEIGHT, tiltDegrees = -10f) else drawYouCursor(mouse)
     }
 }
 
