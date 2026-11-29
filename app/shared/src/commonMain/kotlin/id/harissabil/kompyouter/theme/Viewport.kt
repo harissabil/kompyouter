@@ -1,13 +1,19 @@
 package id.harissabil.kompyouter.theme
 
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.toSize
 
 const val STAGE_WIDTH = 1280f
 const val STAGE_HEIGHT = 720f
@@ -45,6 +51,10 @@ fun viewport(
         )
     return Viewport(scale, offset, screen, safe)
 }
+
+@Composable
+fun currentViewport(size: IntSize): Viewport =
+    viewport(size.toSize(), WindowInsets.displayCutout, LocalDensity.current, LocalLayoutDirection.current)
 
 fun DrawScope.onStage(
     viewport: Viewport,

@@ -23,6 +23,13 @@ object Palette {
     val GaryPurple = Color(0xFF8B6CF6)
     val InterTeal = Color(0xFF2EC4B6)
 
+    val BoardDot = Color(0xFF2A9270)
+    val BoardTrace = Color(0xFF14513D)
+    val BoardPad = Color(0xFFF2D49B)
+    val BoardText = Color(0xFFD8F0E4)
+    val KompyLimeDeep = Color(0xFF8FDE47)
+    val KompyTongue = Color(0xFFFF6F91)
+
     val DocksSky = Color(0xFF2C3E7A)
     val DocksWater = Color(0xFF1B2A5C)
     val DocksShore = Color(0xFF23367A)

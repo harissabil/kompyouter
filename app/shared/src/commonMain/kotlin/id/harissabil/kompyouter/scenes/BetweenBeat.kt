@@ -4,8 +4,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.PointMode
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
@@ -24,6 +22,7 @@ import id.harissabil.kompyouter.theme.STAGE_WIDTH
 import id.harissabil.kompyouter.theme.Sticker
 import id.harissabil.kompyouter.theme.Viewport
 import id.harissabil.kompyouter.theme.anchor
+import id.harissabil.kompyouter.theme.drawDots
 import id.harissabil.kompyouter.theme.drawSticker
 import id.harissabil.kompyouter.theme.easeOut
 import id.harissabil.kompyouter.theme.inkLine
@@ -31,7 +30,6 @@ import id.harissabil.kompyouter.theme.inkRect
 import id.harissabil.kompyouter.theme.progress
 import id.harissabil.kompyouter.theme.svgPath
 import kotlin.math.PI
-import kotlin.math.floor
 import kotlin.math.sin
 
 sealed interface Banner {
@@ -72,7 +70,7 @@ fun DrawScope.drawBetweenBeat(
     val screen = viewport.screen
     val safe = viewport.safe
     drawRect(Palette.PaxBlue, screen.topLeft, screen.size)
-    drawPoints(halftone(screen), PointMode.Points, Palette.PaxBlueLight, strokeWidth = 10f, cap = StrokeCap.Round)
+    drawDots(screen, HALFTONE_STEP, 5f, Palette.PaxBlueLight)
     flyingLetters.forEach { (stagePoint, angle) ->
         val center = screen.anchor(stagePoint)
         rotate(angle, center) { inkRect(center.x - 35f, center.y - 24f, 70f, 48f, Palette.Cream, Ink.REGULAR, 8f) }
@@ -98,14 +96,6 @@ fun DrawScope.drawBetweenBeat(
         size = PAX_SIZE,
         squash = squash,
     )
-}
-
-private fun halftone(screen: Rect): List<Offset> {
-    val columns = floor(screen.left / HALFTONE_STEP).toInt()..floor(screen.right / HALFTONE_STEP).toInt()
-    val rows = floor(screen.top / HALFTONE_STEP).toInt()..floor(screen.bottom / HALFTONE_STEP).toInt()
-    return columns.flatMap { column ->
-        rows.map { row -> Offset(15f + column * HALFTONE_STEP, 15f + row * HALFTONE_STEP) }
-    }
 }
 
 private fun DrawScope.drawLives(

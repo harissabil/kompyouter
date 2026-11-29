@@ -2,8 +2,6 @@ package id.harissabil.kompyouter.scenes
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,12 +21,9 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.toSize
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,6 +37,7 @@ import id.harissabil.kompyouter.core.microgames.network.PacketRush
 import id.harissabil.kompyouter.core.microgames.network.PacketRushRound
 import id.harissabil.kompyouter.core.story.StageCopy
 import id.harissabil.kompyouter.input.BackPress
+import id.harissabil.kompyouter.input.OnFullscreenExit
 import id.harissabil.kompyouter.input.sceneGestures
 import id.harissabil.kompyouter.microgames.FrameState
 import id.harissabil.kompyouter.microgames.drawMicrogameFrame
@@ -49,9 +45,9 @@ import id.harissabil.kompyouter.microgames.drawPacketRush
 import id.harissabil.kompyouter.theme.GameType
 import id.harissabil.kompyouter.theme.LocalGameType
 import id.harissabil.kompyouter.theme.Viewport
+import id.harissabil.kompyouter.theme.currentViewport
 import id.harissabil.kompyouter.theme.onStage
 import id.harissabil.kompyouter.theme.rememberReduceMotion
-import id.harissabil.kompyouter.theme.viewport
 import kotlin.random.Random
 
 @Composable
@@ -68,14 +64,12 @@ fun StageScene(
     }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { holder.onPause() }
     BackPress(holder::onBack)
+    OnFullscreenExit(holder::onPause)
     val measurer = rememberTextMeasurer()
     val type = LocalGameType.current
     val reduceMotion = rememberReduceMotion()
-    val density = LocalDensity.current
-    val direction = LocalLayoutDirection.current
-    val cutout = WindowInsets.displayCutout
     var size by remember { mutableStateOf(IntSize.Zero) }
-    val viewport = viewport(size.toSize(), cutout, density, direction)
+    val viewport = currentViewport(size)
     val canQuit = onQuit != null
     val onStageTap =
         remember(holder, viewport, onQuit) {

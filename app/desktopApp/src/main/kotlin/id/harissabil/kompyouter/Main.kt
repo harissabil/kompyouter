@@ -36,7 +36,7 @@ fun main() {
                 toggleFullscreen
             },
         ) {
-            App(rotateInPortrait = false, onQuit = ::exitApplication)
+            App(rotateInPortrait = false, onStart = {}, onQuit = ::exitApplication)
         }
     }
 }

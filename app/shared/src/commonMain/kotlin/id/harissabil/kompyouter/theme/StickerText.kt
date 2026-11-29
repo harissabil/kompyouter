@@ -1,6 +1,7 @@
 package id.harissabil.kompyouter.theme
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -14,6 +15,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.toSize
 
 data class Sticker(
     val fontFamily: FontFamily,
@@ -33,14 +35,7 @@ fun DrawScope.drawSticker(
     scale: Float = 1f,
     alpha: Float = 1f,
 ) {
-    val style =
-        TextStyle(
-            fontFamily = sticker.fontFamily,
-            fontWeight = sticker.weight,
-            fontSize = (sticker.fontSize / density / fontScale).sp,
-            lineHeight = (sticker.fontSize / density / fontScale).sp,
-        )
-    val layout = measurer.measure(text, style)
+    val layout = measurer.measure(text, stickerStyle(sticker))
     val topLeft = Offset(center.x - layout.size.width / 2f, center.y - layout.size.height / 2f)
     val outline = Stroke(width = sticker.outline, join = StrokeJoin.Round)
     rotate(rotationDegrees, center) {
@@ -52,3 +47,17 @@ fun DrawScope.drawSticker(
         }
     }
 }
+
+fun DrawScope.measureSticker(
+    measurer: TextMeasurer,
+    text: String,
+    sticker: Sticker,
+): Size = measurer.measure(text, stickerStyle(sticker)).size.toSize()
+
+private fun DrawScope.stickerStyle(sticker: Sticker) =
+    TextStyle(
+        fontFamily = sticker.fontFamily,
+        fontWeight = sticker.weight,
+        fontSize = (sticker.fontSize / density / fontScale).sp,
+        lineHeight = (sticker.fontSize / density / fontScale).sp,
+    )
