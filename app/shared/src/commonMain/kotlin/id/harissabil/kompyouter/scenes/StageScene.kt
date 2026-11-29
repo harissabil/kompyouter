@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import id.harissabil.kompyouter.art.PaxFace
 import id.harissabil.kompyouter.art.drawPaxIcon
+import id.harissabil.kompyouter.art.drawYouCursor
 import id.harissabil.kompyouter.core.game.Beat
 import id.harissabil.kompyouter.core.game.Outcome
 import id.harissabil.kompyouter.core.game.Reaction
@@ -38,6 +39,7 @@ import id.harissabil.kompyouter.core.microgames.network.PacketRushRound
 import id.harissabil.kompyouter.core.story.StageCopy
 import id.harissabil.kompyouter.input.BackPress
 import id.harissabil.kompyouter.input.OnFullscreenExit
+import id.harissabil.kompyouter.input.mouseTracking
 import id.harissabil.kompyouter.input.sceneGestures
 import id.harissabil.kompyouter.microgames.FrameState
 import id.harissabil.kompyouter.microgames.drawMicrogameFrame
@@ -70,6 +72,8 @@ fun StageScene(
     val type = LocalGameType.current
     val reduceMotion = rememberReduceMotion()
     var size by remember { mutableStateOf(IntSize.Zero) }
+    var mouse by remember { mutableStateOf<Offset?>(null) }
+    val onMouse = remember { { at: Offset? -> mouse = at } }
     val viewport = currentViewport(size)
     val onStageTap =
         remember(holder, viewport, onQuit) {
@@ -79,6 +83,7 @@ fun StageScene(
         modifier
             .fillMaxSize()
             .onSizeChanged { size = it }
+            .mouseTracking(viewport, onMouse)
             .focusRequester(focus)
             .focusable()
             .onKeyEvent { event ->
@@ -103,6 +108,7 @@ fun StageScene(
                     )
                 }
             }
+            mouse?.let { drawYouCursor(it) }
         }
     }
 }

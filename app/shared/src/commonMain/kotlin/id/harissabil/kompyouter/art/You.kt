@@ -14,7 +14,16 @@ import id.harissabil.kompyouter.theme.svgPath
 const val YOU_WIDTH = 96f
 const val YOU_HEIGHT = 120f
 
+private const val ARROW_TIP_X = 14f
+private const val ARROW_TIP_Y = 8f
+const val YOU_CURSOR_HEIGHT = 72f
+
 private val arrow = svgPath("M14 8 L14 96 L36 76 L52 110 L70 102 L54 70 L84 70 Z")
+
+fun DrawScope.drawYouCursor(tip: Offset) {
+    val scale = YOU_CURSOR_HEIGHT / YOU_HEIGHT
+    drawYouArrow(Offset(tip.x - ARROW_TIP_X * scale, tip.y - ARROW_TIP_Y * scale), YOU_CURSOR_HEIGHT, tiltDegrees = 0f)
+}
 
 fun DrawScope.drawYouArrow(
     topLeft: Offset,

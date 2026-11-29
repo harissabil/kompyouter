@@ -14,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -42,7 +43,10 @@ import id.harissabil.kompyouter.art.YOU_HEIGHT
 import id.harissabil.kompyouter.art.drawGlitchPeeking
 import id.harissabil.kompyouter.art.drawKompyWaving
 import id.harissabil.kompyouter.art.drawYouArrow
+import id.harissabil.kompyouter.art.drawYouCursor
+import id.harissabil.kompyouter.core.game.Swipe
 import id.harissabil.kompyouter.core.story.TitleCopy
+import id.harissabil.kompyouter.input.mouseTracking
 import id.harissabil.kompyouter.input.sceneGestures
 import id.harissabil.kompyouter.theme.GameType
 import id.harissabil.kompyouter.theme.Ink
@@ -82,6 +86,11 @@ fun TitleScene(
     val measurer = rememberTextMeasurer()
     val type = LocalGameType.current
     var size by remember { mutableStateOf(IntSize.Zero) }
+    var mouse by remember { mutableStateOf<Offset?>(null) }
+    val latestOnStart by rememberUpdatedState(onStart)
+    val onTap = remember { { _: Offset -> latestOnStart() } }
+    val ignoreSwipe = remember { { _: Swipe -> } }
+    val onMouse = remember { { at: Offset? -> mouse = at } }
     val viewport = currentViewport(size)
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
@@ -94,15 +103,16 @@ fun TitleScene(
         modifier
             .fillMaxSize()
             .onSizeChanged { size = it }
+            .mouseTracking(viewport, onMouse)
             .focusRequester(focus)
             .focusable()
             .onKeyEvent { event ->
                 val startKey = event.key == Key.Enter || event.key == Key.Spacebar
                 if (startKey && event.type == KeyEventType.KeyDown) onStart()
                 startKey
-            }.sceneGestures(viewport, onTap = { onStart() }, onSwipe = {}),
+            }.sceneGestures(viewport, onTap = onTap, onSwipe = ignoreSwipe),
     ) {
-        drawTitle(viewport, measurer, type, showCursor = cursorOn < 1f)
+        drawTitle(viewport, measurer, type, showCursor = cursorOn < 1f, mouse = mouse)
     }
 }
 
@@ -111,6 +121,7 @@ private fun DrawScope.drawTitle(
     measurer: TextMeasurer,
     type: GameType,
     showCursor: Boolean,
+    mouse: Offset?,
 ) {
     val screen = viewport.screen
     onStage(viewport) {
@@ -124,6 +135,7 @@ private fun DrawScope.drawTitle(
         drawGlitchPeeking(screen.anchor(Offset(40f, STAGE_HEIGHT + 34f - GLITCH_PEEK_HEIGHT)))
         drawPressStart(measurer, type)
         drawMadeWith(screen, measurer, type)
+        mouse?.let { drawYouCursor(it) }
     }
 }
 
