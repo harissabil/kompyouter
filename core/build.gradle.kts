@@ -8,31 +8,29 @@ plugins {
 
 kotlin {
     jvm()
-    js {
-        browser()
-    }
+
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
         browser()
     }
+
     android {
-       namespace = "id.harissabil.kompyouter.core"
-       compileSdk = libs.versions.android.compileSdk.get().toInt()
-       minSdk = libs.versions.android.minSdk.get().toInt()
-       compilerOptions {
-           jvmTarget = JvmTarget.JVM_11
-       }
-       androidResources {
-           enable = true
-       }
-       withHostTest {
-           isIncludeAndroidResources = true
-       }
-    }
-    sourceSets {
-        commonMain.dependencies {
-            // put your Multiplatform dependencies here
+        namespace = "id.harissabil.kompyouter.core"
+        compileSdk =
+            libs.versions.android.compileSdk
+                .get()
+                .toInt()
+        minSdk =
+            libs.versions.android.minSdk
+                .get()
+                .toInt()
+        compilerOptions {
+            jvmTarget = JvmTarget.JVM_11
         }
+        withHostTest {}
+    }
+
+    sourceSets {
         commonTest.dependencies {
             implementation(libs.kotlin.test)
         }

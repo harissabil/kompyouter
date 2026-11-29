@@ -308,3 +308,6 @@ CLAUDE.local.md
 docs/progress.md
 
 # End of https://www.toptal.com/developers/gitignore/api/android,kotlin,java,jetbrains,androidstudio
+
+# Kotlin compiler metadata
+.kotlin/
