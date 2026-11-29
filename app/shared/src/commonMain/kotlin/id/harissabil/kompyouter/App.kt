@@ -19,7 +19,6 @@ private enum class Scene { Title, Stage }
 fun App(
     rotateInPortrait: Boolean,
     onStart: () -> Unit,
-    onQuit: (() -> Unit)?,
 ) {
     KompyouterTheme {
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -39,7 +38,7 @@ fun App(
                 }
 
                 else -> {
-                    StageScene(onQuit)
+                    StageScene(onQuit = { scene = Scene.Title })
                 }
             }
         }

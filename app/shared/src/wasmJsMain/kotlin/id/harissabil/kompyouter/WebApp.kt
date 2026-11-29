@@ -14,6 +14,6 @@ import org.jetbrains.compose.resources.preloadFont
 fun WebApp() {
     val fonts = listOf(preloadFont(Res.font.lilita_one), preloadFont(Res.font.baloo_2), preloadFont(Res.font.vt323))
     if (fonts.all { it.value != null }) {
-        App(rotateInPortrait = true, onStart = { document.documentElement?.requestFullscreen() }, onQuit = null)
+        App(rotateInPortrait = true, onStart = { document.documentElement?.requestFullscreen() })
     }
 }

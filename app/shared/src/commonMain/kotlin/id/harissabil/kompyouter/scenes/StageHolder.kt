@@ -30,6 +30,10 @@ class StageHolder(
         MutableStateFlow(StageState(stage.start(seeds.nextLong(), nowMillis = 0), 0, Overlay.None))
     val state: StateFlow<StageState> = mutableState.asStateFlow()
 
+    fun onFramesStart() {
+        lastFrameMillis = null
+    }
+
     fun onFrame(frameMillis: Long) {
         val elapsed = frameMillis - (lastFrameMillis ?: frameMillis)
         lastFrameMillis = frameMillis
@@ -89,6 +93,10 @@ class StageHolder(
 
     fun onAskQuit() {
         mutableState.update { it.copy(overlay = Overlay.ConfirmQuit) }
+    }
+
+    fun onQuit() {
+        mutableState.update(::restarted)
     }
 
     private fun restarted(state: StageState) =

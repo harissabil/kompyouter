@@ -42,10 +42,7 @@ fun pauseChipBounds(safe: Rect): Rect =
         safe.top + CHIP_MARGIN + CHIP_HEIGHT,
     )
 
-fun menuButtons(
-    overlay: Overlay,
-    canQuit: Boolean,
-): List<MenuButton> {
+fun menuButtons(overlay: Overlay): List<MenuButton> {
     val entries =
         when (overlay) {
             Overlay.None -> {
@@ -53,10 +50,10 @@ fun menuButtons(
             }
 
             Overlay.Paused -> {
-                listOfNotNull(
+                listOf(
                     Triple(MenuChoice.Resume, PauseCopy.RESUME, Palette.KompyLime),
                     Triple(MenuChoice.Restart, PauseCopy.RESTART, Palette.Cream),
-                    Triple(MenuChoice.Quit, PauseCopy.QUIT, Palette.Cream).takeIf { canQuit },
+                    Triple(MenuChoice.Quit, PauseCopy.QUIT, Palette.Cream),
                 )
             }
 
@@ -99,7 +96,6 @@ fun DrawScope.drawPauseChip(
 
 fun DrawScope.drawPauseOverlay(
     overlay: Overlay,
-    canQuit: Boolean,
     screen: Rect,
     measurer: TextMeasurer,
     type: GameType,
@@ -110,7 +106,7 @@ fun DrawScope.drawPauseOverlay(
             Overlay.Paused -> PauseCopy.PAUSED
             Overlay.ConfirmQuit -> PauseCopy.QUIT_QUESTION
         }
-    val buttons = menuButtons(overlay, canQuit)
+    val buttons = menuButtons(overlay)
     val titleCenterY = buttons.first().bounds.top - TITLE_GAP - titleSize(overlay) / 2
     drawRect(Palette.Ink, screen.topLeft, screen.size, alpha = DIM_ALPHA)
     drawSticker(

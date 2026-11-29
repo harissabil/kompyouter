@@ -52,7 +52,7 @@ import kotlin.random.Random
 
 @Composable
 fun StageScene(
-    onQuit: (() -> Unit)?,
+    onQuit: () -> Unit,
     modifier: Modifier = Modifier,
     holder: StageHolder = viewModel { StageHolder(Random.Default) },
 ) {
@@ -60,6 +60,7 @@ fun StageScene(
     val focus = remember { FocusRequester() }
     LaunchedEffect(holder) {
         focus.requestFocus()
+        holder.onFramesStart()
         while (true) withFrameMillis(holder::onFrame)
     }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { holder.onPause() }
@@ -70,7 +71,6 @@ fun StageScene(
     val reduceMotion = rememberReduceMotion()
     var size by remember { mutableStateOf(IntSize.Zero) }
     val viewport = currentViewport(size)
-    val canQuit = onQuit != null
     val onStageTap =
         remember(holder, viewport, onQuit) {
             { point: Offset -> tapStage(point, holder, viewport, onQuit) }
@@ -97,7 +97,6 @@ fun StageScene(
                 Overlay.Paused, Overlay.ConfirmQuit -> {
                     drawPauseOverlay(
                         state.overlay,
-                        canQuit,
                         viewport.screen,
                         measurer,
                         type,
@@ -112,18 +111,33 @@ private fun tapStage(
     point: Offset,
     holder: StageHolder,
     viewport: Viewport,
-    onQuit: (() -> Unit)?,
+    onQuit: () -> Unit,
 ) {
     val overlay = holder.state.value.overlay
-    val button = menuButtons(overlay, canQuit = onQuit != null).firstOrNull { point in it.bounds }
+    val button = menuButtons(overlay).firstOrNull { point in it.bounds }
     when {
         button != null -> {
             when (button.choice) {
-                MenuChoice.Resume -> holder.onResume()
-                MenuChoice.Restart -> holder.onRestart()
-                MenuChoice.Quit -> holder.onAskQuit()
-                MenuChoice.KeepPlaying -> holder.onBack()
-                MenuChoice.ConfirmQuit -> onQuit?.invoke()
+                MenuChoice.Resume -> {
+                    holder.onResume()
+                }
+
+                MenuChoice.Restart -> {
+                    holder.onRestart()
+                }
+
+                MenuChoice.Quit -> {
+                    holder.onAskQuit()
+                }
+
+                MenuChoice.KeepPlaying -> {
+                    holder.onBack()
+                }
+
+                MenuChoice.ConfirmQuit -> {
+                    holder.onQuit()
+                    onQuit()
+                }
             }
         }
 
