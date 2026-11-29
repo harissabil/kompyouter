@@ -9,10 +9,13 @@ import id.harissabil.kompyouter.scenes.StageScene
 import id.harissabil.kompyouter.theme.KompyouterTheme
 
 @Composable
-fun App(rotateInPortrait: Boolean) {
+fun App(
+    rotateInPortrait: Boolean,
+    onQuit: (() -> Unit)?,
+) {
     KompyouterTheme {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            if (rotateInPortrait && maxHeight > maxWidth) RotateDeviceScene() else StageScene()
+            if (rotateInPortrait && maxHeight > maxWidth) RotateDeviceScene() else StageScene(onQuit)
         }
     }
 }

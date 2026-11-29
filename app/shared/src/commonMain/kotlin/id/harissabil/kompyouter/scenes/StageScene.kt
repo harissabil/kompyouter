@@ -8,15 +8,29 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.toSize
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import id.harissabil.kompyouter.art.PaxFace
@@ -27,6 +41,7 @@ import id.harissabil.kompyouter.core.game.Reaction
 import id.harissabil.kompyouter.core.microgames.network.PacketRush
 import id.harissabil.kompyouter.core.microgames.network.PacketRushRound
 import id.harissabil.kompyouter.core.story.StageCopy
+import id.harissabil.kompyouter.input.BackPress
 import id.harissabil.kompyouter.input.sceneGestures
 import id.harissabil.kompyouter.microgames.FrameState
 import id.harissabil.kompyouter.microgames.drawMicrogameFrame
@@ -41,6 +56,7 @@ import kotlin.random.Random
 
 @Composable
 fun StageScene(
+    onQuit: (() -> Unit)?,
     modifier: Modifier = Modifier,
     holder: StageHolder = viewModel { StageHolder(Random.Default) },
 ) {
@@ -50,21 +66,80 @@ fun StageScene(
         focus.requestFocus()
         while (true) withFrameMillis(holder::onFrame)
     }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { holder.onPause() }
+    BackPress(holder::onBack)
     val measurer = rememberTextMeasurer()
     val type = LocalGameType.current
     val reduceMotion = rememberReduceMotion()
-    val cutout = WindowInsets.displayCutout
+    val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
+    val cutout = WindowInsets.displayCutout
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    val viewport = viewport(size.toSize(), cutout, density, direction)
+    val canQuit = onQuit != null
+    val onStageTap =
+        remember(holder, viewport, onQuit) {
+            { point: Offset -> tapStage(point, holder, viewport, onQuit) }
+        }
     Canvas(
         modifier
             .fillMaxSize()
-            .focusRequester(
-                focus,
-            ).focusable()
-            .sceneGestures(onTap = holder::onTap, onSwipe = holder::onSwipe),
+            .onSizeChanged { size = it }
+            .focusRequester(focus)
+            .focusable()
+            .onKeyEvent { event ->
+                val pauseKey = event.key == Key.Escape || event.key == Key.P
+                if (pauseKey && event.type == KeyEventType.KeyDown) holder.onBack()
+                pauseKey
+            }.sceneGestures(viewport, onTap = onStageTap, onSwipe = holder::onSwipe),
     ) {
-        val viewport = viewport(size, cutout, this, direction)
-        onStage(viewport) { drawStage(state, viewport, measurer, type, reduceMotion) }
+        onStage(viewport) {
+            drawStage(state, viewport, measurer, type, reduceMotion)
+            when (state.overlay) {
+                Overlay.None -> {
+                    drawPauseChip(viewport.safe, measurer, type)
+                }
+
+                Overlay.Paused, Overlay.ConfirmQuit -> {
+                    drawPauseOverlay(
+                        state.overlay,
+                        canQuit,
+                        viewport.screen,
+                        measurer,
+                        type,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun tapStage(
+    point: Offset,
+    holder: StageHolder,
+    viewport: Viewport,
+    onQuit: (() -> Unit)?,
+) {
+    val overlay = holder.state.value.overlay
+    val button = menuButtons(overlay, canQuit = onQuit != null).firstOrNull { point in it.bounds }
+    when {
+        button != null -> {
+            when (button.choice) {
+                MenuChoice.Resume -> holder.onResume()
+                MenuChoice.Restart -> holder.onRestart()
+                MenuChoice.Quit -> holder.onAskQuit()
+                MenuChoice.KeepPlaying -> holder.onBack()
+                MenuChoice.ConfirmQuit -> onQuit?.invoke()
+            }
+        }
+
+        overlay == Overlay.None && point in pauseChipBounds(viewport.safe) -> {
+            holder.onPause()
+        }
+
+        else -> {
+            holder.onTap()
+        }
     }
 }
 

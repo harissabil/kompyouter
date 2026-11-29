@@ -33,6 +33,9 @@ kotlin {
         }
     }
     sourceSets {
+        androidMain.dependencies {
+            implementation(libs.androidx.activity.compose)
+        }
         commonMain.dependencies {
             api(project(":core"))
             implementation(libs.compose.runtime)
