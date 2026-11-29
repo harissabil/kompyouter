@@ -39,6 +39,7 @@ import id.harissabil.kompyouter.core.microgames.network.PacketRushRound
 import id.harissabil.kompyouter.core.story.StageCopy
 import id.harissabil.kompyouter.input.BackPress
 import id.harissabil.kompyouter.input.OnFullscreenExit
+import id.harissabil.kompyouter.input.hiddenSystemCursor
 import id.harissabil.kompyouter.input.mouseTracking
 import id.harissabil.kompyouter.input.sceneGestures
 import id.harissabil.kompyouter.microgames.FrameState
@@ -83,6 +84,7 @@ fun StageScene(
         modifier
             .fillMaxSize()
             .onSizeChanged { size = it }
+            .hiddenSystemCursor()
             .mouseTracking(viewport, onMouse)
             .focusRequester(focus)
             .focusable()
