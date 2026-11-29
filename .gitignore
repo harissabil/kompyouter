@@ -305,7 +305,7 @@ obj/
 # Claude Code local/personal files
 .claude/
 CLAUDE.local.md
-docs/progress.md
+docs/
 
 # End of https://www.toptal.com/developers/gitignore/api/android,kotlin,java,jetbrains,androidstudio
 
