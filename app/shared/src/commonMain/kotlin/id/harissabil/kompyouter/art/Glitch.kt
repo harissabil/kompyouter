@@ -18,9 +18,12 @@ private val leftBrow = svgPath("M68 112 l24 8")
 private val rightBrow = svgPath("M140 112 l-24 8")
 private val grin = svgPath("M70 140 L84 152 L98 138 L112 152 L126 138 L140 150")
 
-fun DrawScope.drawGlitchPeeking(topLeft: Offset) {
+fun DrawScope.drawGlitchPeeking(
+    topLeft: Offset,
+    echoShift: Offset,
+) {
     translate(topLeft.x, topLeft.y) {
-        translate(-10f, 4f) { drawPath(spikes, Palette.GlitchCyan) }
+        translate(-10f + echoShift.x, 4f + echoShift.y) { drawPath(spikes, Palette.GlitchCyan) }
         inkPath(spikes, Palette.GlitchPink, Ink.BOLD)
         inkLine(leftBrow, Ink.BOLD)
         inkLine(rightBrow, Ink.BOLD)

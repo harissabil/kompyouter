@@ -9,11 +9,16 @@ import kotlinx.browser.document
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.preloadFont
 
-@OptIn(ExperimentalResourceApi::class, ExperimentalWasmJsInterop::class)
+@OptIn(ExperimentalResourceApi::class)
 @Composable
 fun WebApp() {
     val fonts = listOf(preloadFont(Res.font.lilita_one), preloadFont(Res.font.baloo_2), preloadFont(Res.font.vt323))
     if (fonts.all { it.value != null }) {
-        App(rotateInPortrait = true, onStart = { document.documentElement?.requestFullscreen() })
+        App(rotateInPortrait = true, onStart = ::enterFullscreen)
     }
+}
+
+@OptIn(ExperimentalWasmJsInterop::class)
+private fun enterFullscreen() {
+    document.documentElement?.requestFullscreen()?.catch { null }
 }

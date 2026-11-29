@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.TextMeasurer
@@ -22,6 +23,7 @@ import id.harissabil.kompyouter.theme.inkCircle
 import id.harissabil.kompyouter.theme.inkLine
 import id.harissabil.kompyouter.theme.overshoot
 import id.harissabil.kompyouter.theme.progress
+import id.harissabil.kompyouter.theme.spring
 import id.harissabil.kompyouter.theme.svgPath
 
 private const val FUSE_BAR_HEIGHT = 70f
@@ -36,6 +38,7 @@ data class FrameState(
     val command: String,
     val beatMillis: Long,
     val fuseLeft: Float,
+    val fuseMillisLeft: Long,
     val result: Outcome?,
 )
 
@@ -47,22 +50,31 @@ fun DrawScope.drawMicrogameFrame(
     reduceMotion: Boolean,
     drawHostIcon: DrawScope.(Offset) -> Unit,
 ) {
-    if (frame.result == null) drawCommand(frame, measurer, type, reduceMotion)
-    drawFuse(frame.fuseLeft, viewport.screen, viewport.safe, drawHostIcon)
-    frame.result?.let { drawResult(it, frame.beatMillis, reduceMotion) }
+    if (frame.result == null) drawCommand(frame, viewport.screen, measurer, type, reduceMotion)
+    val warning = frame.result == null && frame.fuseMillisLeft < Motion.FUSE_WARNING_MILLIS && !reduceMotion
+    val sparkScale = if (warning) lerp(1.6f, 1f, frame.fuseMillisLeft.toFloat() / Motion.FUSE_WARNING_MILLIS) else 1f
+    drawFuse(frame.fuseLeft, sparkScale, viewport.screen, viewport.safe, drawHostIcon)
+    frame.result?.let { drawResult(it, frame.beatMillis, viewport.screen, reduceMotion) }
 }
 
 private fun DrawScope.drawCommand(
     frame: FrameState,
+    screen: Rect,
     measurer: TextMeasurer,
     type: GameType,
     reduceMotion: Boolean,
 ) {
     val leaving = progress(frame.beatMillis - Stage.COMMAND_MILLIS, Motion.SHRINK_MILLIS)
     if (leaving >= 1f) return
-    val arriving = progress(frame.beatMillis, if (reduceMotion) Motion.FADE_MILLIS else Motion.POP_MILLIS)
-    val scale = if (reduceMotion) 1f else lerp(0.4f, 1f, overshoot(arriving)) * lerp(1f, 0.5f, leaving)
+    val arriving = progress(frame.beatMillis, Motion.FADE_MILLIS)
+    val slam = lerp(1.6f, 1f, spring(frame.beatMillis, Motion.COMMAND_DAMPING, Motion.COMMAND_STIFFNESS))
+    val scale = if (reduceMotion) 1f else slam * lerp(1f, 0.5f, leaving)
     val alpha = if (reduceMotion) arriving * (1f - leaving) else 1f - leaving
+    if (!reduceMotion &&
+        frame.beatMillis < Motion.COMMAND_FLASH_MILLIS
+    ) {
+        drawRect(Palette.White, screen.topLeft, screen.size, alpha = 0.7f)
+    }
     drawSticker(
         measurer = measurer,
         text = frame.command,
@@ -76,6 +88,7 @@ private fun DrawScope.drawCommand(
 
 private fun DrawScope.drawFuse(
     fuseLeft: Float,
+    sparkScale: Float,
     screen: Rect,
     safe: Rect,
     drawHostIcon: DrawScope.(Offset) -> Unit,
@@ -91,8 +104,10 @@ private fun DrawScope.drawFuse(
             inkLine(burning, 12f, Palette.Copper)
             inkLine(burning, Ink.THIN, dashes = floatArrayOf(6f, 14f))
             translate(sparkX, fuseY) {
-                drawPath(spark, Palette.BitsyYellow)
-                inkLine(spark, Ink.THIN, Palette.SchedOrange)
+                scale(sparkScale, Offset.Zero) {
+                    drawPath(spark, Palette.BitsyYellow)
+                    inkLine(spark, Ink.THIN, Palette.SchedOrange)
+                }
             }
         }
         drawHostIcon(Offset(44f, fuseY))
@@ -102,22 +117,31 @@ private fun DrawScope.drawFuse(
 private fun DrawScope.drawResult(
     outcome: Outcome,
     beatMillis: Long,
+    screen: Rect,
     reduceMotion: Boolean,
 ) {
-    val arriving = progress(beatMillis, Motion.POP_MILLIS)
+    if (outcome == Outcome.Lost && beatMillis < Motion.CRASH_FLASH_MILLIS && !reduceMotion) {
+        drawRect(Palette.CrashBlue, screen.topLeft, screen.size, alpha = 0.85f)
+    }
+    val landMillis = if (outcome == Outcome.Won) beatMillis - Motion.HIT_STOP_MILLIS else beatMillis
+    if (landMillis < 0) return
     val center = Offset(STAGE_WIDTH / 2, 330f)
-    val scale = if (reduceMotion) 1f else lerp(0.3f, 1f, overshoot(arriving))
-    scale(scale, center) {
-        inkCircle(center.x, center.y + Ink.SHADOW_OFFSET, 96f, Palette.Ink, Ink.HEAVY)
-        when (outcome) {
-            Outcome.Won -> {
-                inkCircle(center.x, center.y, 96f, Palette.KompyLime, Ink.HEAVY)
-                translate(center.x, center.y) { inkLine(check, 22f) }
-            }
+    val landed = spring(landMillis, Motion.COMMAND_DAMPING, Motion.COMMAND_STIFFNESS)
+    val scale = if (reduceMotion) 1f else lerp(2f, 1f, landed)
+    val tilt = if (reduceMotion) 0f else -8f * landed
+    rotate(tilt, center) {
+        scale(scale, center) {
+            inkCircle(center.x, center.y + Ink.SHADOW_OFFSET, 96f, Palette.Ink, Ink.HEAVY)
+            when (outcome) {
+                Outcome.Won -> {
+                    inkCircle(center.x, center.y, 96f, Palette.KompyLime, Ink.HEAVY)
+                    translate(center.x, center.y) { inkLine(check, 22f) }
+                }
 
-            Outcome.Lost -> {
-                inkCircle(center.x, center.y, 96f, Palette.GlitchPink, Ink.HEAVY)
-                translate(center.x, center.y) { inkLine(cross, 22f) }
+                Outcome.Lost -> {
+                    inkCircle(center.x, center.y, 96f, Palette.GlitchPink, Ink.HEAVY)
+                    translate(center.x, center.y) { inkLine(cross, 22f) }
+                }
             }
         }
     }

@@ -1,20 +1,36 @@
 package id.harissabil.kompyouter.scenes
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import id.harissabil.kompyouter.core.story.PauseCopy
-import id.harissabil.kompyouter.theme.GameType
-import id.harissabil.kompyouter.theme.Ink
+import id.harissabil.kompyouter.theme.LocalGameType
 import id.harissabil.kompyouter.theme.Palette
 import id.harissabil.kompyouter.theme.STAGE_HEIGHT
 import id.harissabil.kompyouter.theme.STAGE_WIDTH
 import id.harissabil.kompyouter.theme.Sticker
+import id.harissabil.kompyouter.theme.StickerButton
+import id.harissabil.kompyouter.theme.Viewport
 import id.harissabil.kompyouter.theme.drawSticker
-import id.harissabil.kompyouter.theme.inkRect
+import id.harissabil.kompyouter.theme.withStage
 
 enum class MenuChoice { Resume, Restart, Quit, ConfirmQuit, KeepPlaying }
 
@@ -79,26 +95,32 @@ private fun titleSize(overlay: Overlay): Float =
         Overlay.ConfirmQuit -> 96f
     }
 
-fun DrawScope.drawPauseChip(
-    safe: Rect,
-    measurer: TextMeasurer,
-    type: GameType,
+@Composable
+fun PauseChip(
+    viewport: Viewport,
+    onPause: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val chip = pauseChipBounds(safe)
-    inkRect(chip.left, chip.top, chip.width, chip.height, Palette.Ink, Ink.THIN, radius = chip.height / 2)
-    drawSticker(
-        measurer = measurer,
-        text = PauseCopy.PAUSE,
-        sticker = Sticker(type.body, 22f, Palette.Cream, outline = 0f, shadow = 0f, weight = FontWeight.ExtraBold),
-        center = chip.center,
+    val type = LocalGameType.current
+    StickerButton(
+        label = PauseCopy.PAUSE,
+        labelSticker = Sticker(type.body, 22f, Palette.Cream, outline = 0f, shadow = 0f, weight = FontWeight.ExtraBold),
+        fill = Palette.Ink,
+        bounds = pauseChipBounds(viewport.safe),
+        viewport = viewport,
+        onClick = onPause,
+        modifier = modifier,
     )
 }
 
-fun DrawScope.drawPauseOverlay(
+@Composable
+fun PauseOverlay(
     overlay: Overlay,
-    screen: Rect,
-    measurer: TextMeasurer,
-    type: GameType,
+    viewport: Viewport,
+    dropProgress: Float,
+    firstFocus: FocusRequester,
+    onChoice: (MenuChoice) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val title =
         when (overlay) {
@@ -106,23 +128,62 @@ fun DrawScope.drawPauseOverlay(
             Overlay.Paused -> PauseCopy.PAUSED
             Overlay.ConfirmQuit -> PauseCopy.QUIT_QUESTION
         }
+    val type = LocalGameType.current
+    val measurer = rememberTextMeasurer()
     val buttons = menuButtons(overlay)
+    val focusManager = LocalFocusManager.current
     val titleCenterY = buttons.first().bounds.top - TITLE_GAP - titleSize(overlay) / 2
-    drawRect(Palette.Ink, screen.topLeft, screen.size, alpha = DIM_ALPHA)
-    drawSticker(
-        measurer = measurer,
-        text = title,
-        sticker = Sticker(type.display, titleSize(overlay), Palette.White, outline = 20f, shadow = 0f),
-        center = Offset(STAGE_WIDTH / 2, titleCenterY),
-    )
-    buttons.forEach { button ->
-        val bounds = button.bounds
-        inkRect(bounds.left, bounds.top, bounds.width, bounds.height, button.fill, 9f, radius = bounds.height / 2)
-        drawSticker(
-            measurer = measurer,
-            text = button.label,
-            sticker = Sticker(type.display, 44f, Palette.Ink, outline = 0f, shadow = 0f),
-            center = bounds.center,
-        )
+    Box(
+        modifier.fillMaxSize().onKeyEvent { event ->
+            val direction =
+                when (event.key) {
+                    Key.DirectionUp -> FocusDirection.Up
+                    Key.DirectionDown -> FocusDirection.Down
+                    else -> null
+                }
+            if (direction != null && event.type == KeyEventType.KeyDown) focusManager.moveFocus(direction)
+            direction != null
+        },
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            withStage(viewport) {
+                drawRect(
+                    Palette.Ink,
+                    viewport.screen.topLeft,
+                    viewport.screen.size,
+                    alpha =
+                        DIM_ALPHA * dropProgress.coerceIn(0f, 1f),
+                )
+            }
+        }
+        Box(
+            Modifier.fillMaxSize().graphicsLayer {
+                translationY = -(1f - dropProgress) * viewport.screen.height * viewport.scale
+            },
+        ) {
+            Canvas(Modifier.fillMaxSize()) {
+                withStage(viewport) {
+                    drawSticker(
+                        measurer = measurer,
+                        text = title,
+                        sticker = Sticker(type.display, titleSize(overlay), Palette.White, outline = 20f, shadow = 0f),
+                        center = Offset(STAGE_WIDTH / 2, titleCenterY),
+                    )
+                }
+            }
+            buttons.forEachIndexed { index, button ->
+                key(overlay, button.choice) {
+                    StickerButton(
+                        label = button.label,
+                        labelSticker = Sticker(type.display, 44f, Palette.Ink, outline = 0f, shadow = 0f),
+                        fill = button.fill,
+                        bounds = button.bounds,
+                        viewport = viewport,
+                        onClick = { onChoice(button.choice) },
+                        focusRequester = if (index == 0) firstFocus else remember { FocusRequester() },
+                    )
+                }
+            }
+        }
     }
 }

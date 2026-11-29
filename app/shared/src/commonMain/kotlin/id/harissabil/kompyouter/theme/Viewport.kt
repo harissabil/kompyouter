@@ -1,8 +1,11 @@
 package id.harissabil.kompyouter.theme
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -11,9 +14,7 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.toSize
 
 const val STAGE_WIDTH = 1280f
 const val STAGE_HEIGHT = 720f
@@ -53,14 +54,28 @@ fun viewport(
 }
 
 @Composable
-fun currentViewport(size: IntSize): Viewport =
-    viewport(size.toSize(), WindowInsets.displayCutout, LocalDensity.current, LocalLayoutDirection.current)
+fun StageBox(
+    modifier: Modifier = Modifier,
+    content: @Composable (Viewport) -> Unit,
+) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val size = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
+        content(viewport(size, WindowInsets.displayCutout, LocalDensity.current, LocalLayoutDirection.current))
+    }
+}
 
 fun DrawScope.onStage(
     viewport: Viewport,
     draw: DrawScope.() -> Unit,
 ) {
     drawRect(Palette.Ink)
+    withStage(viewport, draw)
+}
+
+fun DrawScope.withStage(
+    viewport: Viewport,
+    draw: DrawScope.() -> Unit,
+) {
     withTransform({
         translate(viewport.offset.x, viewport.offset.y)
         scale(viewport.scale, viewport.scale, Offset.Zero)

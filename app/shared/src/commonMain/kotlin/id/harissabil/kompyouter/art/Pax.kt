@@ -31,6 +31,8 @@ private val speedyMouth = svgPath("M130 214 Q160 240 190 214 Z")
 private val lostMouth = svgPath("M136 222 q8 -8 16 0 t16 0 t16 0")
 private val lostMapLines = svgPath("M276 134 L300 160 L320 136 M290 168 H330")
 private val wink = svgPath("M108 188 Q122 178 136 188")
+private val closedEyes = svgPath("M108 188 H136 M184 188 H212")
+private val rightClosedEye = svgPath("M184 188 H212")
 private val smile = svgPath("M134 218 Q160 236 186 218")
 
 private val iconFlap = svgPath("M30 28 L44 39 L58 28")
@@ -40,17 +42,21 @@ fun DrawScope.drawPaxOnSkateboard(
     face: PaxFace,
     topLeft: Offset,
     size: Float,
-    squash: Float = 1f,
+    squash: Float,
+    blink: Boolean,
+    wobbleDegrees: Float,
 ) {
     translate(topLeft.x, topLeft.y) {
         scale(size / PAX_WIDTH, Offset.Zero) {
             inkPath(board, Palette.SchedOrange, 9f)
             inkCircle(96f, 344f, 16f, Palette.Copper, Ink.BOLD)
             inkCircle(232f, 344f, 16f, Palette.Copper, Ink.BOLD)
-            scale(1f / squash, squash, Offset(160f, 314f)) {
-                translate(0f, 12f) {
-                    drawPaxBody()
-                    drawPaxFace(face)
+            rotate(wobbleDegrees, Offset(160f, 314f)) {
+                scale(1f / squash, squash, Offset(160f, 314f)) {
+                    translate(0f, 12f) {
+                        drawPaxBody()
+                        drawPaxFace(face, blink)
+                    }
                 }
             }
         }
@@ -69,19 +75,26 @@ private fun DrawScope.drawPaxBody() {
     inkCircle(160f, 14f, 8f, Palette.Cream, 5f)
 }
 
-private fun DrawScope.drawPaxFace(face: PaxFace) {
+private fun DrawScope.drawPaxFace(
+    face: PaxFace,
+    blink: Boolean,
+) {
     when (face) {
         PaxFace.Speedy -> {
             inkLine(speedLines, Ink.BOLD)
             inkLine(speedyBrows, 7f)
-            inkOval(122f, 186f, 12f, 15f, Palette.Ink)
-            inkOval(198f, 186f, 12f, 15f, Palette.Ink)
+            drawEyes(blink) {
+                inkOval(122f, 186f, 12f, 15f, Palette.Ink)
+                inkOval(198f, 186f, 12f, 15f, Palette.Ink)
+            }
             inkPath(speedyMouth, Palette.Ink, Ink.REGULAR)
         }
 
         PaxFace.Lost -> {
-            inkOval(122f, 190f, 10f, 13f, Palette.Ink)
-            inkOval(198f, 186f, 14f, 17f, Palette.Ink)
+            drawEyes(blink) {
+                inkOval(122f, 190f, 10f, 13f, Palette.Ink)
+                inkOval(198f, 186f, 14f, 17f, Palette.Ink)
+            }
             inkLine(lostMouth, Ink.REGULAR)
             rotate(180f, Offset(300f, 150f)) {
                 inkRect(262f, 118f, 80f, 62f, Palette.Cream, Ink.REGULAR, radius = 6f)
@@ -91,10 +104,17 @@ private fun DrawScope.drawPaxFace(face: PaxFace) {
 
         PaxFace.Delivered -> {
             inkLine(wink, 7f)
-            inkOval(198f, 186f, 13f, 16f, Palette.Ink)
+            if (blink) inkLine(rightClosedEye, 7f) else inkOval(198f, 186f, 13f, 16f, Palette.Ink)
             inkLine(smile, 7f)
         }
     }
+}
+
+private fun DrawScope.drawEyes(
+    blink: Boolean,
+    open: DrawScope.() -> Unit,
+) {
+    if (blink) inkLine(closedEyes, 7f) else open()
 }
 
 fun DrawScope.drawPaxIcon(center: Offset) {

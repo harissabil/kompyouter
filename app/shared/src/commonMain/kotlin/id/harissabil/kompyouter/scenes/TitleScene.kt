@@ -8,14 +8,17 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -32,11 +35,9 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.IntSize
 import id.harissabil.kompyouter.art.GLITCH_PEEK_HEIGHT
 import id.harissabil.kompyouter.art.KOMPY_SIZE
 import id.harissabil.kompyouter.art.YOU_HEIGHT
@@ -52,12 +53,16 @@ import id.harissabil.kompyouter.input.sceneGestures
 import id.harissabil.kompyouter.theme.GameType
 import id.harissabil.kompyouter.theme.Ink
 import id.harissabil.kompyouter.theme.LocalGameType
+import id.harissabil.kompyouter.theme.Motion
 import id.harissabil.kompyouter.theme.Palette
 import id.harissabil.kompyouter.theme.STAGE_HEIGHT
+import id.harissabil.kompyouter.theme.StageBox
 import id.harissabil.kompyouter.theme.Sticker
+import id.harissabil.kompyouter.theme.StickerButton
 import id.harissabil.kompyouter.theme.Viewport
 import id.harissabil.kompyouter.theme.anchor
-import id.harissabil.kompyouter.theme.currentViewport
+import id.harissabil.kompyouter.theme.blinking
+import id.harissabil.kompyouter.theme.bob
 import id.harissabil.kompyouter.theme.drawDots
 import id.harissabil.kompyouter.theme.drawSticker
 import id.harissabil.kompyouter.theme.inkCircle
@@ -65,6 +70,8 @@ import id.harissabil.kompyouter.theme.inkLine
 import id.harissabil.kompyouter.theme.inkRect
 import id.harissabil.kompyouter.theme.measureSticker
 import id.harissabil.kompyouter.theme.onStage
+import id.harissabil.kompyouter.theme.rememberReduceMotion
+import id.harissabil.kompyouter.theme.withStage
 
 private const val BAND_TOP = 196f
 private const val BAND_HEIGHT = 200f
@@ -79,42 +86,75 @@ private const val CURSOR_BLINK_MILLIS = 530
 private val bandPivot = Offset(640f, BAND_TOP + BAND_HEIGHT / 2)
 private val pads = listOf(Offset(330f, 170f), Offset(240f, 470f), Offset(990f, 130f), Offset(1060f, 600f))
 
+private val pressStartBounds = Rect(470f, 560f, 795f, 644f)
+
 @Composable
 fun TitleScene(
     onStart: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    StageBox(modifier) { viewport -> TitleSceneContent(viewport, onStart) }
+}
+
+@Composable
+private fun TitleSceneContent(
+    viewport: Viewport,
+    onStart: () -> Unit,
+) {
     val measurer = rememberTextMeasurer()
     val type = LocalGameType.current
-    var size by remember { mutableStateOf(IntSize.Zero) }
-    val latestOnStart by rememberUpdatedState(onStart)
+    val reduceMotion = rememberReduceMotion()
     var mouse by remember { mutableStateOf<Offset?>(null) }
     val onMouse = remember { { at: Offset? -> mouse = at } }
-    val onTap = remember { { _: Offset -> latestOnStart() } }
-    val ignoreSwipe = remember { { _: Swipe -> } }
-    val viewport = currentViewport(size)
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
-    val cursorOn by rememberInfiniteTransition().animateFloat(
-        initialValue = 0f,
-        targetValue = 2f,
-        animationSpec = infiniteRepeatable(tween(CURSOR_BLINK_MILLIS * 2, easing = LinearEasing), RepeatMode.Restart),
-    )
-    Canvas(
-        modifier
+    val startFocus = remember { FocusRequester() }
+    var timeMillis by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(Unit) {
+        startFocus.requestFocus()
+        val origin = withFrameMillis { it }
+        while (true) withFrameMillis { timeMillis = it - origin }
+    }
+    val idleMillis = if (reduceMotion) 0L else timeMillis
+    Box(
+        Modifier
             .fillMaxSize()
-            .onSizeChanged { size = it }
             .hiddenSystemCursor()
-            .mouseTracking(viewport, onMouse)
-            .focusRequester(focus)
-            .focusable()
-            .onKeyEvent { event ->
-                val startKey = event.key == Key.Enter || event.key == Key.Spacebar
-                if (startKey && event.type == KeyEventType.KeyDown) onStart()
-                startKey
-            }.sceneGestures(viewport, onTap = onTap, onSwipe = ignoreSwipe),
+            .mouseTracking(viewport, onMouse),
     ) {
-        drawTitle(viewport, measurer, type, showCursor = cursorOn < 1f, mouse = mouse)
+        Canvas(Modifier.fillMaxSize()) {
+            drawTitle(
+                viewport,
+                measurer,
+                type,
+                idleMillis,
+                showCursor =
+                    timeMillis % (CURSOR_BLINK_MILLIS * 2) < CURSOR_BLINK_MILLIS,
+            )
+        }
+        StickerButton(
+            label = TitleCopy.PRESS_START,
+            labelSticker = Sticker(type.display, 44f, Palette.Ink, outline = 0f, shadow = 0f),
+            fill = Palette.BitsyYellow,
+            bounds = pressStartBounds,
+            viewport = viewport,
+            onClick = onStart,
+            tiltDegrees = -2f,
+            primary = true,
+            focusRequester = startFocus,
+        )
+        Canvas(Modifier.fillMaxSize()) {
+            withStage(viewport) {
+                val at = mouse
+                if (at == null) {
+                    drawYouArrow(
+                        Offset(796f, 470f + bob(idleMillis, Motion.BOB_UNITS, Motion.BOB_PERIOD_MILLIS)),
+                        YOU_HEIGHT,
+                        -10f,
+                    )
+                } else {
+                    drawYouCursor(at)
+                }
+            }
+        }
     }
 }
 
@@ -122,22 +162,38 @@ private fun DrawScope.drawTitle(
     viewport: Viewport,
     measurer: TextMeasurer,
     type: GameType,
+    idleMillis: Long,
     showCursor: Boolean,
-    mouse: Offset?,
 ) {
     val screen = viewport.screen
+    val drift = Motion.DOT_DRIFT_PER_SECOND * idleMillis / 1000f
     onStage(viewport) {
         drawRect(Palette.Board, screen.topLeft, screen.size)
-        drawDots(screen, 22f, 2.5f, Palette.BoardDot)
+        drawDots(screen, 22f, 2.5f, Palette.BoardDot, Offset(drift, drift / 2))
         drawTraces(screen)
         drawBand(screen)
-        drawLogo(measurer, type, showCursor)
-        drawKompyWaving(Offset(880f, 320f), KOMPY_SIZE, tiltDegrees = 4f)
-        drawGlitchPeeking(screen.anchor(Offset(40f, STAGE_HEIGHT + 34f - GLITCH_PEEK_HEIGHT)))
-        drawPressStart(measurer, type)
+        drawLogo(
+            measurer,
+            type,
+            showCursor,
+            youWobble = bob(idleMillis, Motion.LOGO_WOBBLE_DEGREES, Motion.LOGO_WOBBLE_PERIOD_MILLIS),
+        )
+        drawKompyWaving(
+            Offset(880f, 320f + bob(idleMillis, Motion.BOB_UNITS, Motion.BOB_PERIOD_MILLIS)),
+            KOMPY_SIZE,
+            tiltDegrees = 4f,
+            blink = idleMillis > 0 && blinking(idleMillis, seed = 1),
+        )
+        drawGlitchPeeking(screen.anchor(Offset(40f, STAGE_HEIGHT + 34f - GLITCH_PEEK_HEIGHT)), echoJitter(idleMillis))
         drawMadeWith(screen, measurer, type)
-        if (mouse == null) drawYouArrow(Offset(796f, 470f), YOU_HEIGHT, tiltDegrees = -10f) else drawYouCursor(mouse)
     }
+}
+
+private fun echoJitter(idleMillis: Long): Offset {
+    if (idleMillis == 0L) return Offset.Zero
+    val step = idleMillis / 180
+    val jitters = (step * 2654435761L).toInt()
+    return Offset((jitters and 3) - 1.5f, ((jitters shr 2) and 3) - 1.5f)
 }
 
 private fun DrawScope.drawTraces(screen: Rect) {
@@ -195,6 +251,7 @@ private fun DrawScope.drawLogo(
     measurer: TextMeasurer,
     type: GameType,
     showCursor: Boolean,
+    youWobble: Float,
 ) {
     val cream = Sticker(type.display, 172f, Palette.Cream, outline = 22f, shadow = 14f)
     val pink = cream.copy(fill = Palette.GlitchPink)
@@ -208,7 +265,7 @@ private fun DrawScope.drawLogo(
             TitleCopy.LOGO_YOU,
             pink,
             Offset(LOGO_LEFT + startWidth + youWidth / 2, LOGO_CENTER_Y - 14f),
-            rotationDegrees = 6f,
+            rotationDegrees = 6f + youWobble,
         )
         drawSticker(
             measurer,
@@ -231,32 +288,6 @@ private fun DrawScope.drawLogo(
             val width = measureSticker(measurer, text, tagline).width
             drawSticker(measurer, text, tagline, Offset(chip.left + 18f + width / 2, chip.center.y + 1f))
         }
-    }
-}
-
-private fun DrawScope.drawPressStart(
-    measurer: TextMeasurer,
-    type: GameType,
-) {
-    val label = Sticker(type.display, 44f, Palette.Ink, outline = 0f, shadow = 0f)
-    val text = measureSticker(measurer, TitleCopy.PRESS_START, label)
-    val width = text.width + 108f
-    val height = text.height + 26f
-    val center = Offset(632f, 600f)
-    rotate(-2f, center) {
-        translate(0f, 9f) {
-            inkRect(center.x - width / 2, center.y - height / 2, width, height, Palette.Ink, 7f, radius = height / 2)
-        }
-        inkRect(
-            center.x - width / 2,
-            center.y - height / 2,
-            width,
-            height,
-            Palette.BitsyYellow,
-            7f,
-            radius = height / 2,
-        )
-        drawSticker(measurer, TitleCopy.PRESS_START, label, center)
     }
 }
 

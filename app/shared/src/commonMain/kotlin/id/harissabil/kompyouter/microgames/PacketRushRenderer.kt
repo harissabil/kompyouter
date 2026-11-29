@@ -17,19 +17,27 @@ import id.harissabil.kompyouter.core.microgames.network.Packet
 import id.harissabil.kompyouter.core.microgames.network.PacketRush
 import id.harissabil.kompyouter.core.microgames.network.PacketRushRound
 import id.harissabil.kompyouter.theme.Ink
+import id.harissabil.kompyouter.theme.Motion
 import id.harissabil.kompyouter.theme.Palette
+import id.harissabil.kompyouter.theme.easeOut
 import id.harissabil.kompyouter.theme.inkCircle
 import id.harissabil.kompyouter.theme.inkLine
 import id.harissabil.kompyouter.theme.inkPath
 import id.harissabil.kompyouter.theme.inkRect
+import id.harissabil.kompyouter.theme.progress
+import id.harissabil.kompyouter.theme.shake
 import id.harissabil.kompyouter.theme.svgPath
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.sign
+import kotlin.math.sin
 
 private const val BELT_TOP = 372f
 private const val PACKET_WIDTH = 100f
 private const val PACKET_HEIGHT = 70f
 private val packetCenterY = BELT_TOP - PACKET_HEIGHT / 2 - 2f
+private const val PARTICLE_COUNT = 5
 private val packetTilts = listOf(-6f, 5f, -10f, 4f, -3f, 7f)
 
 private val stars =
@@ -46,10 +54,20 @@ private const val WATER_Y = 520f
 fun DrawScope.drawPacketRush(
     round: PacketRushRound,
     screen: Rect,
+    effectsMillis: Long,
+    reduceMotion: Boolean,
 ) {
     drawNightDocks(screen)
     round.houses.forEach { drawRoute(it) }
-    round.houses.forEach { drawHouse(it) }
+    round.houses.forEach { house ->
+        val arrival =
+            round.packets
+                .filterIsInstance<Packet.Delivered>()
+                .filter {
+                    it.house == house
+                }.maxByOrNull { it.deliveredAtMillis }
+        drawHouse(house, arrival, effectsMillis, reduceMotion)
+    }
     round.packets.forEachIndexed { index, packet ->
         drawPacket(packet, packetTilts[index % packetTilts.size], round, screen)
     }
@@ -103,12 +121,47 @@ private fun DrawScope.drawRoute(house: House) {
     inkLine(route, Ink.HEAVY, Palette.Cream, dashes = floatArrayOf(4f, 22f))
 }
 
-private fun DrawScope.drawHouse(house: House) {
-    translate(house.center.x - 70f, house.center.y - 78f) {
-        inkPath(roof, Palette.Copper, Ink.BOLD)
-        inkRect(10f, 60f, 120f, 96f, Palette.Cream, Ink.BOLD)
-        inkRect(48f, 96f, 44f, 60f, markColor(house.mark), Ink.BOLD, radius = 6f)
-        drawMark(house.mark, Offset(70f, 122f), 12f)
+private fun DrawScope.drawHouse(
+    house: House,
+    arrival: Packet.Delivered?,
+    effectsMillis: Long,
+    reduceMotion: Boolean,
+) {
+    val since = arrival?.let { effectsMillis - it.deliveredAtMillis } ?: Long.MAX_VALUE
+    val wrong = arrival != null && arrival.mark != house.mark
+    val pop =
+        if (arrival == null || wrong || reduceMotion) {
+            1f
+        } else {
+            1f + 0.15f * sin(PI.toFloat() * progress(since, Motion.ACTION_POP_MILLIS))
+        }
+    val nudge = if (wrong && !reduceMotion) shake(since, 6f, Motion.WRONG_SHAKE_MILLIS) else 0f
+    val flashing = wrong && since < Motion.WRONG_SHAKE_MILLIS
+    val pivot = Offset(house.center.x, house.center.y + 78f)
+    translate(nudge, 0f) {
+        scale(pop, pivot) {
+            translate(house.center.x - 70f, house.center.y - 78f) {
+                inkPath(roof, Palette.Copper, Ink.BOLD)
+                inkRect(10f, 60f, 120f, 96f, if (flashing) Palette.GlitchPink else Palette.Cream, Ink.BOLD)
+                inkRect(48f, 96f, 44f, 60f, markColor(house.mark), Ink.BOLD, radius = 6f)
+                drawMark(house.mark, Offset(70f, 122f), 12f)
+            }
+        }
+    }
+    if (!wrong && !reduceMotion && since < Motion.PARTICLE_MILLIS) drawParticles(doorOf(house.center), since)
+}
+
+private fun DrawScope.drawParticles(
+    origin: Offset,
+    since: Long,
+) {
+    val t = progress(since, Motion.PARTICLE_MILLIS)
+    repeat(PARTICLE_COUNT) { index ->
+        val angle = -PI.toFloat() / 2 + (index - (PARTICLE_COUNT - 1) / 2f) * 0.55f
+        val distance = 70f * easeOut(t)
+        val center = origin + Offset(cos(angle) * distance, sin(angle) * distance + 60f * t * t)
+        val half = 7f * (1f - t)
+        drawRect(Palette.PaxBlue, center - Offset(half, half), Size(half * 2, half * 2))
     }
 }
 

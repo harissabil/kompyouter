@@ -89,6 +89,19 @@ class PacketRushTest {
     }
 
     @Test
+    fun aDeliveredPacketRecordsWhenItArrived() {
+        val routed =
+            PacketRush.handle(
+                PacketRush.tick(PacketRush.start(seed = 7, tempo = slowest, level = Level.One), 10),
+                Swipe(50f, 0f),
+            )
+        val flying = routed.packets.first() as Packet.Flying
+        val delivered = PacketRush.tick(routed, flying.launchedAtMillis + PacketRush.FLIGHT_MILLIS + 40).packets.first()
+        assertIs<Packet.Delivered>(delivered)
+        assertEquals(flying.launchedAtMillis + PacketRush.FLIGHT_MILLIS, delivered.deliveredAtMillis)
+    }
+
+    @Test
     fun higherLevelsAddPacketsAndHouses() {
         val sizes =
             Level.entries.map { level ->

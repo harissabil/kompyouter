@@ -19,6 +19,7 @@ data class StageState(
     val run: Run<PacketRushRound>,
     val nowMillis: Long,
     val overlay: Overlay,
+    val previousBeat: Beat<PacketRushRound>?,
 )
 
 class StageHolder(
@@ -27,7 +28,7 @@ class StageHolder(
     private val stage = Stage(PacketRush)
     private var lastFrameMillis: Long? = null
     private val mutableState =
-        MutableStateFlow(StageState(stage.start(seeds.nextLong(), nowMillis = 0), 0, Overlay.None))
+        MutableStateFlow(StageState(stage.start(seeds.nextLong(), nowMillis = 0), 0, Overlay.None, previousBeat = null))
     val state: StateFlow<StageState> = mutableState.asStateFlow()
 
     fun onFramesStart() {
@@ -41,7 +42,9 @@ class StageHolder(
             when (it.overlay) {
                 Overlay.None -> {
                     val now = it.nowMillis + elapsed
-                    it.copy(run = stage.tick(it.run, now), nowMillis = now)
+                    val run = stage.tick(it.run, now)
+                    val previous = if (run.beat::class == it.run.beat::class) it.previousBeat else it.run.beat
+                    it.copy(run = run, nowMillis = now, previousBeat = previous)
                 }
 
                 Overlay.Paused, Overlay.ConfirmQuit -> {
@@ -100,5 +103,5 @@ class StageHolder(
     }
 
     private fun restarted(state: StageState) =
-        state.copy(run = stage.start(seeds.nextLong(), state.nowMillis), overlay = Overlay.None)
+        state.copy(run = stage.start(seeds.nextLong(), state.nowMillis), overlay = Overlay.None, previousBeat = null)
 }

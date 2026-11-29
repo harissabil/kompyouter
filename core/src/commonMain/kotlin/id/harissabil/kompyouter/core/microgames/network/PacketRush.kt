@@ -42,6 +42,7 @@ sealed interface Packet {
     data class Delivered(
         override val mark: Mark,
         val house: House,
+        val deliveredAtMillis: Long,
     ) : Packet
 }
 
@@ -140,7 +141,7 @@ object PacketRush : Microgame<PacketRushRound, Swipe> {
 
                     is Packet.Flying -> {
                         if (elapsedMillis - packet.launchedAtMillis >= FLIGHT_MILLIS) {
-                            Packet.Delivered(packet.mark, packet.house)
+                            Packet.Delivered(packet.mark, packet.house, packet.launchedAtMillis + FLIGHT_MILLIS)
                         } else {
                             packet
                         }
