@@ -19,3 +19,5 @@ jobs:
         run: ./gradlew ktlintCheck
       - name: Core tests
         run: ./gradlew :core:allTests
+      - name: Shared UI logic tests
+        run: ./gradlew :app:shared:jvmTest
