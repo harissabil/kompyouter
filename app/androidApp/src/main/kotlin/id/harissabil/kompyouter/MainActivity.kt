@@ -17,7 +17,7 @@ class MainActivity : ComponentActivity() {
             hide(WindowInsetsCompat.Type.systemBars())
         }
         setContent {
-            App()
+            App(rotateInPortrait = false)
         }
     }
 }

@@ -1,13 +1,20 @@
 package id.harissabil.kompyouter.scenes
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -26,8 +33,10 @@ import id.harissabil.kompyouter.microgames.drawMicrogameFrame
 import id.harissabil.kompyouter.microgames.drawPacketRush
 import id.harissabil.kompyouter.theme.GameType
 import id.harissabil.kompyouter.theme.LocalGameType
-import id.harissabil.kompyouter.theme.inScene
+import id.harissabil.kompyouter.theme.Viewport
+import id.harissabil.kompyouter.theme.onStage
 import id.harissabil.kompyouter.theme.rememberReduceMotion
+import id.harissabil.kompyouter.theme.viewport
 import kotlin.random.Random
 
 @Composable
@@ -36,19 +45,32 @@ fun StageScene(
     holder: StageHolder = viewModel { StageHolder(Random.Default) },
 ) {
     val state by holder.state.collectAsStateWithLifecycle()
+    val focus = remember { FocusRequester() }
     LaunchedEffect(holder) {
+        focus.requestFocus()
         while (true) withFrameMillis(holder::onFrame)
     }
     val measurer = rememberTextMeasurer()
     val type = LocalGameType.current
     val reduceMotion = rememberReduceMotion()
-    Canvas(modifier.fillMaxSize().sceneGestures(onTap = holder::onTap, onSwipe = holder::onSwipe)) {
-        inScene { drawStage(state, measurer, type, reduceMotion) }
+    val cutout = WindowInsets.displayCutout
+    val direction = LocalLayoutDirection.current
+    Canvas(
+        modifier
+            .fillMaxSize()
+            .focusRequester(
+                focus,
+            ).focusable()
+            .sceneGestures(onTap = holder::onTap, onSwipe = holder::onSwipe),
+    ) {
+        val viewport = viewport(size, cutout, this, direction)
+        onStage(viewport) { drawStage(state, viewport, measurer, type, reduceMotion) }
     }
 }
 
 private fun DrawScope.drawStage(
     state: StageState,
+    viewport: Viewport,
     measurer: TextMeasurer,
     type: GameType,
     reduceMotion: Boolean,
@@ -65,15 +87,15 @@ private fun DrawScope.drawStage(
                     banner = if (beat.speedUp) Banner.SpeedUp(StageCopy.SPEED_UP) else null,
                     beatMillis = beatMillis,
                 )
-            drawBetweenBeat(between, measurer, type, reduceMotion)
+            drawBetweenBeat(between, viewport, measurer, type, reduceMotion)
         }
 
         is Beat.Play -> {
-            drawPacketRushBeat(beat.round, beatMillis, outcome = null, measurer, type, reduceMotion)
+            drawPacketRushBeat(beat.round, beatMillis, outcome = null, viewport, measurer, type, reduceMotion)
         }
 
         is Beat.Result -> {
-            drawPacketRushBeat(beat.round, beatMillis, beat.outcome, measurer, type, reduceMotion)
+            drawPacketRushBeat(beat.round, beatMillis, beat.outcome, viewport, measurer, type, reduceMotion)
         }
 
         is Beat.GameOver -> {
@@ -85,7 +107,7 @@ private fun DrawScope.drawStage(
                     banner = Banner.GameOver(StageCopy.GAME_OVER, StageCopy.PLAY_AGAIN),
                     beatMillis = beatMillis,
                 )
-            drawBetweenBeat(between, measurer, type, reduceMotion)
+            drawBetweenBeat(between, viewport, measurer, type, reduceMotion)
         }
     }
 }
@@ -94,11 +116,12 @@ private fun DrawScope.drawPacketRushBeat(
     round: PacketRushRound,
     beatMillis: Long,
     outcome: Outcome?,
+    viewport: Viewport,
     measurer: TextMeasurer,
     type: GameType,
     reduceMotion: Boolean,
 ) {
-    drawPacketRush(round)
+    drawPacketRush(round, viewport.screen)
     val frame =
         FrameState(
             command = StageCopy.command(PacketRush.id),
@@ -106,7 +129,7 @@ private fun DrawScope.drawPacketRushBeat(
             fuseLeft = 1f - round.elapsedMillis.toFloat() / round.durationMillis,
             result = outcome,
         )
-    drawMicrogameFrame(frame, measurer, type, reduceMotion) { drawPaxIcon(it) }
+    drawMicrogameFrame(frame, viewport, measurer, type, reduceMotion) { drawPaxIcon(it) }
 }
 
 private fun paxFace(reaction: Reaction): PaxFace =

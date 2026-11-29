@@ -1,0 +1,64 @@
+package id.harissabil.kompyouter.theme
+
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+
+const val STAGE_WIDTH = 1280f
+const val STAGE_HEIGHT = 720f
+
+data class Viewport(
+    val scale: Float,
+    val offset: Offset,
+    val screen: Rect,
+    val safe: Rect,
+)
+
+fun stageScale(size: Size): Float = minOf(size.width / STAGE_WIDTH, size.height / STAGE_HEIGHT)
+
+fun viewport(
+    size: Size,
+    cutout: WindowInsets,
+    density: Density,
+    direction: LayoutDirection,
+): Viewport {
+    val scale = stageScale(size)
+    val offset = Offset((size.width - STAGE_WIDTH * scale) / 2, (size.height - STAGE_HEIGHT * scale) / 2)
+    val screen =
+        Rect(
+            -offset.x / scale,
+            -offset.y / scale,
+            (size.width - offset.x) / scale,
+            (size.height - offset.y) / scale,
+        )
+    val safe =
+        Rect(
+            left = screen.left + cutout.getLeft(density, direction) / scale,
+            top = screen.top + cutout.getTop(density) / scale,
+            right = screen.right - cutout.getRight(density, direction) / scale,
+            bottom = screen.bottom - cutout.getBottom(density) / scale,
+        )
+    return Viewport(scale, offset, screen, safe)
+}
+
+fun DrawScope.onStage(
+    viewport: Viewport,
+    draw: DrawScope.() -> Unit,
+) {
+    drawRect(Palette.Ink)
+    withTransform({
+        translate(viewport.offset.x, viewport.offset.y)
+        scale(viewport.scale, viewport.scale, Offset.Zero)
+    }) { draw() }
+}
+
+fun Rect.anchor(stagePoint: Offset): Offset =
+    Offset(
+        x = if (stagePoint.x < STAGE_WIDTH / 2) left + stagePoint.x else right - (STAGE_WIDTH - stagePoint.x),
+        y = if (stagePoint.y < STAGE_HEIGHT / 2) top + stagePoint.y else bottom - (STAGE_HEIGHT - stagePoint.y),
+    )
