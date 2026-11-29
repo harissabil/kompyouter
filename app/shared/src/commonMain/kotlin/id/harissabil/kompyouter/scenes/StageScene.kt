@@ -20,11 +20,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.util.lerp
@@ -35,6 +37,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import id.harissabil.kompyouter.art.PaxFace
 import id.harissabil.kompyouter.art.drawPaxIcon
 import id.harissabil.kompyouter.art.drawYouCursor
+import id.harissabil.kompyouter.audio.LocalSoundPlayer
+import id.harissabil.kompyouter.audio.SoundId
 import id.harissabil.kompyouter.core.game.Beat
 import id.harissabil.kompyouter.core.game.Outcome
 import id.harissabil.kompyouter.core.game.Reaction
@@ -100,6 +104,32 @@ private fun StageSceneContent(
     val onMouse = remember { { at: Offset? -> mouse = at } }
     val onStageTap = remember(holder) { { _: Offset -> holder.onTap() } }
     val save = LocalGameSave.current
+    val sounds = LocalSoundPlayer.current
+    val haptics = LocalHapticFeedback.current
+    LaunchedEffect(holder) {
+        var last = holder.state.value
+        if (last.run.beat is Beat.Between) sounds.playJingle(last.run.tempo.speed)
+        holder.state.collect { current ->
+            stageCues(last, current).forEach { cue ->
+                when (cue) {
+                    is Cue.Effect -> {
+                        sounds.play(cue.id)
+                        val felt = cue.id == SoundId.GameWin || cue.id == SoundId.GameFail
+                        if (felt &&
+                            save.data.value.settings.vibration
+                        ) {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        }
+                    }
+
+                    is Cue.Jingle -> {
+                        sounds.playJingle(cue.tempoSpeed)
+                    }
+                }
+            }
+            last = current
+        }
+    }
     val gameOver = state.run.beat is Beat.GameOver
     LaunchedEffect(gameOver) {
         if (gameOver) save.update { it.recordRun(PacketRush.id, state.run.cleared) }

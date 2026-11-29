@@ -30,6 +30,9 @@ import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.toSize
+import id.harissabil.kompyouter.audio.LocalSoundPlayer
+import id.harissabil.kompyouter.audio.SoundId
+import id.harissabil.kompyouter.progress.LocalGameSave
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -67,16 +70,22 @@ fun Modifier.pressable(
 ): Modifier {
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
+    val sounds = LocalSoundPlayer.current
+    val save = LocalGameSave.current
     val reduceMotion = rememberReduceMotion()
     val latestOnClick by rememberUpdatedState(onClick)
     var keyHeld by remember { mutableStateOf(false) }
     val press = {
-        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        sounds.playVaried(SoundId.UiDown)
+        if (save.data.value.settings.vibration) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         scope.launch { feedback.press.animateTo(1f, tween(Motion.PRESS_MILLIS, easing = FastOutSlowInEasing)) }
         Unit
     }
     val release = { inside: Boolean ->
-        if (inside) latestOnClick()
+        if (inside) {
+            sounds.playVaried(SoundId.UiUp)
+            latestOnClick()
+        }
         scope.settle(feedback, inside && !reduceMotion)
     }
     return onFocusChanged { feedback.focused = it.isFocused }

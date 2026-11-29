@@ -18,6 +18,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.drawscope.scale
+import id.harissabil.kompyouter.audio.LocalSoundPlayer
+import id.harissabil.kompyouter.audio.SoundId
+import id.harissabil.kompyouter.audio.SoundPlayer
+import id.harissabil.kompyouter.audio.Volumes
+import id.harissabil.kompyouter.audio.rememberAudioOut
 import id.harissabil.kompyouter.progress.GameSave
 import id.harissabil.kompyouter.progress.LocalGameSave
 import id.harissabil.kompyouter.progress.rememberSaveStore
@@ -45,13 +50,28 @@ fun App(
     val inputMode = remember { InputMode() }
     val saveStore = rememberSaveStore()
     val save = remember(saveStore) { GameSave(saveStore) }
-    CompositionLocalProvider(LocalInputMode provides inputMode, LocalGameSave provides save) {
+    val audioOut = rememberAudioOut()
+    val player =
+        remember(audioOut, save) {
+            SoundPlayer(
+                audioOut,
+            ) {
+                save.data.value.settings
+                    .let { Volumes(effects = it.effectsVolume, music = it.musicVolume) }
+            }
+        }
+    CompositionLocalProvider(
+        LocalInputMode provides inputMode,
+        LocalGameSave provides save,
+        LocalSoundPlayer provides player,
+    ) {
         KompyouterTheme {
             BoxWithConstraints(Modifier.fillMaxSize().tracksInputMode(inputMode)) {
                 var scene by rememberSaveable { mutableStateOf(Scene.Title) }
                 val wipe = remember { Animatable(0f) }
                 val scope = rememberCoroutineScope()
                 val go = { next: Scene ->
+                    player.play(SoundId.UiWhoosh)
                     scope.launch {
                         val half = tween<Float>(Motion.SCENE_WIPE_MILLIS / 2, easing = LinearEasing)
                         wipe.snapTo(0f)
