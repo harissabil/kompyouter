@@ -50,6 +50,7 @@ import id.harissabil.kompyouter.input.sceneGestures
 import id.harissabil.kompyouter.microgames.FrameState
 import id.harissabil.kompyouter.microgames.drawMicrogameFrame
 import id.harissabil.kompyouter.microgames.drawPacketRush
+import id.harissabil.kompyouter.progress.LocalGameSave
 import id.harissabil.kompyouter.theme.GameType
 import id.harissabil.kompyouter.theme.LocalGameType
 import id.harissabil.kompyouter.theme.Motion
@@ -98,6 +99,11 @@ private fun StageSceneContent(
     var mouse by remember { mutableStateOf<Offset?>(null) }
     val onMouse = remember { { at: Offset? -> mouse = at } }
     val onStageTap = remember(holder) { { _: Offset -> holder.onTap() } }
+    val save = LocalGameSave.current
+    val gameOver = state.run.beat is Beat.GameOver
+    LaunchedEffect(gameOver) {
+        if (gameOver) save.update { it.recordRun(PacketRush.id, state.run.cleared) }
+    }
     val drop = remember { Animatable(0f) }
     val overlay = state.overlay
     LaunchedEffect(overlay) {

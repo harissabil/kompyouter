@@ -18,6 +18,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.drawscope.scale
+import id.harissabil.kompyouter.progress.GameSave
+import id.harissabil.kompyouter.progress.LocalGameSave
+import id.harissabil.kompyouter.progress.rememberSaveStore
 import id.harissabil.kompyouter.scenes.RotateDeviceScene
 import id.harissabil.kompyouter.scenes.StageScene
 import id.harissabil.kompyouter.scenes.TitleScene
@@ -40,7 +43,9 @@ fun App(
     onStart: () -> Unit,
 ) {
     val inputMode = remember { InputMode() }
-    CompositionLocalProvider(LocalInputMode provides inputMode) {
+    val saveStore = rememberSaveStore()
+    val save = remember(saveStore) { GameSave(saveStore) }
+    CompositionLocalProvider(LocalInputMode provides inputMode, LocalGameSave provides save) {
         KompyouterTheme {
             BoxWithConstraints(Modifier.fillMaxSize().tracksInputMode(inputMode)) {
                 var scene by rememberSaveable { mutableStateOf(Scene.Title) }
