@@ -15,6 +15,7 @@ data class SaveData(
     val highScores: Map<MicrogameId, Int> = emptyMap(),
     val clears: Map<MicrogameId, Int> = emptyMap(),
     val hostsMet: Set<District> = emptySet(),
+    val storyStarted: Boolean = false,
     val settings: Settings = Settings(),
 ) {
     fun recordRunEnd(
@@ -36,6 +37,8 @@ data class SaveData(
             }
         return marked.withUnlocks()
     }
+
+    fun startStory(): SaveData = copy(storyStarted = true)
 
     fun meetHost(district: District): SaveData = copy(hostsMet = hostsMet + district).withUnlocks()
 

@@ -1,0 +1,147 @@
+package id.harissabil.kompyouter.scenes
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.text.TextMeasurer
+import id.harissabil.kompyouter.art.KompyFace
+import id.harissabil.kompyouter.core.story.PanelArt
+import id.harissabil.kompyouter.theme.GameType
+import id.harissabil.kompyouter.theme.bob
+
+const val CAPTION_LEFT = 48f
+const val CAPTION_TOP = 40f
+const val CAPTION_STEP = 70f
+val insetSpot = Rect(40f, 470f, 210f, 640f)
+
+private fun spot(
+    x: Float,
+    y: Float,
+    width: Float,
+    fontSize: Float,
+    tail: TailSpot,
+) = BubbleSpot(Offset(x, y), width, fontSize, tail)
+
+fun bubbleSpots(art: PanelArt): List<BubbleSpot> =
+    when (art) {
+        PanelArt.CityAsleep -> {
+            emptyList()
+        }
+
+        PanelArt.KompyAsleep -> {
+            listOf(spot(790f, 300f, 430f, 34f, TailSpot.Left(60f)))
+        }
+
+        PanelArt.Yoink -> {
+            listOf(spot(820f, 530f, 420f, 38f, TailSpot.None))
+        }
+
+        PanelArt.KompyCrash -> {
+            listOf(spot(800f, 200f, 420f, 40f, TailSpot.Left(60f)))
+        }
+
+        PanelArt.SafeMode -> {
+            listOf(
+                spot(760f, 150f, 470f, 32f, TailSpot.Left(60f)),
+                spot(800f, 380f, 400f, 40f, TailSpot.Left(40f)),
+            )
+        }
+
+        PanelArt.PartsPile -> {
+            listOf(
+                spot(60f, 70f, 470f, 32f, TailSpot.Down(220f)),
+                spot(640f, 200f, 380f, 40f, TailSpot.Down(30f)),
+            )
+        }
+
+        PanelArt.YouBuilt -> {
+            listOf(spot(240f, 510f, 500f, 30f, TailSpot.Left(30f)))
+        }
+
+        PanelArt.KompyClose -> {
+            listOf(
+                spot(820f, 90f, 420f, 32f, TailSpot.Left(80f)),
+                spot(790f, 330f, 450f, 30f, TailSpot.Left(60f)),
+            )
+        }
+
+        PanelArt.CityMapReveal -> {
+            listOf(
+                spot(30f, 60f, 380f, 25f, TailSpot.Down(120f)),
+                spot(30f, 220f, 380f, 25f, TailSpot.Down(140f)),
+            )
+        }
+
+        PanelArt.DocksNight -> {
+            listOf(spot(700f, 170f, 470f, 34f, TailSpot.Down(40f)))
+        }
+
+        PanelArt.ScribbledLabel -> {
+            listOf(spot(330f, 520f, 520f, 32f, TailSpot.Right(40f)))
+        }
+
+        PanelArt.GlitchPostman -> {
+            listOf(spot(780f, 250f, 440f, 46f, TailSpot.None))
+        }
+
+        PanelArt.PaxOffersBoard -> {
+            listOf(
+                spot(60f, 110f, 560f, 32f, TailSpot.Down(220f)),
+                spot(470f, 290f, 540f, 30f, TailSpot.Down(40f)),
+            )
+        }
+
+        PanelArt.MailInLines -> {
+            listOf(
+                spot(560f, 110f, 430f, 34f, TailSpot.Down(40f)),
+                spot(240f, 520f, 360f, 30f, TailSpot.Left(40f)),
+            )
+        }
+
+        PanelArt.FragmentToss -> {
+            listOf(spot(60f, 90f, 500f, 34f, TailSpot.Down(200f)))
+        }
+
+        PanelArt.PinkFootprints -> {
+            listOf(spot(60f, 100f, 540f, 34f, TailSpot.Down(220f)))
+        }
+    }
+
+fun insetFace(art: PanelArt): KompyFace =
+    when (art) {
+        PanelArt.YouBuilt -> KompyFace.Happy
+
+        PanelArt.CityAsleep, PanelArt.KompyAsleep, PanelArt.Yoink, PanelArt.KompyCrash, PanelArt.SafeMode,
+        PanelArt.PartsPile, PanelArt.KompyClose, PanelArt.CityMapReveal, PanelArt.DocksNight,
+        PanelArt.ScribbledLabel, PanelArt.GlitchPostman, PanelArt.PaxOffersBoard, PanelArt.MailInLines,
+        PanelArt.FragmentToss, PanelArt.PinkFootprints,
+        -> KompyFace.Smirk
+    }
+
+fun DrawScope.drawPanelArt(
+    art: PanelArt,
+    screen: Rect,
+    idle: Long,
+    measurer: TextMeasurer,
+    type: GameType,
+) {
+    val bounce = bob(idle, 5f, 1600)
+    when (art) {
+        PanelArt.CityAsleep -> drawCityAsleep(screen, idle, measurer, type)
+        PanelArt.KompyAsleep -> drawKompyAsleep(screen, bounce, measurer, type)
+        PanelArt.Yoink -> drawYoink(screen, idle, bounce)
+        PanelArt.KompyCrash -> drawKompyCrash(screen, idle, measurer, type)
+        PanelArt.SafeMode -> drawSafeMode(screen, measurer, type)
+        PanelArt.PartsPile -> drawPartsPile(screen, bounce)
+        PanelArt.YouBuilt -> drawYouBuilt(screen, idle, bounce)
+        PanelArt.KompyClose -> drawKompyClose(screen, bounce)
+        PanelArt.CityMapReveal -> drawCityMapReveal(screen, idle, bounce, measurer, type)
+        PanelArt.DocksNight -> drawArrival(screen, bounce, measurer, type)
+        PanelArt.ScribbledLabel -> drawScribbledLabel(screen, bounce, measurer, type)
+        PanelArt.GlitchPostman -> drawGlitchPostman(screen, idle, bounce, measurer, type)
+        PanelArt.PaxOffersBoard -> drawOffer(screen, bounce)
+        PanelArt.MailInLines -> drawMailInLines(screen, bounce, measurer, type)
+        PanelArt.FragmentToss -> drawFragmentToss(screen, bounce)
+        PanelArt.PinkFootprints -> drawFootprints(screen, bounce, measurer, type)
+    }
+}

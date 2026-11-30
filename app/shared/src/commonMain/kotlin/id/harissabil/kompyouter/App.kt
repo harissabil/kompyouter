@@ -81,6 +81,8 @@ private sealed interface Scene {
     data class Cutscene(
         val panels: List<Panel>,
         val then: Scene,
+        val pageOffset: Int = 0,
+        val pageCount: Int = panels.size,
     ) : Scene
 
     data class Stage(
@@ -98,6 +100,13 @@ private sealed interface Scene {
         val played: List<MicrogameId>,
         val then: Scene,
     ) : Scene
+}
+
+private fun storyOpening(): Scene {
+    val tutorialPages = Script.tutorialStart.size + Script.tutorialEnd.size
+    val tutorialEnd = Scene.Cutscene(Script.tutorialEnd, Scene.Map, Script.tutorialStart.size, tutorialPages)
+    val tutorial = Scene.Cutscene(Script.tutorialStart, tutorialEnd, 0, tutorialPages)
+    return Scene.Cutscene(Script.prologue, tutorial)
 }
 
 private sealed interface Transition {
@@ -207,7 +216,11 @@ fun App(
 
                         Scene.Menu -> {
                             MenuScene(
-                                onStory = { tileCenter -> go(Scene.Map, Transition.Iris(tileCenter)) },
+                                onStory = { tileCenter ->
+                                    val started = save.data.value.storyStarted
+                                    save.update { it.startStory() }
+                                    go(if (started) Scene.Map else storyOpening(), Transition.Iris(tileCenter))
+                                },
                                 onBack = { go(Scene.Title, back) },
                             )
                         }
@@ -235,7 +248,12 @@ fun App(
                         }
 
                         is Scene.Cutscene -> {
-                            CutsceneScene(panels = current.panels, onDone = { go(current.then, back) })
+                            CutsceneScene(
+                                panels = current.panels,
+                                onDone = { go(current.then, back) },
+                                pageOffset = current.pageOffset,
+                                pageCount = current.pageCount,
+                            )
                         }
 
                         is Scene.Stage -> {

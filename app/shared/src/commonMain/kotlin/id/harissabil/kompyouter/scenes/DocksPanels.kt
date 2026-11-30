@@ -67,46 +67,6 @@ data class BubbleSpot(
     val tail: TailSpot,
 )
 
-val captionSpot = Offset(48f, 40f)
-val insetSpot = Rect(40f, 470f, 210f, 640f)
-
-fun bubbleSpots(art: PanelArt): List<BubbleSpot> =
-    when (art) {
-        PanelArt.DocksNight -> {
-            listOf(BubbleSpot(Offset(700f, 170f), 470f, 34f, TailSpot.Down(40f)))
-        }
-
-        PanelArt.ScribbledLabel -> {
-            listOf(BubbleSpot(Offset(330f, 520f), 520f, 32f, TailSpot.Right(40f)))
-        }
-
-        PanelArt.GlitchPostman -> {
-            listOf(BubbleSpot(Offset(780f, 250f), 440f, 46f, TailSpot.None))
-        }
-
-        PanelArt.PaxOffersBoard -> {
-            listOf(
-                BubbleSpot(Offset(60f, 110f), 560f, 32f, TailSpot.Down(220f)),
-                BubbleSpot(Offset(470f, 290f), 540f, 30f, TailSpot.Down(40f)),
-            )
-        }
-
-        PanelArt.MailInLines -> {
-            listOf(
-                BubbleSpot(Offset(560f, 110f), 430f, 34f, TailSpot.Down(40f)),
-                BubbleSpot(Offset(240f, 520f), 360f, 30f, TailSpot.Left(40f)),
-            )
-        }
-
-        PanelArt.FragmentToss -> {
-            listOf(BubbleSpot(Offset(60f, 90f), 500f, 34f, TailSpot.Down(200f)))
-        }
-
-        PanelArt.PinkFootprints -> {
-            listOf(BubbleSpot(Offset(60f, 100f), 540f, 34f, TailSpot.Down(220f)))
-        }
-    }
-
 private val houseRoof = svgPath("M-62 0 L0 -54 L62 0 Z")
 private val triangleStamp = svgPath("M0 0 L10 18 L-10 18 Z")
 private val houseTriangle = svgPath("M0 30 L12 52 L-12 52 Z")
@@ -150,26 +110,7 @@ private val footprints =
 
 private enum class Stamp { Circle, Triangle, Square, None }
 
-fun DrawScope.drawDocksPanel(
-    art: PanelArt,
-    screen: Rect,
-    idle: Long,
-    measurer: TextMeasurer,
-    type: GameType,
-) {
-    val bounce = bob(idle, 5f, 1600)
-    when (art) {
-        PanelArt.DocksNight -> drawArrival(screen, bounce, measurer, type)
-        PanelArt.ScribbledLabel -> drawScribbledLabel(screen, bounce, measurer, type)
-        PanelArt.GlitchPostman -> drawGlitchPostman(screen, idle, bounce, measurer, type)
-        PanelArt.PaxOffersBoard -> drawOffer(screen, bounce)
-        PanelArt.MailInLines -> drawMailInLines(screen, bounce, measurer, type)
-        PanelArt.FragmentToss -> drawFragmentToss(screen, bounce)
-        PanelArt.PinkFootprints -> drawFootprints(screen, bounce, measurer, type)
-    }
-}
-
-private fun DrawScope.posed(
+internal fun DrawScope.posed(
     at: Offset,
     rotation: Float,
     scaleX: Float,
@@ -208,7 +149,7 @@ private fun DrawScope.drawNightDocks(screen: Rect) {
     }
 }
 
-private fun DrawScope.drawBurst(
+internal fun DrawScope.drawBurst(
     screen: Rect,
     center: Offset,
     base: Color,
@@ -289,7 +230,7 @@ private fun DrawScope.drawLostPax(
     drawQuestionMark(measurer, type)
 }
 
-private fun DrawScope.drawArrival(
+internal fun DrawScope.drawArrival(
     screen: Rect,
     bounce: Float,
     measurer: TextMeasurer,
@@ -319,7 +260,7 @@ private fun DrawScope.drawArrival(
     posed(Offset(640f, 600f), 0f, 0.753f, 0.753f, Offset(189f, 313f)) { drawLostPax(measurer, type) }
 }
 
-private fun DrawScope.drawScribbledLabel(
+internal fun DrawScope.drawScribbledLabel(
     screen: Rect,
     bounce: Float,
     measurer: TextMeasurer,
@@ -356,7 +297,7 @@ private fun DrawScope.drawScribbledLabel(
     posed(Offset(1080f, 700f + bounce), -8f, 0.813f, 0.813f, Offset(189f, 313f)) { drawLostPax(measurer, type) }
 }
 
-private fun DrawScope.drawGlitchPostman(
+internal fun DrawScope.drawGlitchPostman(
     screen: Rect,
     idle: Long,
     bounce: Float,
@@ -395,7 +336,7 @@ private fun DrawScope.drawGlitchPostman(
     }
 }
 
-private fun DrawScope.drawOffer(
+internal fun DrawScope.drawOffer(
     screen: Rect,
     bounce: Float,
 ) {
@@ -418,7 +359,7 @@ private fun DrawScope.drawOffer(
     posed(Offset(900f, 610f), 0f, 0.89f, 0.89f, Offset(56.5f, 292f)) { drawYouStanding(blink = false) }
 }
 
-private fun DrawScope.drawMailInLines(
+internal fun DrawScope.drawMailInLines(
     screen: Rect,
     bounce: Float,
     measurer: TextMeasurer,
@@ -459,7 +400,7 @@ private fun DrawScope.drawMailInLines(
     drawPath(motionArcs, Palette.Cream, style = Stroke(6f, cap = StrokeCap.Round))
 }
 
-private fun DrawScope.drawFragmentToss(
+internal fun DrawScope.drawFragmentToss(
     screen: Rect,
     bounce: Float,
 ) {
@@ -484,7 +425,7 @@ private fun DrawScope.drawFragmentToss(
     posed(Offset(900f, 610f), 8f, 0.719f, 0.719f, Offset(56.5f, 292f)) { drawYouStanding(blink = false) }
 }
 
-private fun DrawScope.drawFootprints(
+internal fun DrawScope.drawFootprints(
     screen: Rect,
     bounce: Float,
     measurer: TextMeasurer,

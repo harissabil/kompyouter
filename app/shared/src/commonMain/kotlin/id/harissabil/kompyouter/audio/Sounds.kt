@@ -17,6 +17,7 @@ enum class SoundId {
     BeatBoss,
     GlitchLaugh,
     StoryBlip,
+    CrashSting,
 }
 
 private const val C5 = 523.25f
@@ -118,6 +119,15 @@ fun design(id: SoundId): SoundDesign =
 
             SoundId.StoryBlip -> {
                 listOf(Tone(Wave.Square, 0, 28, 720f, volume = 0.1f, releaseMillis = 12))
+            }
+
+            SoundId.CrashSting -> {
+                listOf(
+                    Tone(Wave.Noise, 0, 260, 3_000f, 400f, volume = 0.2f, attackMillis = 2, releaseMillis = 220),
+                    Tone(Wave.Square, 0, 700, 880f, 110f, volume = 0.16f, releaseMillis = 300),
+                    Tone(Wave.Square, 40, 660, 660f, 82f, volume = 0.1f, releaseMillis = 300),
+                    Tone(Wave.Triangle, 120, 760, 110f, 41f, volume = 0.4f, releaseMillis = 500),
+                )
             }
         },
     )

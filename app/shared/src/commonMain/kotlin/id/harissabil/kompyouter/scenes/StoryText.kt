@@ -23,7 +23,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.sp
-import id.harissabil.kompyouter.art.drawKompySmirking
+import id.harissabil.kompyouter.art.KompyFace
+import id.harissabil.kompyouter.art.drawKompyFront
 import id.harissabil.kompyouter.core.story.Line
 import id.harissabil.kompyouter.core.story.Script
 import id.harissabil.kompyouter.core.story.Speaker
@@ -220,12 +221,20 @@ fun DrawScope.drawTerminalLine(
 
 fun DrawScope.drawCaptionBox(
     caption: String,
+    index: Int,
     measurer: TextMeasurer,
     type: GameType,
 ) {
     val text = Sticker(type.terminal, 34f, Palette.KompyLime, outline = 0f, shadow = 0f)
     val size = measureSticker(measurer, caption, text)
-    val box = Rect(captionSpot, Size(size.width + 40f + 10f, size.height + 18f + 10f))
+    val box =
+        Rect(
+            Offset(CAPTION_LEFT, CAPTION_TOP + index * CAPTION_STEP),
+            Size(
+                size.width + 40f + 10f,
+                size.height + 18f + 10f,
+            ),
+        )
     drawRoundRect(Palette.Ink, box.topLeft, box.size, CornerRadius(12f))
     drawRoundRect(
         Palette.KompyLime,
@@ -237,7 +246,7 @@ fun DrawScope.drawCaptionBox(
     drawSticker(measurer, caption, text, box.center + Offset(0f, 1f))
 }
 
-fun DrawScope.drawKompyInset() {
+fun DrawScope.drawKompyInset(face: KompyFace) {
     val box = insetSpot
     drawRoundRect(Palette.Ink, box.topLeft + Offset(0f, SHADOW), box.size, CornerRadius(24f))
     inkRect(
@@ -252,7 +261,7 @@ fun DrawScope.drawKompyInset() {
     val inner = box.deflate(BORDER)
     clipPath(Path().apply { addRoundRect(RoundRect(inner, CornerRadius(17f))) }) {
         translate(inner.left + 85f - BORDER, inner.top + 160f - BORDER) {
-            scale(0.5556f, Offset.Zero) { translate(-152f, -282f) { drawKompySmirking() } }
+            scale(0.5556f, Offset.Zero) { translate(-152f, -282f) { drawKompyFront(face) } }
         }
     }
     inkCircle(inner.left + 14f, inner.top + 12f, 6f, Palette.GlitchPink, 3f)

@@ -35,6 +35,7 @@ import id.harissabil.kompyouter.core.story.Labels
 import id.harissabil.kompyouter.core.story.Layout
 import id.harissabil.kompyouter.core.story.Panel
 import id.harissabil.kompyouter.core.story.Speaker
+import id.harissabil.kompyouter.core.story.StoryCue
 import id.harissabil.kompyouter.input.backKey
 import id.harissabil.kompyouter.input.youCursor
 import id.harissabil.kompyouter.theme.GameType
@@ -48,6 +49,7 @@ import id.harissabil.kompyouter.theme.Sticker
 import id.harissabil.kompyouter.theme.StickerButton
 import id.harissabil.kompyouter.theme.Viewport
 import id.harissabil.kompyouter.theme.drawSticker
+import id.harissabil.kompyouter.theme.drawStickerFrom
 import id.harissabil.kompyouter.theme.easeOut
 import id.harissabil.kompyouter.theme.inkPath
 import id.harissabil.kompyouter.theme.measureSticker
@@ -82,14 +84,18 @@ fun CutsceneScene(
     panels: List<Panel>,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
+    pageOffset: Int = 0,
+    pageCount: Int = panels.size,
 ) {
-    StageBox(modifier) { viewport -> CutsceneContent(viewport, panels, onDone) }
+    StageBox(modifier) { viewport -> CutsceneContent(viewport, panels, pageOffset, pageCount, onDone) }
 }
 
 @Composable
 private fun CutsceneContent(
     viewport: Viewport,
     panels: List<Panel>,
+    pageOffset: Int,
+    pageCount: Int,
     onDone: () -> Unit,
 ) {
     val measurer = rememberTextMeasurer()
@@ -103,6 +109,12 @@ private fun CutsceneContent(
     val tapFocus = remember { FocusRequester() }
     val press = rememberPressFeedback()
     LaunchedEffect(Unit) { tapFocus.requestFocus() }
+    LaunchedEffect(state.panel) {
+        when (panels[state.panel].cue) {
+            StoryCue.CrashSting -> sounds.play(SoundId.CrashSting)
+            null -> Unit
+        }
+    }
     val typed = CutscenePlayer.typed(panels, state, time)
     LaunchedEffect(state.panel, state.line, typed) {
         val text =
@@ -134,7 +146,7 @@ private fun CutsceneContent(
             onStage(viewport) {
                 drawCutscene(panels, state, previous, typed, time, viewport, reduceMotion, measurer, type)
             }
-            withStage(viewport) { drawChrome(panels.size, state.panel, time, reduceMotion, measurer, type) }
+            withStage(viewport) { drawChrome(pageCount, pageOffset + state.panel, time, reduceMotion, measurer, type) }
         }
         StickerButton(
             label = Labels.Story.SKIP,
@@ -224,9 +236,18 @@ private fun DrawScope.drawPanel(
     measurer: TextMeasurer,
     type: GameType,
 ) {
-    drawDocksPanel(panel.art, screen, idle, measurer, type)
-    panel.caption?.let { drawCaptionBox(it, measurer, type) }
-    if (panel.inset == Speaker.Kompy) drawKompyInset()
+    drawPanelArt(panel.art, screen, idle, measurer, type)
+    panel.captions.forEachIndexed { index, caption -> drawCaptionBox(caption, index, measurer, type) }
+    panel.soundWord?.let { word ->
+        drawStickerFrom(
+            measurer,
+            word,
+            Sticker(type.display, 190f, Palette.GlitchPink, outline = 24f, shadow = 14f),
+            Offset(360f, 60f),
+            rotationDegrees = -8f,
+        )
+    }
+    if (panel.inset == Speaker.Kompy) drawKompyInset(insetFace(panel.art))
     val spots = bubbleSpots(panel.art)
     panel.lines.take(line + 1).forEachIndexed { index, speech ->
         val spot = spots[index]

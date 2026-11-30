@@ -72,6 +72,18 @@ object Labels {
         const val GLITCH_STAMP = "GLITCH"
         const val OK_STAMP = "OK"
         const val MEMORY_SIGN = "MEMORY"
+        const val CLOCK = "03:14"
+        const val SAFE_MODE = "SAFE MODE"
+        const val SLEEP = "z"
+
+        fun shortDistrict(district: District): String =
+            when (district) {
+                District.SiliconStreet -> "Silicon"
+                District.OsDiner -> "Diner"
+                District.NetworkDocks -> "Docks"
+                District.MemoryLane -> "Memory"
+                District.CodeLibrary -> "Library"
+            }
     }
 
     object Story {

@@ -12,7 +12,18 @@ data class Line(
 
 enum class Layout { Wide, Close, Two, Impact, Caption }
 
+enum class StoryCue { CrashSting }
+
 enum class PanelArt {
+    CityAsleep,
+    KompyAsleep,
+    Yoink,
+    KompyCrash,
+    SafeMode,
+    PartsPile,
+    YouBuilt,
+    KompyClose,
+    CityMapReveal,
     DocksNight,
     ScribbledLabel,
     GlitchPostman,
@@ -26,8 +37,10 @@ data class Panel(
     val layout: Layout,
     val art: PanelArt,
     val lines: List<Line>,
-    val caption: String? = null,
+    val captions: List<String> = emptyList(),
     val inset: Speaker? = null,
+    val soundWord: String? = null,
+    val cue: StoryCue? = null,
 )
 
 data class IntroCard(
@@ -100,7 +113,7 @@ object Script {
                         Layout.Wide,
                         PanelArt.DocksNight,
                         listOf(Line(Speaker.Pax, "Delivery! Delivery! Delivery to... uh...")),
-                        caption = "Network Docks. 03:31 AM.",
+                        captions = listOf("Network Docks. 03:31 AM."),
                     ),
                     Panel(
                         Layout.Close,
@@ -152,6 +165,75 @@ object Script {
                     lastLife = "Last envelope! Don't drop it!",
                     stageClear = "Every packet home! You're a legend!",
                 ),
+        )
+
+    val prologue =
+        listOf(
+            Panel(
+                Layout.Wide,
+                PanelArt.CityAsleep,
+                emptyList(),
+                captions = listOf("Inside every computer, there is a city.", "At 3:14 AM, the city is asleep."),
+            ),
+            Panel(Layout.Close, PanelArt.KompyAsleep, listOf(Line(Speaker.Kompy, "Mmm... five more frames..."))),
+            Panel(
+                Layout.Impact,
+                PanelArt.Yoink,
+                listOf(Line(Speaker.Glitch, "this one is mine now_")),
+                soundWord = "YOINK!",
+            ),
+            Panel(
+                Layout.Close,
+                PanelArt.KompyCrash,
+                listOf(Line(Speaker.Kompy, "WHAT. WHO. WHERE IS MY YOU?!")),
+                cue = StoryCue.CrashSting,
+            ),
+            Panel(
+                Layout.Close,
+                PanelArt.SafeMode,
+                listOf(
+                    Line(Speaker.Kompy, "Safe mode. I'm in safe mode. This is fine."),
+                    Line(Speaker.Kompy, "This is NOT fine."),
+                ),
+            ),
+        )
+
+    val tutorialStart =
+        listOf(
+            Panel(
+                Layout.Wide,
+                PanelArt.PartsPile,
+                listOf(
+                    Line(Speaker.Kompy, "Okay. Okay okay okay. If I can't find my YOU..."),
+                    Line(Speaker.Kompy, "...I'll BUILD one!"),
+                ),
+            ),
+            Panel(
+                Layout.Close,
+                PanelArt.YouBuilt,
+                listOf(Line(Speaker.Kompy, "Hello! You're small. Very small. Smaller than I planned.")),
+                inset = Speaker.Kompy,
+            ),
+            Panel(
+                Layout.Close,
+                PanelArt.KompyClose,
+                listOf(
+                    Line(Speaker.Kompy, "But a cursor can do ANY job in the city."),
+                    Line(Speaker.Kompy, "Let's try one. No pressure. The whole city is broken."),
+                ),
+            ),
+        )
+
+    val tutorialEnd =
+        listOf(
+            Panel(
+                Layout.Wide,
+                PanelArt.CityMapReveal,
+                listOf(
+                    Line(Speaker.Kompy, "Every district is broken. Glitch hid in the Kernel."),
+                    Line(Speaker.Kompy, "Fix them all, find the key, get my YOU back. Go, YOU!"),
+                ),
+            ),
         )
 
     val districts: Map<District, DistrictScript> = mapOf(District.NetworkDocks to networkDocks)

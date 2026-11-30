@@ -87,4 +87,11 @@ class SaveCodecTest {
         assertEquals(listOf(14, 11, 9), save.districts.getValue(District.NetworkDocks).bestRuns)
         assertEquals(SaveData(), SaveData().recordDistrictRun(District.OsDiner, 0))
     }
+
+    @Test
+    fun startingTheStoryIsRemembered() {
+        val started = SaveData().startStory()
+        assertEquals(true, SaveCodec.decode(SaveCodec.encode(started)).storyStarted)
+        assertEquals(false, SaveData().storyStarted)
+    }
 }

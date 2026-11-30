@@ -40,8 +40,11 @@ class CutscenePlayerTest {
     }
 
     @Test
-    fun everyDocksPanelFollowsTheFormatRules() {
-        (Script.networkDocks.intro + Script.networkDocks.outro).forEach { panel ->
+    fun everyPanelFollowsTheFormatRules() {
+        (
+            Script.prologue + Script.tutorialStart + Script.tutorialEnd + Script.networkDocks.intro +
+                Script.networkDocks.outro
+        ).forEach { panel ->
             assertEquals(true, panel.lines.size <= 2)
             panel.lines.forEach { assertEquals(true, it.text.length <= 60, it.text) }
         }
