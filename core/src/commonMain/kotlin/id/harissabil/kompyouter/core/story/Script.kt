@@ -10,6 +10,8 @@ data class Line(
     val text: String,
 )
 
+enum class Layout { Wide, Close, Two, Impact, Caption }
+
 enum class PanelArt {
     DocksNight,
     ScribbledLabel,
@@ -21,8 +23,11 @@ enum class PanelArt {
 }
 
 data class Panel(
+    val layout: Layout,
     val art: PanelArt,
     val lines: List<Line>,
+    val caption: String? = null,
+    val inset: Speaker? = null,
 )
 
 data class IntroCard(
@@ -49,6 +54,13 @@ data class DistrictScript(
 )
 
 object Script {
+    fun name(speaker: Speaker): String =
+        when (speaker) {
+            Speaker.Kompy -> "Kompy"
+            Speaker.Pax -> "Pax"
+            Speaker.Glitch -> "Glitch"
+        }
+
     const val STAGE_CLEAR_BANNER = "Back online!"
     const val NEW_BEST = "New best!"
     const val RUN_OVER = "Run over"
@@ -84,13 +96,20 @@ object Script {
                 ),
             intro =
                 listOf(
-                    Panel(PanelArt.DocksNight, listOf(Line(Speaker.Pax, "Delivery! Delivery! Delivery to... uh..."))),
                     Panel(
+                        Layout.Wide,
+                        PanelArt.DocksNight,
+                        listOf(Line(Speaker.Pax, "Delivery! Delivery! Delivery to... uh...")),
+                        caption = "Network Docks. 03:31 AM.",
+                    ),
+                    Panel(
+                        Layout.Close,
                         PanelArt.ScribbledLabel,
                         listOf(Line(Speaker.Pax, "Somebody scrambled every address on the docks!")),
                     ),
-                    Panel(PanelArt.GlitchPostman, listOf(Line(Speaker.Glitch, "i am the postman now_"))),
+                    Panel(Layout.Close, PanelArt.GlitchPostman, listOf(Line(Speaker.Glitch, "i am the postman now_"))),
                     Panel(
+                        Layout.Two,
                         PanelArt.PaxOffersBoard,
                         listOf(
                             Line(Speaker.Pax, "You read shapes? Sweet. Match the shape, match the house."),
@@ -106,14 +125,21 @@ object Script {
             outro =
                 listOf(
                     Panel(
+                        Layout.Wide,
                         PanelArt.MailInLines,
                         listOf(
                             Line(Speaker.Pax, "Zero wrong deliveries! New record!"),
                             Line(Speaker.Kompy, "The record was... zero?"),
                         ),
+                        inset = Speaker.Kompy,
                     ),
-                    Panel(PanelArt.FragmentToss, listOf(Line(Speaker.Pax, "Signed, sealed, delivered. That's three."))),
                     Panel(
+                        Layout.Two,
+                        PanelArt.FragmentToss,
+                        listOf(Line(Speaker.Pax, "Signed, sealed, delivered. That's three.")),
+                    ),
+                    Panel(
+                        Layout.Wide,
                         PanelArt.PinkFootprints,
                         listOf(Line(Speaker.Pax, "Trail goes to Memory Lane. Gary's not gonna like that.")),
                     ),

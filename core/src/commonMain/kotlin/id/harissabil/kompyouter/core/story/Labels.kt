@@ -67,7 +67,15 @@ object Labels {
         ): String = "wrong: $wrong / $limit   bad in: $badIn"
     }
 
+    object Art {
+        const val SCRAMBLED = "p!zz@.t0wn??"
+        const val GLITCH_STAMP = "GLITCH"
+        const val OK_STAMP = "OK"
+        const val MEMORY_SIGN = "MEMORY"
+    }
+
     object Story {
+        const val TAP = "tap"
         const val NEXT = "Next"
         const val SKIP = "Skip"
         const val REPLAY = "Replay"

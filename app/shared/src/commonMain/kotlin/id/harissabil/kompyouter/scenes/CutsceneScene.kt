@@ -7,58 +7,75 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.TextMeasurer
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.util.lerp
 import id.harissabil.kompyouter.audio.LocalSoundPlayer
 import id.harissabil.kompyouter.audio.SoundId
+import id.harissabil.kompyouter.core.story.CutscenePlayer
+import id.harissabil.kompyouter.core.story.CutsceneState
+import id.harissabil.kompyouter.core.story.CutsceneStep
 import id.harissabil.kompyouter.core.story.Labels
+import id.harissabil.kompyouter.core.story.Layout
 import id.harissabil.kompyouter.core.story.Panel
+import id.harissabil.kompyouter.core.story.Speaker
 import id.harissabil.kompyouter.input.backKey
 import id.harissabil.kompyouter.input.youCursor
 import id.harissabil.kompyouter.theme.GameType
+import id.harissabil.kompyouter.theme.Ink
 import id.harissabil.kompyouter.theme.LocalGameType
-import id.harissabil.kompyouter.theme.Motion
 import id.harissabil.kompyouter.theme.Palette
-import id.harissabil.kompyouter.theme.PressFeedback
+import id.harissabil.kompyouter.theme.STAGE_HEIGHT
 import id.harissabil.kompyouter.theme.STAGE_WIDTH
 import id.harissabil.kompyouter.theme.StageBox
 import id.harissabil.kompyouter.theme.Sticker
 import id.harissabil.kompyouter.theme.StickerButton
 import id.harissabil.kompyouter.theme.Viewport
+import id.harissabil.kompyouter.theme.drawSticker
+import id.harissabil.kompyouter.theme.easeOut
+import id.harissabil.kompyouter.theme.inkPath
+import id.harissabil.kompyouter.theme.measureSticker
 import id.harissabil.kompyouter.theme.onStage
 import id.harissabil.kompyouter.theme.pressable
+import id.harissabil.kompyouter.theme.progress
 import id.harissabil.kompyouter.theme.rememberPressFeedback
 import id.harissabil.kompyouter.theme.rememberReduceMotion
 import id.harissabil.kompyouter.theme.rememberSceneMillis
-import id.harissabil.kompyouter.theme.spring
-import id.harissabil.kompyouter.theme.stageBounds
+import id.harissabil.kompyouter.theme.shake
+import id.harissabil.kompyouter.theme.withStage
 
-private val nextBounds = Rect(1110f, 650f, 1244f, 704f)
-private val skipBounds = Rect(980f, 654f, 1090f, 700f)
-private const val GAP = 24f
-private const val PANEL_PADDING = 16f
-private const val SPEECH_SIZE = 22f
-private const val WIDE_PANEL = 900f
-private const val MIN_ART_SCALE = 0.72f
-private const val MAX_PER_ROW = 3
-private const val EDGE = 24f
-private const val PANELS_BOTTOM = 632f
+private val skipBounds = Rect(1142f, 28f, 1250f, 76f)
+private const val SLIDE_MILLIS = 300
+private const val PUNCH_MILLIS = 250
+private const val WIPE_MILLIS = 200
+private const val FLASH_MILLIS = 120
+private const val IMPACT_SHAKE_MILLIS = 240
+private const val BUBBLE_POP_MILLIS = 140
+private const val HINT_BLINK_MILLIS = 600L
+private const val DOTS_TOP = 679f
+private val hintArrow =
+    Path().apply {
+        moveTo(0f, 0f)
+        lineTo(22f, 14f)
+        lineTo(0f, 28f)
+        close()
+    }
 
 @Composable
 fun CutsceneScene(
@@ -80,140 +97,179 @@ private fun CutsceneContent(
     val reduceMotion = rememberReduceMotion()
     val sounds = LocalSoundPlayer.current
     val time by rememberSceneMillis()
-    var shown by remember { mutableIntStateOf(0) }
-    var shownAt by remember { mutableLongStateOf(0L) }
-    val nextFocus = remember { FocusRequester() }
-    val panelPress = rememberPressFeedback()
-    LaunchedEffect(Unit) { nextFocus.requestFocus() }
-    LaunchedEffect(shown) { sounds.play(SoundId.StoryBlip) }
-    val next = {
-        if (shown < panels.lastIndex) {
-            shown += 1
-            shownAt = time
-        } else {
-            onDone()
+    var state by remember { mutableStateOf(CutscenePlayer.start(0)) }
+    var previous by remember { mutableStateOf<Int?>(null) }
+    var blipped by remember { mutableIntStateOf(0) }
+    val tapFocus = remember { FocusRequester() }
+    val press = rememberPressFeedback()
+    LaunchedEffect(Unit) { tapFocus.requestFocus() }
+    val typed = CutscenePlayer.typed(panels, state, time)
+    LaunchedEffect(state.panel, state.line, typed) {
+        val text =
+            panels[state.panel]
+                .lines
+                .getOrNull(state.line)
+                ?.text
+                .orEmpty()
+        val newLetter = typed > blipped && text.getOrNull(typed - 1)?.isWhitespace() == false
+        if (newLetter) sounds.playVaried(SoundId.StoryBlip)
+        blipped = typed
+    }
+    val tap = {
+        when (val step = CutscenePlayer.tap(panels, state, time)) {
+            is CutsceneStep.Showing -> {
+                if (step.state.panel != state.panel) previous = state.panel
+                if (step.state.line != state.line || step.state.panel != state.panel) blipped = 0
+                state = step.state
+            }
+
+            CutsceneStep.Done -> {
+                onDone()
+            }
         }
     }
     Box(Modifier.fillMaxSize().backKey(onDone).youCursor(viewport)) {
+        Box(Modifier.fillMaxSize().focusRequester(tapFocus).pressable(press, tap))
         Canvas(Modifier.fillMaxSize()) {
             onStage(viewport) {
-                drawRect(Palette.Ink, viewport.screen.topLeft, viewport.screen.size)
-                val slots = panelSlots(panels)
-                panels.take(shown + 1).forEachIndexed { index, panel ->
-                    val age = if (index == shown) time - shownAt else Long.MAX_VALUE / 4
-                    drawComicPanel(
-                        panel,
-                        slots[index],
-                        if (index == shown) panelPress else null,
-                        age,
-                        if (reduceMotion) 0L else time,
-                        reduceMotion,
-                        measurer,
-                        type,
-                    )
-                }
+                drawCutscene(panels, state, previous, typed, time, viewport, reduceMotion, measurer, type)
             }
+            withStage(viewport) { drawChrome(panels.size, state.panel, time, reduceMotion, measurer, type) }
         }
-        Box(
-            Modifier
-                .stageBounds(
-                    viewport,
-                    Rect(EDGE, EDGE, STAGE_WIDTH - EDGE, PANELS_BOTTOM),
-                ).pressable(panelPress, next),
-        )
         StickerButton(
             label = Labels.Story.SKIP,
-            labelSticker =
-                Sticker(
-                    type.body,
-                    20f,
-                    Palette.Cream,
-                    outline = 0f,
-                    shadow = 0f,
-                    weight = FontWeight.ExtraBold,
-                ),
-            fill = Palette.Ink,
+            labelSticker = Sticker(type.display, 28f, Palette.Ink, outline = 0f, shadow = 0f),
+            fill = Palette.Cream,
             bounds = skipBounds,
             viewport = viewport,
             onClick = onDone,
         )
-        StickerButton(
-            label = Labels.Story.NEXT,
-            labelSticker = Sticker(type.display, 30f, Palette.White, outline = 0f, shadow = 0f),
-            fill = Palette.GlitchPink,
-            bounds = nextBounds,
-            viewport = viewport,
-            onClick = next,
-            primary = true,
-            focusRequester = nextFocus,
-        )
     }
 }
 
-private fun panelSlots(panels: List<Panel>): List<Rect> {
-    val rows = mutableListOf<MutableList<Int>>()
-    panels.forEachIndexed { index, panel ->
-        val wide = panel.lines.size > 1
-        val last = rows.lastOrNull()
-        val joinable = last != null && !wide && panels[last.first()].lines.size == 1 && last.size < MAX_PER_ROW
-        if (joinable) last.add(index) else rows.add(mutableListOf(index))
+private fun DrawScope.drawCutscene(
+    panels: List<Panel>,
+    state: CutsceneState,
+    previous: Int?,
+    typed: Int,
+    time: Long,
+    viewport: Viewport,
+    reduceMotion: Boolean,
+    measurer: TextMeasurer,
+    type: GameType,
+) {
+    val screen = viewport.screen
+    val panel = panels[state.panel]
+    val age = time - state.panelStartedAtMillis
+    val idle = if (reduceMotion) 0L else time
+    val lineAge = time - state.lineStartedAtMillis
+    val current: DrawScope.() -> Unit = {
+        drawPanel(panel, state.line, typed, lineAge, screen, idle, reduceMotion, measurer, type)
     }
-    val rowHeight = (PANELS_BOTTOM - EDGE - GAP * (rows.size - 1)) / rows.size
-    val slots = arrayOfNulls<Rect>(panels.size)
-    rows.forEachIndexed { row, members ->
-        val top = EDGE + row * (rowHeight + GAP)
-        val width = (STAGE_WIDTH - EDGE * 2 - GAP * (members.size - 1)) / members.size
-        members.forEachIndexed { column, index ->
-            val left = EDGE + column * (width + GAP)
-            slots[index] = Rect(left, top, left + width, top + rowHeight)
+    val behind = previous?.takeIf { it != state.panel }?.let(panels::get)
+    val drawBehind: DrawScope.() -> Unit = {
+        behind?.let {
+            drawPanel(
+                it,
+                it.lines.lastIndex,
+                Int.MAX_VALUE,
+                Long.MAX_VALUE / 4,
+                screen,
+                idle,
+                true,
+                measurer,
+                type,
+            )
         }
     }
-    return slots.filterNotNull()
+    if (reduceMotion) {
+        current()
+        return
+    }
+    when (panel.layout) {
+        Layout.Wide -> {
+            val slide = easeOut(progress(age, SLIDE_MILLIS))
+            if (slide < 1f) drawBehind()
+            translate(screen.width * (1f - slide), 0f) { current() }
+        }
+
+        Layout.Close -> {
+            val punch = lerp(1.08f, 1f, easeOut(progress(age, PUNCH_MILLIS)))
+            scale(punch, Offset(STAGE_WIDTH / 2, STAGE_HEIGHT / 2)) { current() }
+        }
+
+        Layout.Impact -> {
+            val quake = shake(age, 14f, IMPACT_SHAKE_MILLIS)
+            translate(quake, quake * 0.5f) { current() }
+            val flash = 1f - progress(age, FLASH_MILLIS)
+            if (flash > 0f) drawRect(Palette.White, screen.topLeft, screen.size, alpha = flash)
+        }
+
+        Layout.Two, Layout.Caption -> {
+            val wipe = progress(age, WIPE_MILLIS)
+            if (wipe < 1f) drawBehind()
+            clipRect(screen.left, screen.top, screen.left + screen.width * wipe, screen.bottom) { current() }
+        }
+    }
 }
 
-private fun DrawScope.drawComicPanel(
+private fun DrawScope.drawPanel(
     panel: Panel,
-    slot: Rect,
-    press: PressFeedback?,
-    age: Long,
+    line: Int,
+    typed: Int,
+    lineAge: Long,
+    screen: Rect,
     idle: Long,
     reduceMotion: Boolean,
     measurer: TextMeasurer,
     type: GameType,
 ) {
-    val pop = if (reduceMotion) 1f else 0.6f + 0.4f * spring(age, Motion.COMMAND_DAMPING, Motion.COMMAND_STIFFNESS)
-    val sideBySide = panel.lines.size == 2 && slot.width > WIDE_PANEL
-    val bubbleWidth = if (sideBySide) (slot.width - 60f) / 2 else slot.width - 60f
-    val sizes = panel.lines.map { measureSpeech(it, bubbleWidth, measurer, type, SPEECH_SIZE) }
-    val speechHeight =
-        if (sideBySide) {
-            sizes.maxOf { it.height }
-        } else {
-            sizes.sumOf { it.height.toDouble() }.toFloat() +
-                GAP / 2 * (sizes.size - 1)
-        }
-    val artTop = PANEL_PADDING + speechHeight + GAP
-    val fit = maxOf((slot.height - artTop) / slot.height, MIN_ART_SCALE)
-    val squashX = press?.scaleX ?: 1f
-    val squashY = press?.scaleY ?: 1f
-    scale(pop * squashX, pop * squashY, slot.center) {
-        val shape = Path().apply { addRoundRect(RoundRect(slot, CornerRadius(14f))) }
-        clipPath(shape) {
-            drawRect(panelBackground(panel.art), slot.topLeft, slot.size)
-            translate(slot.left, slot.bottom - slot.height * fit) {
-                scale(fit, Offset.Zero) { drawPanelArt(panel.art, Size(slot.width / fit, slot.height), idle) }
+    drawDocksPanel(panel.art, screen, idle, measurer, type)
+    panel.caption?.let { drawCaptionBox(it, measurer, type) }
+    if (panel.inset == Speaker.Kompy) drawKompyInset()
+    val spots = bubbleSpots(panel.art)
+    panel.lines.take(line + 1).forEachIndexed { index, speech ->
+        val spot = spots[index]
+        val shown = if (index < line) speech.text.length else typed
+        val pop =
+            if (index == line &&
+                !reduceMotion
+            ) {
+                lerp(0.85f, 1f, easeOut(progress(lineAge, BUBBLE_POP_MILLIS)))
+            } else {
+                1f
+            }
+        scale(pop, spot.topLeft + Offset(spot.width / 2, 40f)) {
+            when (speech.speaker) {
+                Speaker.Glitch -> drawTerminalLine(speech, shown, spot, measurer, type)
+                Speaker.Kompy, Speaker.Pax -> drawStoryBubble(speech, shown, spot, measurer, type)
             }
         }
-        var top = slot.top + PANEL_PADDING
-        panel.lines.forEachIndexed { index, line ->
-            val at =
-                if (sideBySide) {
-                    Offset(slot.left + 20f + index * (bubbleWidth + 20f), slot.top + PANEL_PADDING)
-                } else {
-                    Offset(slot.left + 20f, top)
-                }
-            drawSpeech(line, at, bubbleWidth, Tail.Down, measurer, type, SPEECH_SIZE)
-            top += sizes[index].height + GAP / 2
-        }
+    }
+}
+
+private fun DrawScope.drawChrome(
+    count: Int,
+    current: Int,
+    time: Long,
+    reduceMotion: Boolean,
+    measurer: TextMeasurer,
+    type: GameType,
+) {
+    val widths = List(count) { if (it == current) 22f else 14f }
+    var left = STAGE_WIDTH / 2 - (widths.sum() + 10f * count) / 2 + 5f
+    widths.forEachIndexed { index, width ->
+        val fill = if (index == current) Palette.Cream else Palette.DotIdle
+        drawRoundRect(fill, Offset(left, DOTS_TOP), Size(width, 14f), CornerRadius(7f))
+        drawRoundRect(Palette.Ink, Offset(left, DOTS_TOP), Size(width, 14f), CornerRadius(7f), style = Stroke(3f))
+        left += width + 10f
+    }
+    val visible = reduceMotion || (time / HINT_BLINK_MILLIS) % 2 == 0L
+    if (visible) {
+        val word = Sticker(type.display, 30f, Palette.Cream, outline = 7f, shadow = 0f)
+        val size = measureSticker(measurer, Labels.Story.TAP, word)
+        val right = STAGE_WIDTH - 36f
+        drawSticker(measurer, Labels.Story.TAP, word, Offset(right - 34f - size.width / 2, DOTS_TOP + 3f))
+        translate(right - 24f, DOTS_TOP - 11f) { inkPath(hintArrow, Palette.Cream, Ink.REGULAR) }
     }
 }

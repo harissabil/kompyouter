@@ -81,3 +81,26 @@ fun DrawScope.drawKompyIcon(
         inkLine(iconSmile, Ink.THIN)
     }
 }
+
+private val frontSide = svgPath("M248 50 L274 64 V222 L248 238 Z")
+private val frontVents = svgPath("M126 214 H170 M126 224 H170")
+private val smirkBrow = svgPath("M150 88 L178 80")
+private val smirkLeftEye = svgPath("M98 112 H128 A15 15 0 0 1 98 112 Z")
+private val smirkRightEye = svgPath("M152 112 H182 A15 15 0 0 1 152 112 Z")
+private val smirkMouth = svgPath("M116 156 Q150 166 170 146")
+
+fun DrawScope.drawKompySmirking() {
+    inkRect(118f, 236f, 64f, 30f, Palette.Case, Ink.BOLD)
+    inkRect(86f, 258f, 128f, 24f, Palette.Case, Ink.BOLD, radius = 12f)
+    inkPath(frontSide, Palette.CaseShade, Ink.BOLD)
+    inkRect(30f, 30f, 220f, 210f, Palette.Case, 9f, radius = 34f)
+    inkRect(52f, 50f, 176f, 146f, Palette.KompyLime, Ink.BOLD, radius = 24f)
+    inkCircle(70f, 218f, 8f, Palette.CaseShade, 5f)
+    inkCircle(96f, 218f, 8f, Palette.CaseShade, 5f)
+    inkLine(frontVents, 5f)
+    inkRect(204f, 212f, 24f, 12f, Palette.KompyLime, 5f, radius = 4f)
+    inkLine(smirkBrow, Ink.BOLD)
+    inkPath(smirkLeftEye, Palette.Ink, Ink.REGULAR)
+    inkPath(smirkRightEye, Palette.Ink, Ink.REGULAR)
+    inkLine(smirkMouth, Ink.BOLD)
+}

@@ -14,7 +14,7 @@ import id.harissabil.kompyouter.theme.inkPath
 import id.harissabil.kompyouter.theme.inkRect
 import id.harissabil.kompyouter.theme.svgPath
 
-enum class PaxFace { Speedy, Lost, Delivered }
+enum class PaxFace { Speedy, Lost, Delivered, Cheer }
 
 const val PAX_WIDTH = 320f
 const val PAX_HEIGHT = 364f
@@ -34,6 +34,10 @@ private val wink = svgPath("M108 188 Q122 178 136 188")
 private val closedEyes = svgPath("M108 188 H136 M184 188 H212")
 private val rightClosedEye = svgPath("M184 188 H212")
 private val smile = svgPath("M134 218 Q160 236 186 218")
+private val cheerMouth = svgPath("M134 216 Q160 238 186 216 Z")
+private val waveArm = svgPath("M44 148 Q4 128 -2 84")
+private val carryArm = svgPath("M276 158 Q314 174 324 210")
+private val carriedFlap = svgPath("M302 204 L327 222 L352 206")
 
 private val iconFlap = svgPath("M30 28 L44 39 L58 28")
 private val iconCap = svgPath("M32 24 Q34 14 44 13 Q54 14 56 24 Z")
@@ -63,7 +67,7 @@ fun DrawScope.drawPaxOnSkateboard(
     }
 }
 
-private fun DrawScope.drawPaxBody() {
+fun DrawScope.drawPaxBody() {
     inkLine(leftLeg, 14f)
     inkLine(rightLeg, 14f)
     inkOval(100f, 302f, 24f, 11f, Palette.SchedOrange, 7f)
@@ -75,7 +79,7 @@ private fun DrawScope.drawPaxBody() {
     inkCircle(160f, 14f, 8f, Palette.Cream, 5f)
 }
 
-private fun DrawScope.drawPaxFace(
+fun DrawScope.drawPaxFace(
     face: PaxFace,
     blink: Boolean,
 ) {
@@ -100,6 +104,16 @@ private fun DrawScope.drawPaxFace(
                 inkRect(262f, 118f, 80f, 62f, Palette.Cream, Ink.REGULAR, radius = 6f)
                 inkLine(lostMapLines, 5f)
             }
+        }
+
+        PaxFace.Cheer -> {
+            drawEyes(blink) {
+                inkOval(122f, 186f, 14f, 18f, Palette.Ink)
+                inkOval(198f, 186f, 14f, 18f, Palette.Ink)
+                drawCircle(Palette.White, 5f, Offset(127f, 178f))
+                drawCircle(Palette.White, 5f, Offset(203f, 178f))
+            }
+            inkPath(cheerMouth, Palette.Ink, Ink.REGULAR)
         }
 
         PaxFace.Delivered -> {
@@ -214,4 +228,30 @@ fun DrawScope.drawPaxHero(
             inkCircle(256f, 92f, 9f, Palette.Cream, Ink.REGULAR)
         }
     }
+}
+
+enum class PaxArms { None, WaveAndCarry }
+
+fun DrawScope.drawPaxStanding(
+    face: PaxFace,
+    arms: PaxArms,
+    blink: Boolean,
+) {
+    when (arms) {
+        PaxArms.None -> {
+            Unit
+        }
+
+        PaxArms.WaveAndCarry -> {
+            inkLine(waveArm, 11f)
+            inkCircle(-4f, 74f, 15f, Palette.White, 7f)
+            inkLine(carryArm, 11f)
+            rotate(14f, Offset(327f, 220f)) {
+                inkRect(296f, 198f, 62f, 44f, Palette.Cream, 7f, radius = 7f)
+                inkLine(carriedFlap, 5f)
+            }
+        }
+    }
+    drawPaxBody()
+    drawPaxFace(face, blink)
 }
