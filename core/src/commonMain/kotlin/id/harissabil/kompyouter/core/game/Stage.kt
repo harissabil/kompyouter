@@ -4,75 +4,115 @@ import kotlin.random.Random
 
 enum class Reaction { Ready, Happy, Panicked }
 
-sealed interface Beat<out Round> {
+enum class Announcement { None, SpeedUp, Boss }
+
+sealed interface Beat<out P> {
     val startedAtMillis: Long
 
     data class Between(
         override val startedAtMillis: Long,
         val reaction: Reaction,
-        val speedUp: Boolean,
+        val announcement: Announcement,
     ) : Beat<Nothing> {
         val durationMillis: Long
-            get() = if (speedUp) Stage.SPEED_UP_MILLIS else Stage.BETWEEN_MILLIS
+            get() =
+                when (announcement) {
+                    Announcement.None -> Stage.BETWEEN_MILLIS
+                    Announcement.SpeedUp, Announcement.Boss -> Stage.SPEED_UP_MILLIS
+                }
     }
 
-    data class Play<Round>(
+    data class BossIntro(
         override val startedAtMillis: Long,
-        val round: Round,
-    ) : Beat<Round>
+    ) : Beat<Nothing>
 
-    data class Result<Round>(
+    data class Play<P>(
         override val startedAtMillis: Long,
-        val round: Round,
+        val id: MicrogameId,
+        val play: P,
+        val boss: Boolean,
+    ) : Beat<P>
+
+    data class Result<P>(
+        override val startedAtMillis: Long,
+        val id: MicrogameId,
+        val play: P,
         val outcome: Outcome,
-    ) : Beat<Round>
+        val boss: Boolean,
+    ) : Beat<P>
+
+    data class StageClear(
+        override val startedAtMillis: Long,
+    ) : Beat<Nothing>
 
     data class GameOver(
         override val startedAtMillis: Long,
     ) : Beat<Nothing>
 }
 
-data class Run<Round>(
+data class Run<P>(
     val seed: Long,
+    val mode: RunMode,
     val lives: Int,
     val cleared: Int,
-    val played: Int,
-    val beat: Beat<Round>,
+    val played: List<MicrogameId>,
+    val wins: List<MicrogameId>,
+    val beat: Beat<P>,
 ) {
     val tempo: Tempo
         get() = Tempo.forCleared(cleared)
 
     val level: Level
         get() = Level.forCleared(cleared)
+
+    val bossDue: Boolean
+        get() = mode == RunMode.Story && cleared >= Stage.CLEARS_BEFORE_BOSS
+
+    val ended: Boolean
+        get() = beat is Beat.StageClear || beat is Beat.GameOver
 }
 
-class Stage<Round, Input>(
-    private val microgame: Microgame<Round, Input>,
+class Stage<P>(
+    val plan: DistrictPlan,
+    private val rules: Rules<P>,
 ) {
     fun start(
         seed: Long,
+        mode: RunMode,
         nowMillis: Long,
-    ): Run<Round> =
+    ): Run<P> =
         Run(
             seed = seed,
+            mode = mode,
             lives = STARTING_LIVES,
             cleared = 0,
-            played = 0,
-            beat = Beat.Between(nowMillis, Reaction.Ready, speedUp = false),
+            played = emptyList(),
+            wins = emptyList(),
+            beat = Beat.Between(nowMillis, Reaction.Ready, Announcement.None),
         )
 
     fun tick(
-        run: Run<Round>,
+        run: Run<P>,
         nowMillis: Long,
-    ): Run<Round> {
+    ): Run<P> {
         val beat = run.beat
         val beatMillis = nowMillis - beat.startedAtMillis
         return when (beat) {
             is Beat.Between -> {
-                if (beatMillis < beat.durationMillis) {
+                when {
+                    beatMillis < beat.durationMillis -> run
+                    beat.announcement == Announcement.Boss -> run.copy(beat = Beat.BossIntro(nowMillis))
+                    else -> run.copy(beat = startPlay(run, nextMicrogame(run), boss = false, nowMillis))
+                }
+            }
+
+            is Beat.BossIntro -> {
+                if (beatMillis <
+                    BOSS_INTRO_MILLIS
+                ) {
                     run
                 } else {
-                    run.copy(beat = Beat.Play(nowMillis, microgame.start(roundSeed(run), run.tempo, run.level)))
+                    run.copy(beat = startPlay(run, plan.boss, boss = true, nowMillis))
                 }
             }
 
@@ -84,68 +124,80 @@ class Stage<Round, Input>(
                 when {
                     beatMillis < RESULT_MILLIS -> run
                     run.lives == 0 -> run.copy(beat = Beat.GameOver(nowMillis))
+                    beat.boss && beat.outcome == Outcome.Won -> run.copy(beat = Beat.StageClear(nowMillis))
                     else -> run.copy(beat = between(run, beat.outcome, nowMillis))
                 }
             }
 
-            is Beat.GameOver -> {
+            is Beat.StageClear, is Beat.GameOver -> {
                 run
             }
         }
     }
 
     fun handle(
-        run: Run<Round>,
-        input: Input,
-    ): Run<Round> {
+        run: Run<P>,
+        gesture: Gesture,
+    ): Run<P> {
         val beat = run.beat
         return when (beat) {
-            is Beat.Play -> run.copy(beat = beat.copy(round = microgame.handle(beat.round, input)))
-            is Beat.Between, is Beat.Result, is Beat.GameOver -> run
+            is Beat.Play -> run.copy(beat = beat.copy(play = rules.handle(beat.play, gesture)))
+            is Beat.Between, is Beat.BossIntro, is Beat.Result, is Beat.StageClear, is Beat.GameOver -> run
         }
     }
 
-    private fun play(
-        run: Run<Round>,
-        beat: Beat.Play<Round>,
+    private fun startPlay(
+        run: Run<P>,
+        id: MicrogameId,
+        boss: Boolean,
         nowMillis: Long,
-    ): Run<Round> {
-        val round = microgame.tick(beat.round, nowMillis - beat.startedAtMillis)
-        val outcome = microgame.outcome(round) ?: return run.copy(beat = beat.copy(round = round))
+    ): Beat.Play<P> = Beat.Play(nowMillis, id, rules.start(id, roundSeed(run), run.tempo, run.level), boss)
+
+    private fun nextMicrogame(run: Run<P>): MicrogameId {
+        val choices = plan.pool.filter { it != run.played.lastOrNull() }
+        return choices[Random(roundSeed(run)).nextInt(choices.size)]
+    }
+
+    private fun play(
+        run: Run<P>,
+        beat: Beat.Play<P>,
+        nowMillis: Long,
+    ): Run<P> {
+        val play = rules.tick(beat.play, nowMillis - beat.startedAtMillis)
+        val outcome = rules.outcome(play) ?: return run.copy(beat = beat.copy(play = play))
         return run.copy(
             lives = if (outcome == Outcome.Lost) run.lives - 1 else run.lives,
             cleared = if (outcome == Outcome.Won) run.cleared + 1 else run.cleared,
-            played = run.played + 1,
-            beat = Beat.Result(nowMillis, round, outcome),
+            played = run.played + beat.id,
+            wins = if (outcome == Outcome.Won) run.wins + beat.id else run.wins,
+            beat = Beat.Result(nowMillis, beat.id, play, outcome, beat.boss),
         )
     }
 
     private fun between(
-        run: Run<Round>,
+        run: Run<P>,
         outcome: Outcome,
         nowMillis: Long,
-    ): Beat.Between =
-        when (outcome) {
-            Outcome.Won -> {
-                Beat.Between(
-                    startedAtMillis = nowMillis,
-                    reaction = Reaction.Happy,
-                    speedUp = run.cleared % Tempo.CLEARS_PER_SPEED_UP == 0,
-                )
+    ): Beat.Between {
+        val announcement =
+            when {
+                run.bossDue -> Announcement.Boss
+                outcome == Outcome.Won && run.cleared % Tempo.CLEARS_PER_SPEED_UP == 0 -> Announcement.SpeedUp
+                else -> Announcement.None
             }
+        val reaction = if (outcome == Outcome.Won) Reaction.Happy else Reaction.Panicked
+        return Beat.Between(nowMillis, reaction, announcement)
+    }
 
-            Outcome.Lost -> {
-                Beat.Between(nowMillis, Reaction.Panicked, speedUp = false)
-            }
-        }
-
-    private fun roundSeed(run: Run<Round>): Long = Random(run.seed + run.played).nextLong()
+    private fun roundSeed(run: Run<P>): Long = Random(run.seed + run.played.size).nextLong()
 
     companion object {
         const val STARTING_LIVES = 4
+        const val CLEARS_BEFORE_BOSS = 12
         const val COMMAND_MILLIS = 600L
         const val RESULT_MILLIS = 500L
         const val BETWEEN_MILLIS = 1_800L
         const val SPEED_UP_MILLIS = 2_600L
+        const val BOSS_INTRO_MILLIS = 3_200L
     }
 }

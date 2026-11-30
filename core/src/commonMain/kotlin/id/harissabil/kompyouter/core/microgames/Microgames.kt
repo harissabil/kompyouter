@@ -1,0 +1,119 @@
+package id.harissabil.kompyouter.core.microgames
+
+import id.harissabil.kompyouter.core.game.District
+import id.harissabil.kompyouter.core.game.DistrictPlan
+import id.harissabil.kompyouter.core.game.Gesture
+import id.harissabil.kompyouter.core.game.Level
+import id.harissabil.kompyouter.core.game.Microgame
+import id.harissabil.kompyouter.core.game.MicrogameId
+import id.harissabil.kompyouter.core.game.Outcome
+import id.harissabil.kompyouter.core.game.Rules
+import id.harissabil.kompyouter.core.game.Tempo
+import id.harissabil.kompyouter.core.game.Timed
+import id.harissabil.kompyouter.core.microgames.network.Firewall
+import id.harissabil.kompyouter.core.microgames.network.FirewallRound
+import id.harissabil.kompyouter.core.microgames.network.LostPacket
+import id.harissabil.kompyouter.core.microgames.network.LostPacketRound
+import id.harissabil.kompyouter.core.microgames.network.NameLookup
+import id.harissabil.kompyouter.core.microgames.network.NameLookupRound
+import id.harissabil.kompyouter.core.microgames.network.PacketRush
+import id.harissabil.kompyouter.core.microgames.network.PacketRushRound
+import id.harissabil.kompyouter.core.microgames.network.TrafficJam
+import id.harissabil.kompyouter.core.microgames.network.TrafficJamRound
+
+sealed class MicrogamePlay<R : Timed> {
+    abstract val microgame: Microgame<R>
+    abstract val round: R
+
+    protected abstract fun next(round: R): MicrogamePlay<R>
+
+    val outcome: Outcome?
+        get() = microgame.outcome(round)
+
+    val elapsedMillis: Long
+        get() = round.elapsedMillis
+
+    val durationMillis: Long
+        get() = round.durationMillis
+
+    fun tick(elapsedMillis: Long): MicrogamePlay<R> = next(microgame.tick(round, elapsedMillis))
+
+    fun handle(gesture: Gesture): MicrogamePlay<R> = next(microgame.handle(round, gesture))
+}
+
+data class PacketRushPlay(
+    override val round: PacketRushRound,
+) : MicrogamePlay<PacketRushRound>() {
+    override val microgame = PacketRush
+
+    override fun next(round: PacketRushRound) = PacketRushPlay(round)
+}
+
+data class FirewallPlay(
+    override val round: FirewallRound,
+) : MicrogamePlay<FirewallRound>() {
+    override val microgame = Firewall
+
+    override fun next(round: FirewallRound) = FirewallPlay(round)
+}
+
+data class LostPacketPlay(
+    override val round: LostPacketRound,
+) : MicrogamePlay<LostPacketRound>() {
+    override val microgame = LostPacket
+
+    override fun next(round: LostPacketRound) = LostPacketPlay(round)
+}
+
+data class NameLookupPlay(
+    override val round: NameLookupRound,
+) : MicrogamePlay<NameLookupRound>() {
+    override val microgame = NameLookup
+
+    override fun next(round: NameLookupRound) = NameLookupPlay(round)
+}
+
+data class TrafficJamPlay(
+    override val round: TrafficJamRound,
+) : MicrogamePlay<TrafficJamRound>() {
+    override val microgame = TrafficJam
+
+    override fun next(round: TrafficJamRound) = TrafficJamPlay(round)
+}
+
+object Microgames : Rules<MicrogamePlay<*>> {
+    val networkDocks =
+        DistrictPlan(
+            district = District.NetworkDocks,
+            pool = listOf(MicrogameId.PacketRush, MicrogameId.Firewall, MicrogameId.LostPacket, MicrogameId.NameLookup),
+            boss = MicrogameId.TrafficJam,
+        )
+
+    val plans: Map<District, DistrictPlan> = mapOf(District.NetworkDocks to networkDocks)
+
+    override fun start(
+        id: MicrogameId,
+        seed: Long,
+        tempo: Tempo,
+        level: Level,
+    ): MicrogamePlay<*> =
+        when (id) {
+            MicrogameId.PacketRush -> PacketRushPlay(PacketRush.start(seed, tempo, level))
+            MicrogameId.Firewall -> FirewallPlay(Firewall.start(seed, tempo, level))
+            MicrogameId.LostPacket -> LostPacketPlay(LostPacket.start(seed, tempo, level))
+            MicrogameId.NameLookup -> NameLookupPlay(NameLookup.start(seed, tempo, level))
+            MicrogameId.TrafficJam -> TrafficJamPlay(TrafficJam.start(seed, tempo, level))
+        }
+
+    override fun tick(
+        play: MicrogamePlay<*>,
+        elapsedMillis: Long,
+    ): MicrogamePlay<*> = play.tick(elapsedMillis)
+
+    override fun handle(
+        play: MicrogamePlay<*>,
+        gesture: Gesture,
+    ): MicrogamePlay<*> = play.handle(gesture)
+
+    override fun outcome(play: MicrogamePlay<*>): Outcome? = play.outcome
+}

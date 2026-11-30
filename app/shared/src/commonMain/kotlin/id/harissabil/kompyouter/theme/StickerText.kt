@@ -9,11 +9,14 @@ import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
@@ -107,3 +110,33 @@ fun DrawScope.measureParagraph(
             constraints = Constraints(maxWidth = width.toInt()),
         ).size
         .toSize()
+
+fun DrawScope.drawRichParagraph(
+    measurer: TextMeasurer,
+    text: String,
+    sticker: Sticker,
+    topLeft: Offset,
+    width: Float,
+    lineHeight: Float,
+): Size {
+    val rich =
+        buildAnnotatedString {
+            text.split("**").forEachIndexed { index, part ->
+                if (index % 2 ==
+                    1
+                ) {
+                    withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold)) { append(part) }
+                } else {
+                    append(part)
+                }
+            }
+        }
+    val layout =
+        measurer.measure(
+            rich,
+            stickerStyle(sticker).copy(lineHeight = (sticker.fontSize * lineHeight / density / fontScale).sp),
+            constraints = Constraints(maxWidth = width.toInt()),
+        )
+    drawText(layout, sticker.fill, topLeft)
+    return layout.size.toSize()
+}

@@ -160,3 +160,58 @@ fun DrawScope.drawPaxPortrait(
         inkPath(portraitCap, Palette.GlitchPink, 5f)
     }
 }
+
+const val PAX_HERO_WIDTH = 520f
+const val PAX_HERO_HEIGHT = 560f
+
+private val heroLeftLeg = svgPath("M190 400 L160 470")
+private val heroRightLeg = svgPath("M300 400 L340 466")
+private val heroBoard = svgPath("M60 490 Q70 470 100 470 H420 Q450 470 460 490")
+private val heroWaveArm = svgPath("M118 240 Q60 210 52 150")
+private val heroCarryArm = svgPath("M392 250 Q450 280 470 330")
+private val heroLetterFlap = svgPath("M442 324 L471 346 L500 326")
+private val heroFlap = svgPath("M108 162 L255 272 L402 162")
+private val heroSmile = svgPath("M226 356 Q254 380 286 352")
+private val heroCap = svgPath("M170 154 Q176 96 254 92 Q334 92 342 154 Z")
+private val heroBrim = svgPath("M150 150 Q120 150 104 168 Q130 176 176 160 Z")
+private val heroClosedEyes = svgPath("M190 318 H226 M282 318 H318")
+
+fun DrawScope.drawPaxHero(
+    topLeft: Offset,
+    tiltDegrees: Float,
+    waveDegrees: Float,
+    blink: Boolean,
+) {
+    translate(topLeft.x, topLeft.y) {
+        rotate(tiltDegrees, Offset(PAX_HERO_WIDTH / 2, PAX_HERO_HEIGHT / 2)) {
+            inkLine(heroLeftLeg, 16f)
+            inkLine(heroRightLeg, 16f)
+            inkPath(heroBoard, Palette.SchedOrange, Ink.HEAVY)
+            inkCircle(140f, 508f, 22f, Palette.Copper, 9f)
+            inkCircle(380f, 508f, 22f, Palette.Copper, 9f)
+            rotate(waveDegrees, Offset(118f, 240f)) {
+                inkLine(heroWaveArm, 14f)
+                inkCircle(50f, 140f, 24f, Palette.White, 9f)
+            }
+            inkLine(heroCarryArm, 14f)
+            rotate(18f, Offset(471f, 343f)) {
+                inkRect(436f, 318f, 70f, 50f, Palette.Cream, Ink.BOLD, radius = 8f)
+                inkLine(heroLetterFlap, Ink.REGULAR)
+            }
+            inkRect(100f, 150f, 310f, 250f, Palette.PaxBlue, 11f, radius = 28f)
+            inkPath(heroFlap, Palette.PaxBlueLight, 11f)
+            if (blink) {
+                inkLine(heroClosedEyes, 9f)
+            } else {
+                inkOval(208f, 318f, 17f, 22f, Palette.Ink)
+                inkOval(300f, 318f, 17f, 22f, Palette.Ink)
+                drawCircle(Palette.White, 6f, Offset(214f, 310f))
+                drawCircle(Palette.White, 6f, Offset(306f, 310f))
+            }
+            inkLine(heroSmile, 9f)
+            inkPath(heroCap, Palette.GlitchPink, Ink.HEAVY)
+            inkPath(heroBrim, Palette.GlitchPink, 9f)
+            inkCircle(256f, 92f, 9f, Palette.Cream, Ink.REGULAR)
+        }
+    }
+}

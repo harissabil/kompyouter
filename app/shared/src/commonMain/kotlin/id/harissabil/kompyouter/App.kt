@@ -9,10 +9,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -27,12 +27,22 @@ import id.harissabil.kompyouter.audio.SoundId
 import id.harissabil.kompyouter.audio.SoundPlayer
 import id.harissabil.kompyouter.audio.Volumes
 import id.harissabil.kompyouter.audio.rememberAudioOut
+import id.harissabil.kompyouter.core.game.District
+import id.harissabil.kompyouter.core.game.MicrogameId
+import id.harissabil.kompyouter.core.game.RunMode
+import id.harissabil.kompyouter.core.story.Panel
+import id.harissabil.kompyouter.core.story.Script
 import id.harissabil.kompyouter.progress.GameSave
 import id.harissabil.kompyouter.progress.LocalGameSave
 import id.harissabil.kompyouter.progress.rememberSaveStore
+import id.harissabil.kompyouter.scenes.CutsceneScene
+import id.harissabil.kompyouter.scenes.IntroCardScene
 import id.harissabil.kompyouter.scenes.MapScene
 import id.harissabil.kompyouter.scenes.MenuScene
+import id.harissabil.kompyouter.scenes.RecapScene
+import id.harissabil.kompyouter.scenes.ResultsScene
 import id.harissabil.kompyouter.scenes.RotateDeviceScene
+import id.harissabil.kompyouter.scenes.RunSummary
 import id.harissabil.kompyouter.scenes.StageScene
 import id.harissabil.kompyouter.scenes.TitleScene
 import id.harissabil.kompyouter.theme.InputMode
@@ -50,7 +60,37 @@ import id.harissabil.kompyouter.theme.stageScale
 import id.harissabil.kompyouter.theme.tracksInputMode
 import kotlinx.coroutines.launch
 
-private enum class Scene { Title, Menu, Map, Stage }
+private sealed interface Scene {
+    data object Title : Scene
+
+    data object Menu : Scene
+
+    data object Map : Scene
+
+    data class IntroCard(
+        val district: District,
+    ) : Scene
+
+    data class Cutscene(
+        val panels: List<Panel>,
+        val then: Scene,
+    ) : Scene
+
+    data class Stage(
+        val district: District,
+        val mode: RunMode,
+        val runKey: Int,
+    ) : Scene
+
+    data class Results(
+        val summary: RunSummary,
+    ) : Scene
+
+    data class Recap(
+        val played: List<MicrogameId>,
+        val then: Scene,
+    ) : Scene
+}
 
 private sealed interface Transition {
     val millis: Int
@@ -59,6 +99,10 @@ private sealed interface Transition {
         val color: Color,
         override val millis: Int = Motion.SCENE_WIPE_MILLIS,
     ) : Transition
+
+    data object Cut : Transition {
+        override val millis = 0
+    }
 
     data class Iris(
         val center: Offset,
@@ -90,59 +134,105 @@ fun App(
     ) {
         KompyouterTheme {
             BoxWithConstraints(Modifier.fillMaxSize().tracksInputMode(inputMode)) {
-                var scene by rememberSaveable { mutableStateOf(Scene.Title) }
+                var scene by remember { mutableStateOf<Scene>(Scene.Title) }
+                var runs by remember { mutableIntStateOf(0) }
                 var transition by remember { mutableStateOf<Transition>(Transition.Stripe(Palette.KompyLime)) }
                 val wipe = remember { Animatable(0f) }
                 val scope = rememberCoroutineScope()
                 val go = { next: Scene, how: Transition ->
-                    player.play(SoundId.UiWhoosh)
                     transition = how
-                    scope.launch {
-                        val half = tween<Float>(how.millis / 2, easing = LinearEasing)
-                        wipe.snapTo(0f)
-                        wipe.animateTo(1f, half)
+                    if (how == Transition.Cut) {
                         scene = next
-                        wipe.animateTo(2f, half)
-                        wipe.snapTo(0f)
+                    } else {
+                        player.play(SoundId.UiWhoosh)
+                        scope.launch {
+                            val half = tween<Float>(how.millis / 2, easing = LinearEasing)
+                            wipe.snapTo(0f)
+                            wipe.animateTo(1f, half)
+                            scene = next
+                            wipe.animateTo(2f, half)
+                            wipe.snapTo(0f)
+                        }
                     }
-                    Unit
                 }
                 val back = Transition.Stripe(Palette.KompyLime)
-                when {
-                    rotateInPortrait && maxHeight > maxWidth -> {
-                        RotateDeviceScene()
-                    }
+                val stageFor = { district: District ->
+                    runs += 1
+                    val mode = if (save.data.value.cleared(district)) RunMode.Endless else RunMode.Story
+                    Scene.Stage(district, mode, runs)
+                }
+                if (rotateInPortrait && maxHeight > maxWidth) {
+                    RotateDeviceScene()
+                } else {
+                    when (val current = scene) {
+                        Scene.Title -> {
+                            TitleScene(
+                                onStart = {
+                                    onStart()
+                                    go(Scene.Menu, Transition.Stripe(Palette.KompyLime))
+                                },
+                            )
+                        }
 
-                    else -> {
-                        when (scene) {
-                            Scene.Title -> {
-                                TitleScene(
-                                    onStart = {
-                                        onStart()
-                                        go(Scene.Menu, Transition.Stripe(Palette.KompyLime))
-                                    },
-                                )
-                            }
+                        Scene.Menu -> {
+                            MenuScene(
+                                onStory = { tileCenter -> go(Scene.Map, Transition.Iris(tileCenter)) },
+                                onBack = { go(Scene.Title, back) },
+                            )
+                        }
 
-                            Scene.Menu -> {
-                                MenuScene(
-                                    onStory = { tileCenter -> go(Scene.Map, Transition.Iris(tileCenter)) },
-                                    onBack = { go(Scene.Title, back) },
-                                )
-                            }
+                        Scene.Map -> {
+                            MapScene(
+                                onPlay = { district, hostColor ->
+                                    val met = district in save.data.value.hostsMet
+                                    val next = if (met) stageFor(district) else Scene.IntroCard(district)
+                                    go(next, Transition.Stripe(hostColor, Motion.DISTRICT_WIPE_MILLIS))
+                                },
+                                onBack = { go(Scene.Menu, back) },
+                            )
+                        }
 
-                            Scene.Map -> {
-                                MapScene(
-                                    onPlay = { hostColor ->
-                                        go(Scene.Stage, Transition.Stripe(hostColor, Motion.DISTRICT_WIPE_MILLIS))
-                                    },
-                                    onBack = { go(Scene.Menu, back) },
-                                )
-                            }
+                        is Scene.IntroCard -> {
+                            val script = Script.districts.getValue(current.district)
+                            IntroCardScene(
+                                card = script.introCard,
+                                onNext = {
+                                    save.update { it.meetHost(current.district) }
+                                    go(Scene.Cutscene(script.intro, stageFor(current.district)), back)
+                                },
+                            )
+                        }
 
-                            Scene.Stage -> {
-                                StageScene(onQuit = { go(Scene.Map, back) })
-                            }
+                        is Scene.Cutscene -> {
+                            CutsceneScene(panels = current.panels, onDone = { go(current.then, back) })
+                        }
+
+                        is Scene.Stage -> {
+                            StageScene(
+                                district = current.district,
+                                mode = current.mode,
+                                runKey = current.runKey,
+                                onFinished = { summary ->
+                                    val results = Scene.Results(summary)
+                                    val outro = Script.districts.getValue(summary.district).outro
+                                    val clearedStory = summary.stageCleared && summary.mode == RunMode.Story
+                                    go(if (clearedStory) Scene.Cutscene(outro, results) else results, Transition.Cut)
+                                },
+                                onQuit = { go(Scene.Map, back) },
+                            )
+                        }
+
+                        is Scene.Results -> {
+                            val summary = current.summary
+                            ResultsScene(
+                                summary = summary,
+                                onReplay = { go(Scene.Recap(summary.played, stageFor(summary.district)), back) },
+                                onCity = { go(Scene.Recap(summary.played, Scene.Map), back) },
+                            )
+                        }
+
+                        is Scene.Recap -> {
+                            RecapScene(played = current.played, onDone = { go(current.then, back) })
                         }
                     }
                 }
@@ -175,6 +265,10 @@ private fun SceneWipe(
 
             is Transition.Iris -> {
                 drawIris(transition.center, progress)
+            }
+
+            Transition.Cut -> {
+                Unit
             }
         }
     }

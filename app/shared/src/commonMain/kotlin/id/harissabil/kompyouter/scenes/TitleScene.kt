@@ -45,7 +45,6 @@ import id.harissabil.kompyouter.art.drawGlitchPeeking
 import id.harissabil.kompyouter.art.drawKompyWaving
 import id.harissabil.kompyouter.art.drawYouArrow
 import id.harissabil.kompyouter.art.drawYouCursor
-import id.harissabil.kompyouter.core.game.Swipe
 import id.harissabil.kompyouter.core.story.Labels
 import id.harissabil.kompyouter.core.story.TitleCopy
 import id.harissabil.kompyouter.input.hiddenSystemCursor

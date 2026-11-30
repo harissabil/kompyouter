@@ -3,112 +3,167 @@ package id.harissabil.kompyouter.core.game
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class StageTest {
-    private data class CoinRound(
+    private data class Coin(
+        val id: MicrogameId,
         val seed: Long,
         val tempo: Tempo,
-        val level: Level,
         val outcome: Outcome?,
     )
 
-    private object Coin : Microgame<CoinRound, Outcome> {
-        override val id = MicrogameId.PacketRush
-        override val district = District.NetworkDocks
-
+    private object CoinRules : Rules<Coin> {
         override fun start(
+            id: MicrogameId,
             seed: Long,
             tempo: Tempo,
             level: Level,
-        ) = CoinRound(seed, tempo, level, outcome = null)
+        ) = Coin(id, seed, tempo, outcome = null)
 
         override fun tick(
-            round: CoinRound,
+            play: Coin,
             elapsedMillis: Long,
-        ) = round
+        ) = play
 
         override fun handle(
-            round: CoinRound,
-            input: Outcome,
-        ) = round.copy(outcome = input)
+            play: Coin,
+            gesture: Gesture,
+        ) = play.copy(outcome = if (gesture is Gesture.Tap) Outcome.Won else Outcome.Lost)
 
-        override fun outcome(round: CoinRound) = round.outcome
+        override fun outcome(play: Coin) = play.outcome
     }
 
-    private val stage = Stage(Coin)
+    private val plan =
+        DistrictPlan(
+            District.NetworkDocks,
+            pool = listOf(MicrogameId.PacketRush, MicrogameId.Firewall, MicrogameId.LostPacket, MicrogameId.NameLookup),
+            boss = MicrogameId.TrafficJam,
+        )
+    private val stage = Stage(plan, CoinRules)
+    private val win = Gesture.Tap(ScenePoint(0f, 0f))
+    private val lose = Gesture.Swipe(ScenePoint(0f, 0f), ScenePoint(1f, 0f))
 
-    private fun Run<CoinRound>.playRound(outcome: Outcome): Run<CoinRound> {
-        val between = beat as Beat.Between
-        val playStart = between.startedAtMillis + between.durationMillis
-        val playing = stage.tick(this, playStart)
-        assertIs<Beat.Play<CoinRound>>(playing.beat)
-        val finished = stage.tick(stage.handle(playing, outcome), playStart + 100)
-        assertIs<Beat.Result<CoinRound>>(finished.beat)
-        return stage.tick(finished, playStart + 100 + Stage.RESULT_MILLIS)
+    private fun Run<Coin>.toPlay(): Run<Coin> {
+        var run = this
+        repeat(3) {
+            val beat = run.beat
+            if (beat is Beat.Play) return run
+            run = stage.tick(run, beat.startedAtMillis + Stage.BOSS_INTRO_MILLIS)
+        }
+        return run
     }
+
+    private fun Run<Coin>.playRound(gesture: Gesture): Run<Coin> {
+        val playing = toPlay()
+        val start = playing.beat.startedAtMillis
+        val finished = stage.tick(stage.handle(playing, gesture), start + 100)
+        assertIs<Beat.Result<Coin>>(finished.beat)
+        return stage.tick(finished, start + 100 + Stage.RESULT_MILLIS)
+    }
+
+    private fun Run<Coin>.playing(): Beat.Play<Coin> = toPlay().beat as Beat.Play<Coin>
 
     @Test
     fun runStartsWithFourLivesAndAReadyBeat() {
-        val run = stage.start(seed = 1, nowMillis = 0)
+        val run = stage.start(seed = 1, mode = RunMode.Story, nowMillis = 0)
         assertEquals(4, run.lives)
-        assertEquals(Beat.Between(0, Reaction.Ready, speedUp = false), run.beat)
+        assertEquals(Beat.Between(0, Reaction.Ready, Announcement.None), run.beat)
         assertEquals(run, stage.tick(run, Stage.BETWEEN_MILLIS - 1))
     }
 
     @Test
-    fun winningClearsAGameAndMakesTheHostHappy() {
-        val run = stage.start(seed = 1, nowMillis = 0).playRound(Outcome.Won)
-        assertEquals(1, run.cleared)
-        assertEquals(4, run.lives)
-        assertEquals(Reaction.Happy, (run.beat as Beat.Between).reaction)
+    fun winningClearsAGameAndLosingCostsALife() {
+        val won = stage.start(seed = 1, mode = RunMode.Story, nowMillis = 0).playRound(win)
+        assertEquals(1, won.cleared)
+        assertEquals(Reaction.Happy, (won.beat as Beat.Between).reaction)
+        val lost = won.playRound(lose)
+        assertEquals(3, lost.lives)
+        assertEquals(Reaction.Panicked, (lost.beat as Beat.Between).reaction)
+        assertEquals(2, lost.played.size)
+        assertEquals(lost.played.take(1), lost.wins)
     }
 
     @Test
-    fun losingCostsALifeAndMakesTheHostPanic() {
-        val run = stage.start(seed = 1, nowMillis = 0).playRound(Outcome.Lost)
-        assertEquals(0, run.cleared)
-        assertEquals(3, run.lives)
-        assertEquals(Reaction.Panicked, (run.beat as Beat.Between).reaction)
+    fun microgamesComeFromThePoolAndNeverRepeatTwiceInARow() {
+        var run = stage.start(seed = 5, mode = RunMode.Story, nowMillis = 0)
+        repeat(11) { run = run.playRound(win) }
+        assertTrue(run.played.all { it in plan.pool })
+        run.played.zipWithNext { previous, next -> assertNotEquals(previous, next) }
+        assertTrue(run.played.toSet().size > 1)
     }
 
     @Test
     fun fourthClearAnnouncesSpeedUpAndNextRoundIsFaster() {
-        var run = stage.start(seed = 1, nowMillis = 0)
+        var run = stage.start(seed = 1, mode = RunMode.Story, nowMillis = 0)
         repeat(3) {
-            run = run.playRound(Outcome.Won)
-            assertEquals(false, (run.beat as Beat.Between).speedUp)
+            run = run.playRound(win)
+            assertEquals(Announcement.None, (run.beat as Beat.Between).announcement)
         }
-        run = run.playRound(Outcome.Won)
-        val between = run.beat as Beat.Between
-        assertTrue(between.speedUp)
-        val next = stage.tick(run, between.startedAtMillis + Stage.SPEED_UP_MILLIS).beat as Beat.Play
-        assertEquals(2, next.round.tempo.step)
+        run = run.playRound(win)
+        assertEquals(Announcement.SpeedUp, (run.beat as Beat.Between).announcement)
+        assertEquals(
+            2,
+            run
+                .playing()
+                .play.tempo.step,
+        )
     }
 
     @Test
-    fun losingTheLastLifeEndsTheRun() {
-        var run = stage.start(seed = 1, nowMillis = 0)
-        repeat(3) { run = run.playRound(Outcome.Lost) }
-        run = run.playRound(Outcome.Lost)
+    fun twelveClearsBringTheBossAndBeatingItClearsTheStage() {
+        var run = stage.start(seed = 1, mode = RunMode.Story, nowMillis = 0)
+        repeat(12) { run = run.playRound(win) }
+        val between = run.beat as Beat.Between
+        assertEquals(Announcement.Boss, between.announcement)
+        val intro = stage.tick(run, between.startedAtMillis + between.durationMillis)
+        assertIs<Beat.BossIntro>(intro.beat)
+        val boss = intro.playing()
+        assertTrue(boss.boss)
+        assertEquals(MicrogameId.TrafficJam, boss.id)
+        assertIs<Beat.StageClear>(run.playRound(win).beat)
+    }
+
+    @Test
+    fun losingToTheBossBringsItBackUntilLivesRunOut() {
+        var run = stage.start(seed = 1, mode = RunMode.Story, nowMillis = 0)
+        repeat(12) { run = run.playRound(win) }
+        run = run.playRound(lose)
+        assertEquals(Announcement.Boss, (run.beat as Beat.Between).announcement)
+        repeat(3) { run = run.playRound(lose) }
+        assertIs<Beat.GameOver>(run.beat)
+        assertTrue(run.ended)
+    }
+
+    @Test
+    fun endlessRunsNeverMeetTheBoss() {
+        var run = stage.start(seed = 1, mode = RunMode.Endless, nowMillis = 0)
+        repeat(20) { run = run.playRound(win) }
+        assertTrue(MicrogameId.TrafficJam !in run.played)
+        assertNotEquals(Announcement.Boss, (run.beat as Beat.Between).announcement)
+    }
+
+    @Test
+    fun losingTheLastLifeEndsTheRunAndInputIsIgnored() {
+        var run = stage.start(seed = 1, mode = RunMode.Story, nowMillis = 0)
+        repeat(4) { run = run.playRound(lose) }
         assertEquals(0, run.lives)
         assertIs<Beat.GameOver>(run.beat)
-        assertEquals(run, stage.handle(run, Outcome.Won))
+        assertEquals(run, stage.handle(run, win))
     }
 
     @Test
-    fun sameSeedGivesTheSameRoundSeedsAndEachRoundDiffers() {
-        fun seeds(runSeed: Long): List<Long> {
-            var run = stage.start(seed = runSeed, nowMillis = 0)
-            return List(3) {
-                val between = run.beat as Beat.Between
-                val playing = stage.tick(run, between.startedAtMillis + between.durationMillis)
-                val seed = (playing.beat as Beat.Play).round.seed
-                run = run.playRound(Outcome.Won)
-                seed
+    fun sameSeedGivesTheSameRunAndEachRoundSeedDiffers() {
+        fun seeds(runSeed: Long): List<Pair<MicrogameId, Long>> {
+            var run = stage.start(seed = runSeed, mode = RunMode.Story, nowMillis = 0)
+            return List(5) {
+                val play = run.playing()
+                run = run.playRound(win)
+                play.id to play.play.seed
             }
         }
         assertEquals(seeds(42), seeds(42))
-        assertEquals(3, seeds(42).toSet().size)
+        assertEquals(5, seeds(42).map { it.second }.toSet().size)
     }
 }

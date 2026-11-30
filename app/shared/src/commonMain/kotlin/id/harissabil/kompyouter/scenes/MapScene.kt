@@ -161,7 +161,7 @@ private fun look(district: District): DistrictLook =
 
 @Composable
 fun MapScene(
-    onPlay: (Color) -> Unit,
+    onPlay: (District, Color) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -171,7 +171,7 @@ fun MapScene(
 @Composable
 private fun MapSceneContent(
     viewport: Viewport,
-    onPlay: (Color) -> Unit,
+    onPlay: (District, Color) -> Unit,
     onBack: () -> Unit,
 ) {
     val measurer = rememberTextMeasurer()
@@ -205,7 +205,7 @@ private fun MapSceneContent(
                         tween(Motion.DISTRICT_ZOOM_MILLIS, easing = FastOutLinearInEasing),
                     )
                 }
-                onPlay(host.panel)
+                onPlay(state.selected, host.panel)
             }
         }
     }

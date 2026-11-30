@@ -1,67 +1,74 @@
 package id.harissabil.kompyouter.scenes
 
 import id.harissabil.kompyouter.audio.SoundId
+import id.harissabil.kompyouter.core.game.Announcement
 import id.harissabil.kompyouter.core.game.Beat
-import id.harissabil.kompyouter.core.game.Stage
-import id.harissabil.kompyouter.core.game.Swipe
-import id.harissabil.kompyouter.core.microgames.network.Packet
-import id.harissabil.kompyouter.core.microgames.network.PacketRush
-import id.harissabil.kompyouter.core.microgames.network.PacketRushRound
+import id.harissabil.kompyouter.core.game.Gesture
+import id.harissabil.kompyouter.core.game.Level
+import id.harissabil.kompyouter.core.game.MicrogameId
+import id.harissabil.kompyouter.core.game.Outcome
+import id.harissabil.kompyouter.core.game.Reaction
+import id.harissabil.kompyouter.core.game.Run
+import id.harissabil.kompyouter.core.game.RunMode
+import id.harissabil.kompyouter.core.game.Tempo
+import id.harissabil.kompyouter.core.microgames.LostPacketPlay
+import id.harissabil.kompyouter.core.microgames.MicrogamePlay
+import id.harissabil.kompyouter.core.microgames.Microgames
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class CueTest {
-    private val stage = Stage(PacketRush)
+    private val tempo = Tempo.forCleared(0)
 
-    private fun state(run: id.harissabil.kompyouter.core.game.Run<PacketRushRound>) =
-        StageState(run, 0, Overlay.None, previousBeat = null)
+    private fun state(beat: Beat<MicrogamePlay<*>>) =
+        StageState(Run(1, RunMode.Story, 4, 0, emptyList(), emptyList(), beat), 0, Overlay.None, previousBeat = null)
+
+    private fun playing(play: MicrogamePlay<*>) = state(Beat.Play(10, play.microgame.id, play, boss = false))
 
     @Test
     fun theCommandSoundsWhenAMicrogameStarts() {
-        val start = stage.start(seed = 3, nowMillis = 0)
-        val playing = stage.tick(start, Stage.BETWEEN_MILLIS)
-        assertEquals(listOf<Cue>(Cue.Effect(SoundId.GameCommand)), stageCues(state(start), state(playing)))
+        val play = Microgames.start(MicrogameId.LostPacket, 3, tempo, Level.One)
+        val before = state(Beat.Between(0, Reaction.Ready, Announcement.None))
+        assertEquals(listOf<Cue>(Cue.Effect(SoundId.GameCommand)), stageCues(before, playing(play)))
     }
 
     @Test
-    fun aCorrectDeliveryTicksAndTimingOutFailsThenTheLostLifeSounds() {
-        val start = stage.start(seed = 3, nowMillis = 0)
-        var run = stage.tick(start, Stage.BETWEEN_MILLIS)
-        run = stage.tick(run, Stage.BETWEEN_MILLIS + 100)
-        val round = (run.beat as Beat.Play).round
-        val front = round.packets.first { it is Packet.Riding }
-        val house = round.houses.first { it.mark == front.mark }
-        val routed =
-            stage.handle(
-                run,
-                Swipe(
-                    house.center.x - PacketRush.JUNCTION.x,
-                    house.center.y - PacketRush.JUNCTION.y,
+    fun aRightAnswerTicksAndAWrongOneBuzzes() {
+        val play = Microgames.start(MicrogameId.LostPacket, 3, tempo, Level.Three)
+        val round = (play as LostPacketPlay).round
+        val right = play.handle(Gesture.Tap(round.buttons.first { it.number in round.missing }.center))
+        assertEquals(listOf<Cue>(Cue.Effect(SoundId.GameTick)), stageCues(playing(play), playing(right)))
+        val wrong = right.handle(Gesture.Tap(round.buttons.first { it.number !in round.missing }.center))
+        assertEquals(listOf<Cue>(Cue.Effect(SoundId.GameWrong)), stageCues(playing(right), playing(wrong)))
+    }
+
+    @Test
+    fun theBossAndALostLifeHaveTheirOwnSounds() {
+        val result =
+            state(
+                Beat.Result(
+                    20,
+                    MicrogameId.Firewall,
+                    Microgames.start(MicrogameId.Firewall, 1, tempo, Level.One),
+                    Outcome.Lost,
+                    boss = false,
                 ),
             )
-        val delivered = stage.tick(routed, Stage.BETWEEN_MILLIS + 100 + PacketRush.FLIGHT_MILLIS + 20)
-        assertEquals(listOf<Cue>(Cue.Effect(SoundId.GameTick)), stageCues(state(routed), state(delivered)))
-
-        val timedOut = stage.tick(delivered, Stage.BETWEEN_MILLIS + round.durationMillis)
-        assertTrue(Cue.Effect(SoundId.GameFail) in stageCues(state(delivered), state(timedOut)))
-
-        val between = stage.tick(timedOut, Stage.BETWEEN_MILLIS + round.durationMillis + Stage.RESULT_MILLIS)
-        val cues = stageCues(state(timedOut), state(between))
-        assertTrue(Cue.Effect(SoundId.BeatLifeLost) in cues)
-        assertTrue(cues.any { it is Cue.Jingle })
+        val boss = stageCues(result, state(Beat.Between(40, Reaction.Happy, Announcement.Boss)))
+        assertTrue(Cue.Effect(SoundId.BeatBoss) in boss)
+        val lost = stageCues(result, state(Beat.Between(40, Reaction.Panicked, Announcement.None)))
+        assertTrue(Cue.Effect(SoundId.BeatLifeLost) in lost)
+        assertTrue(lost.any { it is Cue.Jingle })
     }
 
     @Test
     fun theFuseTicksOnlyInTheLastSecond() {
-        val start = stage.start(seed = 3, nowMillis = 0)
-        val playing = stage.tick(start, Stage.BETWEEN_MILLIS)
-        val duration = (playing.beat as Beat.Play).round.durationMillis
-        val early = stage.tick(playing, Stage.BETWEEN_MILLIS + duration - 1600)
-        val earlyNext = stage.tick(early, Stage.BETWEEN_MILLIS + duration - 1490)
-        assertTrue(Cue.Effect(SoundId.GameFuse) !in stageCues(state(early), state(earlyNext)))
-        val late = stage.tick(earlyNext, Stage.BETWEEN_MILLIS + duration - 760)
-        val lateNext = stage.tick(late, Stage.BETWEEN_MILLIS + duration - 740)
-        assertTrue(Cue.Effect(SoundId.GameFuse) in stageCues(state(late), state(lateNext)))
+        val play = Microgames.start(MicrogameId.NameLookup, 3, tempo, Level.One)
+        val duration = play.durationMillis
+        val early = play.tick(duration - 1600)
+        assertTrue(Cue.Effect(SoundId.GameFuse) !in stageCues(playing(early), playing(early.tick(duration - 1490))))
+        val late = play.tick(duration - 760)
+        assertTrue(Cue.Effect(SoundId.GameFuse) in stageCues(playing(late), playing(late.tick(duration - 740))))
     }
 }

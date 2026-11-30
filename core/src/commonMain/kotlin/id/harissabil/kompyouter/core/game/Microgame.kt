@@ -1,6 +1,11 @@
 package id.harissabil.kompyouter.core.game
 
-interface Microgame<Round, Input> {
+interface Timed {
+    val elapsedMillis: Long
+    val durationMillis: Long
+}
+
+interface Microgame<Round : Timed> {
     val id: MicrogameId
     val district: District
 
@@ -17,14 +22,43 @@ interface Microgame<Round, Input> {
 
     fun handle(
         round: Round,
-        input: Input,
+        gesture: Gesture,
     ): Round
 
     fun outcome(round: Round): Outcome?
 }
 
-enum class MicrogameId { PacketRush }
+interface Rules<P> {
+    fun start(
+        id: MicrogameId,
+        seed: Long,
+        tempo: Tempo,
+        level: Level,
+    ): P
+
+    fun tick(
+        play: P,
+        elapsedMillis: Long,
+    ): P
+
+    fun handle(
+        play: P,
+        gesture: Gesture,
+    ): P
+
+    fun outcome(play: P): Outcome?
+}
+
+enum class MicrogameId { PacketRush, Firewall, LostPacket, NameLookup, TrafficJam }
 
 enum class District { SiliconStreet, OsDiner, NetworkDocks, MemoryLane, CodeLibrary }
 
 enum class Outcome { Won, Lost }
+
+data class DistrictPlan(
+    val district: District,
+    val pool: List<MicrogameId>,
+    val boss: MicrogameId,
+)
+
+enum class RunMode { Story, Endless }

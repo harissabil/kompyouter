@@ -2,6 +2,7 @@ package id.harissabil.kompyouter.core.progress
 
 import id.harissabil.kompyouter.core.game.District
 import id.harissabil.kompyouter.core.game.MicrogameId
+import id.harissabil.kompyouter.core.kompydex.Unlocks
 import kotlinx.serialization.Serializable
 
 private const val BEST_RUNS_KEPT = 3
@@ -12,12 +13,33 @@ data class SaveData(
     val districts: Map<District, DistrictProgress> = emptyMap(),
     val kompydex: Set<Int> = emptySet(),
     val highScores: Map<MicrogameId, Int> = emptyMap(),
+    val clears: Map<MicrogameId, Int> = emptyMap(),
+    val hostsMet: Set<District> = emptySet(),
     val settings: Settings = Settings(),
 ) {
-    fun recordRun(
-        microgame: MicrogameId,
+    fun recordRunEnd(
+        district: District,
         cleared: Int,
-    ): SaveData = copy(highScores = highScores + (microgame to maxOf(cleared, highScores[microgame] ?: 0)))
+        wins: List<MicrogameId>,
+        stageCleared: Boolean,
+    ): SaveData {
+        val counted = wins.fold(clears) { counts, id -> counts + (id to (counts[id] ?: 0) + 1) }
+        val recorded = recordDistrictRun(district, cleared).copy(clears = counted)
+        val progress = recorded.districts[district] ?: DistrictProgress()
+        val marked =
+            if (stageCleared) {
+                recorded.copy(
+                    districts = recorded.districts + (district to progress.copy(cleared = true)),
+                )
+            } else {
+                recorded
+            }
+        return marked.withUnlocks()
+    }
+
+    fun meetHost(district: District): SaveData = copy(hostsMet = hostsMet + district).withUnlocks()
+
+    private fun withUnlocks(): SaveData = copy(kompydex = kompydex + Unlocks.earned(this))
 
     fun recordDistrictRun(
         district: District,

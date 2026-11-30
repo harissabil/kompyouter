@@ -2,11 +2,13 @@ package id.harissabil.kompyouter.scenes
 
 import androidx.lifecycle.ViewModel
 import id.harissabil.kompyouter.core.game.Beat
+import id.harissabil.kompyouter.core.game.DistrictPlan
+import id.harissabil.kompyouter.core.game.Gesture
 import id.harissabil.kompyouter.core.game.Run
+import id.harissabil.kompyouter.core.game.RunMode
 import id.harissabil.kompyouter.core.game.Stage
-import id.harissabil.kompyouter.core.game.Swipe
-import id.harissabil.kompyouter.core.microgames.network.PacketRush
-import id.harissabil.kompyouter.core.microgames.network.PacketRushRound
+import id.harissabil.kompyouter.core.microgames.MicrogamePlay
+import id.harissabil.kompyouter.core.microgames.Microgames
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -15,20 +17,26 @@ import kotlin.random.Random
 
 enum class Overlay { None, Paused, ConfirmQuit }
 
+typealias DistrictRun = Run<MicrogamePlay<*>>
+
 data class StageState(
-    val run: Run<PacketRushRound>,
+    val run: DistrictRun,
     val nowMillis: Long,
     val overlay: Overlay,
-    val previousBeat: Beat<PacketRushRound>?,
+    val previousBeat: Beat<MicrogamePlay<*>>?,
 )
 
 class StageHolder(
+    plan: DistrictPlan,
+    private val mode: RunMode,
     private val seeds: Random,
 ) : ViewModel() {
-    private val stage = Stage(PacketRush)
+    private val stage = Stage(plan, Microgames)
     private var lastFrameMillis: Long? = null
     private val mutableState =
-        MutableStateFlow(StageState(stage.start(seeds.nextLong(), nowMillis = 0), 0, Overlay.None, previousBeat = null))
+        MutableStateFlow(
+            StageState(stage.start(seeds.nextLong(), mode, nowMillis = 0), 0, Overlay.None, previousBeat = null),
+        )
     val state: StateFlow<StageState> = mutableState.asStateFlow()
 
     fun onFramesStart() {
@@ -54,31 +62,27 @@ class StageHolder(
         }
     }
 
-    fun onSwipe(swipe: Swipe) {
+    fun onGesture(gesture: Gesture) {
         mutableState.update {
             when (it.overlay) {
-                Overlay.None -> it.copy(run = stage.handle(it.run, swipe))
+                Overlay.None -> it.copy(run = stage.handle(it.run, gesture))
                 Overlay.Paused, Overlay.ConfirmQuit -> it
             }
         }
     }
 
-    fun onTap() {
-        mutableState.update {
-            val gameOver = it.run.beat is Beat.GameOver
-            if (gameOver && it.overlay == Overlay.None) restarted(it) else it
-        }
-    }
-
     fun onPause() {
-        mutableState.update { if (it.overlay == Overlay.None) it.copy(overlay = Overlay.Paused) else it }
+        mutableState.update {
+            val playing = it.overlay == Overlay.None && !it.run.ended
+            if (playing) it.copy(overlay = Overlay.Paused) else it
+        }
     }
 
     fun onBack() {
         mutableState.update {
             val overlay =
                 when (it.overlay) {
-                    Overlay.None -> Overlay.Paused
+                    Overlay.None -> if (it.run.ended) Overlay.None else Overlay.Paused
                     Overlay.Paused -> Overlay.None
                     Overlay.ConfirmQuit -> Overlay.Paused
                 }
@@ -91,17 +95,16 @@ class StageHolder(
     }
 
     fun onRestart() {
-        mutableState.update(::restarted)
+        mutableState.update {
+            it.copy(
+                run = stage.start(seeds.nextLong(), mode, it.nowMillis),
+                overlay = Overlay.None,
+                previousBeat = null,
+            )
+        }
     }
 
     fun onAskQuit() {
         mutableState.update { it.copy(overlay = Overlay.ConfirmQuit) }
     }
-
-    fun onQuit() {
-        mutableState.update(::restarted)
-    }
-
-    private fun restarted(state: StageState) =
-        state.copy(run = stage.start(seeds.nextLong(), state.nowMillis), overlay = Overlay.None, previousBeat = null)
 }

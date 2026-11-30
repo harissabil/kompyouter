@@ -1,6 +1,7 @@
 package id.harissabil.kompyouter.core.story
 
 import id.harissabil.kompyouter.core.game.District
+import id.harissabil.kompyouter.core.game.MicrogameId
 
 object Labels {
     object Title {
@@ -48,8 +49,36 @@ object Labels {
 
     object Stage {
         const val SPEED_UP = "Speed up!"
-        const val GAME_OVER = "Game over!"
-        const val PLAY_AGAIN = "Tap to play again"
+        const val BOSS = "Boss!"
+        const val BOSS_TAG = "BOSS"
+        const val DELIVER_TO = "deliver to"
+        const val NAME = "NAME"
+        const val ADDRESS = "ADDRESS"
+        const val MISSING_MARK = "?"
+        const val SAMPLE_NAME = "pizza.town"
+        const val SAMPLE_ADDRESS = "10.0.4.2"
+
+        fun message(total: Int): String = "message: $total packets"
+
+        fun jamTally(
+            wrong: Int,
+            limit: Int,
+            badIn: Int,
+        ): String = "wrong: $wrong / $limit   bad in: $badIn"
+    }
+
+    object Story {
+        const val NEXT = "Next"
+        const val SKIP = "Skip"
+        const val REPLAY = "Replay"
+        const val BACK_TO_CITY = "Back to the city"
+        const val REBOOT = "Reboot"
+        const val CITY_MAP = "City map"
+        const val MICROGAMES_CLEARED = "Microgames cleared"
+        const val NEW_BEST_FOR_DISTRICT = "New best for this district"
+        const val NEW_CARD = "New card"
+        const val SYSTEM_CRASH = "System crash"
+        const val WHAT_JUST_HAPPENED = "What just happened?"
     }
 
     object System {
@@ -63,5 +92,23 @@ object Labels {
             District.NetworkDocks -> "Network Docks"
             District.MemoryLane -> "Memory Lane"
             District.CodeLibrary -> "Code Library"
+        }
+
+    fun command(microgame: MicrogameId): String =
+        when (microgame) {
+            MicrogameId.PacketRush -> "Route it!"
+            MicrogameId.Firewall -> "Block it!"
+            MicrogameId.LostPacket -> "Resend!"
+            MicrogameId.NameLookup -> "Look it up!"
+            MicrogameId.TrafficJam -> "Clear the jam!"
+        }
+
+    fun microgame(microgame: MicrogameId): String =
+        when (microgame) {
+            MicrogameId.PacketRush -> "Packet Rush"
+            MicrogameId.Firewall -> "Firewall"
+            MicrogameId.LostPacket -> "Lost Packet"
+            MicrogameId.NameLookup -> "Name Lookup"
+            MicrogameId.TrafficJam -> "Traffic Jam"
         }
 }

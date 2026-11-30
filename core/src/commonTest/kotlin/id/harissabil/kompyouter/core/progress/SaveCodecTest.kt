@@ -52,10 +52,30 @@ class SaveCodecTest {
     }
 
     @Test
-    fun recordingARunKeepsTheBestScore() {
-        val save = SaveData().recordRun(MicrogameId.PacketRush, 7).recordRun(MicrogameId.PacketRush, 3)
-        assertEquals(7, save.highScores[MicrogameId.PacketRush])
-        assertEquals(12, save.recordRun(MicrogameId.PacketRush, 12).highScores[MicrogameId.PacketRush])
+    fun endingARunCountsWinsClearsTheDistrictAndUnlocksCards() {
+        val docks = District.NetworkDocks
+        val met = SaveData().meetHost(docks)
+        assertEquals(setOf(37), met.kompydex)
+        val first =
+            met.recordRunEnd(
+                docks,
+                5,
+                listOf(MicrogameId.PacketRush, MicrogameId.Firewall),
+                stageCleared = false,
+            )
+        assertEquals(setOf(37, 12, 14), first.kompydex)
+        assertEquals(false, first.cleared(docks))
+        val second =
+            first.recordRunEnd(
+                docks,
+                13,
+                listOf(MicrogameId.PacketRush, MicrogameId.TrafficJam),
+                stageCleared = true,
+            )
+        assertEquals(setOf(37, 12, 13, 14, 17, 43, 49), second.kompydex)
+        assertEquals(2, second.clears[MicrogameId.PacketRush])
+        assertEquals(true, second.cleared(docks))
+        assertEquals(listOf(13, 5), second.districts.getValue(docks).bestRuns)
     }
 
     @Test

@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -15,6 +16,7 @@ import androidx.compose.ui.util.lerp
 import id.harissabil.kompyouter.art.PaxFace
 import id.harissabil.kompyouter.art.drawPaxOnSkateboard
 import id.harissabil.kompyouter.core.game.Stage
+import id.harissabil.kompyouter.core.story.Line
 import id.harissabil.kompyouter.theme.GameType
 import id.harissabil.kompyouter.theme.Ink
 import id.harissabil.kompyouter.theme.Motion
@@ -42,9 +44,8 @@ sealed interface Banner {
         val text: String,
     ) : Banner
 
-    data class GameOver(
+    data class Boss(
         val text: String,
-        val hint: String,
     ) : Banner
 }
 
@@ -56,11 +57,14 @@ data class BetweenState(
     val beatMillis: Long,
     val rolledFrom: Int?,
     val lifeLost: Boolean,
+    val line: Line?,
 )
 
 private const val HALFTONE_STEP = 30f
 private const val PAX_SIZE = 230f
 private const val PAX_TOP = 452f
+private const val BUBBLE_TOP = 446f
+private const val BUBBLE_WIDTH = 380f
 private val lifeFlap = svgPath("M7 8 L32 26 L57 8")
 private val lostLifeCross = svgPath("M22 14 L42 32 M42 14 L22 32")
 private val lifeCrack = svgPath("M30 4 L26 16 L36 22 L28 34 L32 42")
@@ -99,9 +103,35 @@ fun DrawScope.drawBetweenBeat(
         drawCounter(between, safe, measurer, type, reduceMotion)
         val entering = progress(t, Motion.SHRINK_MILLIS)
         when (val banner = between.banner) {
-            is Banner.SpeedUp -> drawSpeedUp(banner.text, entering, t, screen, measurer, type, reduceMotion)
-            is Banner.GameOver -> drawGameOver(banner, entering, screen, measurer, type, reduceMotion)
-            null -> Unit
+            is Banner.SpeedUp -> {
+                drawBanner(
+                    banner.text,
+                    Palette.White,
+                    entering,
+                    t,
+                    screen,
+                    measurer,
+                    type,
+                    reduceMotion,
+                )
+            }
+
+            is Banner.Boss -> {
+                drawBanner(
+                    banner.text,
+                    Palette.GlitchPink,
+                    entering,
+                    t,
+                    screen,
+                    measurer,
+                    type,
+                    reduceMotion,
+                )
+            }
+
+            null -> {
+                Unit
+            }
         }
         val bounce = progress(t, Motion.SQUASH_MILLIS * 2)
         val squash =
@@ -125,6 +155,18 @@ fun DrawScope.drawBetweenBeat(
             blink = idle > 0 && blinking(idle, seed = 3),
             wobbleDegrees = wobble,
         )
+        between.line?.let { line ->
+            if (t >= Motion.SHRINK_MILLIS || reduceMotion) {
+                drawSpeech(
+                    line,
+                    Offset(790f, screen.bottom - (STAGE_HEIGHT - BUBBLE_TOP)),
+                    BUBBLE_WIDTH,
+                    Tail.Left,
+                    measurer,
+                    type,
+                )
+            }
+        }
     }
 }
 
@@ -193,8 +235,9 @@ private fun DrawScope.drawFallingLife(millis: Long) {
     }
 }
 
-private fun DrawScope.drawSpeedUp(
+private fun DrawScope.drawBanner(
     text: String,
+    fill: Color,
     entering: Float,
     beatMillis: Long,
     screen: Rect,
@@ -214,7 +257,7 @@ private fun DrawScope.drawSpeedUp(
         drawSticker(
             measurer = measurer,
             text = text,
-            sticker = Sticker(type.display, fontSize = 168f, fill = Palette.White, outline = 24f, shadow = 14f),
+            sticker = Sticker(type.display, fontSize = 168f, fill = fill, outline = 24f, shadow = 14f),
             center = Offset(STAGE_WIDTH / 2, 340f),
             rotationDegrees = -6f,
             scale =
@@ -230,35 +273,4 @@ private fun DrawScope.drawSpeedUp(
             alpha = alpha,
         )
     }
-}
-
-private fun DrawScope.drawGameOver(
-    banner: Banner.GameOver,
-    entering: Float,
-    screen: Rect,
-    measurer: TextMeasurer,
-    type: GameType,
-    reduceMotion: Boolean,
-) {
-    val alpha = if (reduceMotion) entering else 1f
-    val scale = if (reduceMotion) 1f else lerp(0.4f, 1f, easeOut(entering))
-    rotate(-6f, Offset(640f, 330f)) {
-        inkRect(screen.left - 200f, 392f, screen.width + 400f, 22f, Palette.GlitchPink, Ink.REGULAR)
-    }
-    drawSticker(
-        measurer = measurer,
-        text = banner.text,
-        sticker = Sticker(type.display, fontSize = 150f, fill = Palette.GlitchPink, outline = 22f, shadow = 12f),
-        center = Offset(STAGE_WIDTH / 2, 280f),
-        rotationDegrees = -6f,
-        scale = scale,
-        alpha = alpha,
-    )
-    drawSticker(
-        measurer = measurer,
-        text = banner.hint,
-        sticker = Sticker(type.body, 40f, Palette.Cream, outline = 10f, shadow = 4f, weight = FontWeight.ExtraBold),
-        center = Offset(STAGE_WIDTH / 2, 420f),
-        alpha = alpha,
-    )
 }
