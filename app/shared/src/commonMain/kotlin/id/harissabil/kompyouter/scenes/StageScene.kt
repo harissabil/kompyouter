@@ -41,6 +41,7 @@ import id.harissabil.kompyouter.audio.LocalSoundPlayer
 import id.harissabil.kompyouter.audio.SoundId
 import id.harissabil.kompyouter.core.game.Announcement
 import id.harissabil.kompyouter.core.game.Beat
+import id.harissabil.kompyouter.core.game.Checkpoint
 import id.harissabil.kompyouter.core.game.District
 import id.harissabil.kompyouter.core.game.MicrogameId
 import id.harissabil.kompyouter.core.game.Outcome
@@ -97,13 +98,14 @@ fun StageScene(
     district: District,
     mode: RunMode,
     runKey: Int,
+    checkpoint: Checkpoint?,
     onFinished: (RunSummary) -> Unit,
     onQuit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val holder =
         viewModel(key = "stage-$runKey") {
-            StageHolder(Microgames.plans.getValue(district), mode, Random.Default)
+            StageHolder(Microgames.plans.getValue(district), mode, checkpoint, Random.Default)
         }
     StageBox(modifier) { viewport ->
         StageSceneContent(viewport, district, Script.districts.getValue(district), onFinished, onQuit, holder)

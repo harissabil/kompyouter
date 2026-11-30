@@ -166,4 +166,14 @@ class StageTest {
         assertEquals(seeds(42), seeds(42))
         assertEquals(5, seeds(42).map { it.second }.toSet().size)
     }
+
+    @Test
+    fun startingAtTheBossCheckpointGoesStraightToTheBoss() {
+        val run = stage.startAt(seed = 3, checkpoint = Checkpoint.Boss, nowMillis = 0)
+        assertEquals(Stage.CLEARS_BEFORE_BOSS, run.cleared)
+        assertEquals(4, run.lives)
+        val boss = run.playing()
+        assertTrue(boss.boss)
+        assertEquals(MicrogameId.TrafficJam, boss.id)
+    }
 }

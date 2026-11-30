@@ -27,9 +27,12 @@ import id.harissabil.kompyouter.audio.SoundId
 import id.harissabil.kompyouter.audio.SoundPlayer
 import id.harissabil.kompyouter.audio.Volumes
 import id.harissabil.kompyouter.audio.rememberAudioOut
+import id.harissabil.kompyouter.core.game.Checkpoint
 import id.harissabil.kompyouter.core.game.District
 import id.harissabil.kompyouter.core.game.MicrogameId
 import id.harissabil.kompyouter.core.game.RunMode
+import id.harissabil.kompyouter.core.game.StartPoint
+import id.harissabil.kompyouter.core.microgames.Microgames
 import id.harissabil.kompyouter.core.story.Panel
 import id.harissabil.kompyouter.core.story.Script
 import id.harissabil.kompyouter.progress.GameSave
@@ -80,6 +83,7 @@ private sealed interface Scene {
         val district: District,
         val mode: RunMode,
         val runKey: Int,
+        val checkpoint: Checkpoint?,
     ) : Scene
 
     data class Results(
@@ -115,6 +119,7 @@ private sealed interface Transition {
 fun App(
     rotateInPortrait: Boolean,
     onStart: () -> Unit,
+    start: StartPoint? = null,
 ) {
     val inputMode = remember { InputMode() }
     val saveStore = rememberSaveStore()
@@ -134,7 +139,12 @@ fun App(
     ) {
         KompyouterTheme {
             BoxWithConstraints(Modifier.fillMaxSize().tracksInputMode(inputMode)) {
-                var scene by remember { mutableStateOf<Scene>(Scene.Title) }
+                var scene by remember {
+                    val playable = start?.takeIf { it.district in Microgames.plans }
+                    mutableStateOf(
+                        playable?.let { Scene.Stage(it.district, RunMode.Story, 0, it.checkpoint) } ?: Scene.Title,
+                    )
+                }
                 var runs by remember { mutableIntStateOf(0) }
                 var transition by remember { mutableStateOf<Transition>(Transition.Stripe(Palette.KompyLime)) }
                 val wipe = remember { Animatable(0f) }
@@ -159,7 +169,7 @@ fun App(
                 val stageFor = { district: District ->
                     runs += 1
                     val mode = if (save.data.value.cleared(district)) RunMode.Endless else RunMode.Story
-                    Scene.Stage(district, mode, runs)
+                    Scene.Stage(district, mode, runs, checkpoint = null)
                 }
                 if (rotateInPortrait && maxHeight > maxWidth) {
                     RotateDeviceScene()
@@ -212,6 +222,7 @@ fun App(
                                 district = current.district,
                                 mode = current.mode,
                                 runKey = current.runKey,
+                                checkpoint = current.checkpoint,
                                 onFinished = { summary ->
                                     val results = Scene.Results(summary)
                                     val outro = Script.districts.getValue(summary.district).outro

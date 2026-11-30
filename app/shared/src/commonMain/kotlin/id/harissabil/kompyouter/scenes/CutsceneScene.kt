@@ -35,15 +35,19 @@ import id.harissabil.kompyouter.theme.GameType
 import id.harissabil.kompyouter.theme.LocalGameType
 import id.harissabil.kompyouter.theme.Motion
 import id.harissabil.kompyouter.theme.Palette
+import id.harissabil.kompyouter.theme.PressFeedback
 import id.harissabil.kompyouter.theme.STAGE_WIDTH
 import id.harissabil.kompyouter.theme.StageBox
 import id.harissabil.kompyouter.theme.Sticker
 import id.harissabil.kompyouter.theme.StickerButton
 import id.harissabil.kompyouter.theme.Viewport
 import id.harissabil.kompyouter.theme.onStage
+import id.harissabil.kompyouter.theme.pressable
+import id.harissabil.kompyouter.theme.rememberPressFeedback
 import id.harissabil.kompyouter.theme.rememberReduceMotion
 import id.harissabil.kompyouter.theme.rememberSceneMillis
 import id.harissabil.kompyouter.theme.spring
+import id.harissabil.kompyouter.theme.stageBounds
 
 private val nextBounds = Rect(1110f, 650f, 1244f, 704f)
 private val skipBounds = Rect(980f, 654f, 1090f, 700f)
@@ -79,6 +83,7 @@ private fun CutsceneContent(
     var shown by remember { mutableIntStateOf(0) }
     var shownAt by remember { mutableLongStateOf(0L) }
     val nextFocus = remember { FocusRequester() }
+    val panelPress = rememberPressFeedback()
     LaunchedEffect(Unit) { nextFocus.requestFocus() }
     LaunchedEffect(shown) { sounds.play(SoundId.StoryBlip) }
     val next = {
@@ -99,6 +104,7 @@ private fun CutsceneContent(
                     drawComicPanel(
                         panel,
                         slots[index],
+                        if (index == shown) panelPress else null,
                         age,
                         if (reduceMotion) 0L else time,
                         reduceMotion,
@@ -108,6 +114,13 @@ private fun CutsceneContent(
                 }
             }
         }
+        Box(
+            Modifier
+                .stageBounds(
+                    viewport,
+                    Rect(EDGE, EDGE, STAGE_WIDTH - EDGE, PANELS_BOTTOM),
+                ).pressable(panelPress, next),
+        )
         StickerButton(
             label = Labels.Story.SKIP,
             labelSticker =
@@ -161,6 +174,7 @@ private fun panelSlots(panels: List<Panel>): List<Rect> {
 private fun DrawScope.drawComicPanel(
     panel: Panel,
     slot: Rect,
+    press: PressFeedback?,
     age: Long,
     idle: Long,
     reduceMotion: Boolean,
@@ -180,7 +194,9 @@ private fun DrawScope.drawComicPanel(
         }
     val artTop = PANEL_PADDING + speechHeight + GAP
     val fit = maxOf((slot.height - artTop) / slot.height, MIN_ART_SCALE)
-    scale(pop, slot.center) {
+    val squashX = press?.scaleX ?: 1f
+    val squashY = press?.scaleY ?: 1f
+    scale(pop * squashX, pop * squashY, slot.center) {
         val shape = Path().apply { addRoundRect(RoundRect(slot, CornerRadius(14f))) }
         clipPath(shape) {
             drawRect(panelBackground(panel.art), slot.topLeft, slot.size)

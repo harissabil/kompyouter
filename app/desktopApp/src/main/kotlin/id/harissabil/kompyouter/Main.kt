@@ -12,9 +12,11 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import id.harissabil.kompyouter.core.game.StartPoints
 import org.jetbrains.skia.Image
 
 fun main() {
+    val start = if (DEV_OPTIONS) System.getProperty("kompyouter.start")?.let(StartPoints::parse) else null
     val icon = ClassLoader.getSystemResourceAsStream("icon.png").use { it.readBytes() }
     application {
         val windowState = rememberWindowState(width = 1280.dp, height = 720.dp)
@@ -36,7 +38,7 @@ fun main() {
                 toggleFullscreen
             },
         ) {
-            App(rotateInPortrait = false, onStart = {})
+            App(rotateInPortrait = false, onStart = {}, start = start)
         }
     }
 }

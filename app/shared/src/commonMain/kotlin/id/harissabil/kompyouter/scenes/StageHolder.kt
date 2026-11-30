@@ -2,6 +2,7 @@ package id.harissabil.kompyouter.scenes
 
 import androidx.lifecycle.ViewModel
 import id.harissabil.kompyouter.core.game.Beat
+import id.harissabil.kompyouter.core.game.Checkpoint
 import id.harissabil.kompyouter.core.game.DistrictPlan
 import id.harissabil.kompyouter.core.game.Gesture
 import id.harissabil.kompyouter.core.game.Run
@@ -29,13 +30,14 @@ data class StageState(
 class StageHolder(
     plan: DistrictPlan,
     private val mode: RunMode,
+    private val checkpoint: Checkpoint?,
     private val seeds: Random,
 ) : ViewModel() {
     private val stage = Stage(plan, Microgames)
     private var lastFrameMillis: Long? = null
     private val mutableState =
         MutableStateFlow(
-            StageState(stage.start(seeds.nextLong(), mode, nowMillis = 0), 0, Overlay.None, previousBeat = null),
+            StageState(fresh(nowMillis = 0), 0, Overlay.None, previousBeat = null),
         )
     val state: StateFlow<StageState> = mutableState.asStateFlow()
 
@@ -97,12 +99,16 @@ class StageHolder(
     fun onRestart() {
         mutableState.update {
             it.copy(
-                run = stage.start(seeds.nextLong(), mode, it.nowMillis),
+                run = fresh(it.nowMillis),
                 overlay = Overlay.None,
                 previousBeat = null,
             )
         }
     }
+
+    private fun fresh(nowMillis: Long): DistrictRun =
+        checkpoint?.let { stage.startAt(seeds.nextLong(), it, nowMillis) }
+            ?: stage.start(seeds.nextLong(), mode, nowMillis)
 
     fun onAskQuit() {
         mutableState.update { it.copy(overlay = Overlay.ConfirmQuit) }

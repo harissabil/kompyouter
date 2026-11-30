@@ -91,6 +91,20 @@ class Stage<P>(
             beat = Beat.Between(nowMillis, Reaction.Ready, Announcement.None),
         )
 
+    fun startAt(
+        seed: Long,
+        checkpoint: Checkpoint,
+        nowMillis: Long,
+    ): Run<P> =
+        when (checkpoint) {
+            Checkpoint.Boss -> {
+                start(seed, RunMode.Story, nowMillis).copy(
+                    cleared = CLEARS_BEFORE_BOSS,
+                    beat = Beat.Between(nowMillis, Reaction.Ready, Announcement.Boss),
+                )
+            }
+        }
+
     fun tick(
         run: Run<P>,
         nowMillis: Long,
