@@ -102,12 +102,39 @@ private sealed interface Scene {
     ) : Scene
 }
 
-private fun storyOpening(): Scene {
-    val tutorialPages = Script.tutorialStart.size + Script.tutorialEnd.size
-    val tutorialEnd = Scene.Cutscene(Script.tutorialEnd, Scene.Map, Script.tutorialStart.size, tutorialPages)
-    val tutorial = Scene.Cutscene(Script.tutorialStart, tutorialEnd, 0, tutorialPages)
-    return Scene.Cutscene(Script.prologue, tutorial)
+private fun tutorial(): Scene {
+    val pages = Script.tutorialStart.size + Script.tutorialEnd.size
+    val tutorialEnd = Scene.Cutscene(Script.tutorialEnd, Scene.Map, Script.tutorialStart.size, pages)
+    return Scene.Cutscene(Script.tutorialStart, tutorialEnd, 0, pages)
 }
+
+private fun storyOpening(): Scene = Scene.Cutscene(Script.prologue, tutorial())
+
+private fun openingAt(start: StartPoint): Scene? =
+    when (start) {
+        StartPoint.Prologue -> {
+            storyOpening()
+        }
+
+        StartPoint.Tutorial -> {
+            tutorial()
+        }
+
+        is StartPoint.Intro -> {
+            Scene.IntroCard(start.district).takeIf { start.district in Microgames.plans }
+        }
+
+        is StartPoint.Boss -> {
+            Scene.Stage(start.district, RunMode.Story, 0, Checkpoint.Boss).takeIf {
+                start.district in
+                    Microgames.plans
+            }
+        }
+
+        is StartPoint.Outro -> {
+            Script.districts[start.district]?.let { Scene.Cutscene(it.outro, Scene.Map) }
+        }
+    }
 
 private sealed interface Transition {
     val millis: Int
@@ -152,12 +179,7 @@ fun App(
     ) {
         KompyouterTheme {
             BoxWithConstraints(Modifier.fillMaxSize().tracksInputMode(inputMode)) {
-                var scene by remember {
-                    val playable = start?.takeIf { it.district in Microgames.plans }
-                    mutableStateOf(
-                        playable?.let { Scene.Stage(it.district, RunMode.Story, 0, it.checkpoint) } ?: Scene.Title,
-                    )
-                }
+                var scene by remember { mutableStateOf(start?.let(::openingAt) ?: Scene.Title) }
                 var runs by remember { mutableIntStateOf(0) }
                 var transition by remember { mutableStateOf<Transition>(Transition.Stripe(Palette.KompyLime)) }
                 val wipe = remember { Animatable(0f) }

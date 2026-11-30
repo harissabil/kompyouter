@@ -4,10 +4,23 @@ sealed interface Checkpoint {
     data object Boss : Checkpoint
 }
 
-data class StartPoint(
-    val district: District,
-    val checkpoint: Checkpoint,
-)
+sealed interface StartPoint {
+    data object Prologue : StartPoint
+
+    data object Tutorial : StartPoint
+
+    data class Intro(
+        val district: District,
+    ) : StartPoint
+
+    data class Boss(
+        val district: District,
+    ) : StartPoint
+
+    data class Outro(
+        val district: District,
+    ) : StartPoint
+}
 
 object StartPoints {
     private val districts =
@@ -18,13 +31,32 @@ object StartPoints {
             "memory" to District.MemoryLane,
             "code" to District.CodeLibrary,
         )
-    private val checkpoints = mapOf("boss" to Checkpoint.Boss)
+    private val checkpoints: Map<String, (District) -> StartPoint> =
+        mapOf(
+            "intro" to StartPoint::Intro,
+            "boss" to StartPoint::Boss,
+            "outro" to StartPoint::Outro,
+        )
 
     fun parse(text: String): StartPoint? {
         val parts = text.trim().lowercase().split(":")
-        if (parts.size != 2) return null
-        val district = districts[parts[0]] ?: return null
-        val checkpoint = checkpoints[parts[1]] ?: return null
-        return StartPoint(district, checkpoint)
+        return when (parts.size) {
+            1 -> {
+                when (parts[0]) {
+                    "prologue" -> StartPoint.Prologue
+                    "tutorial" -> StartPoint.Tutorial
+                    else -> null
+                }
+            }
+
+            2 -> {
+                val district = districts[parts[0]] ?: return null
+                checkpoints[parts[1]]?.invoke(district)
+            }
+
+            else -> {
+                null
+            }
+        }
     }
 }
