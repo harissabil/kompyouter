@@ -72,6 +72,34 @@ fun bubbleSpots(art: PanelArt): List<BubbleSpot> =
             )
         }
 
+        PanelArt.SiliconNight -> {
+            listOf(spot(790f, 360f, 330f, 44f, TailSpot.Left(40f)))
+        }
+
+        PanelArt.CoveredEars -> {
+            listOf(spot(380f, 70f, 440f, 34f, TailSpot.Down(40f)), spot(960f, 270f, 200f, 40f, TailSpot.Down(30f)))
+        }
+
+        PanelArt.GlitchedSign -> {
+            listOf(spot(820f, 110f, 420f, 42f, TailSpot.None))
+        }
+
+        PanelArt.BitsyGrabsYou -> {
+            listOf(spot(280f, 120f, 330f, 42f, TailSpot.Down(220f)), spot(240f, 500f, 360f, 30f, TailSpot.Left(30f)))
+        }
+
+        PanelArt.SignsFixed -> {
+            listOf(spot(800f, 360f, 270f, 46f, TailSpot.Left(40f)))
+        }
+
+        PanelArt.ChipShard -> {
+            listOf(spot(240f, 500f, 390f, 30f, TailSpot.Left(30f)), spot(520f, 140f, 200f, 44f, TailSpot.Down(40f)))
+        }
+
+        PanelArt.BuzzingStreetlight -> {
+            listOf(spot(120f, 140f, 500f, 42f, TailSpot.None))
+        }
+
         PanelArt.DocksNight -> {
             listOf(spot(700f, 170f, 470f, 34f, TailSpot.Down(40f)))
         }
@@ -109,10 +137,14 @@ fun bubbleSpots(art: PanelArt): List<BubbleSpot> =
 
 fun insetFace(art: PanelArt): KompyFace =
     when (art) {
-        PanelArt.YouBuilt -> KompyFace.Happy
+        PanelArt.YouBuilt, PanelArt.ChipShard -> KompyFace.Happy
+
+        PanelArt.BitsyGrabsYou -> KompyFace.Unsure
 
         PanelArt.CityAsleep, PanelArt.KompyAsleep, PanelArt.Yoink, PanelArt.KompyCrash, PanelArt.SafeMode,
-        PanelArt.PartsPile, PanelArt.KompyClose, PanelArt.CityMapReveal, PanelArt.DocksNight,
+        PanelArt.PartsPile, PanelArt.KompyClose, PanelArt.CityMapReveal, PanelArt.SiliconNight,
+        PanelArt.CoveredEars, PanelArt.GlitchedSign, PanelArt.SignsFixed, PanelArt.BuzzingStreetlight,
+        PanelArt.DocksNight,
         PanelArt.ScribbledLabel, PanelArt.GlitchPostman, PanelArt.PaxOffersBoard, PanelArt.MailInLines,
         PanelArt.FragmentToss, PanelArt.PinkFootprints,
         -> KompyFace.Smirk
@@ -136,6 +168,13 @@ fun DrawScope.drawPanelArt(
         PanelArt.YouBuilt -> drawYouBuilt(screen, idle, bounce)
         PanelArt.KompyClose -> drawKompyClose(screen, bounce)
         PanelArt.CityMapReveal -> drawCityMapReveal(screen, idle, bounce, measurer, type)
+        PanelArt.SiliconNight -> drawSiliconNight(screen, idle, measurer, type)
+        PanelArt.CoveredEars -> drawCoveredEars(screen, bounce, measurer, type)
+        PanelArt.GlitchedSign -> drawGlitchedSign(screen, idle, measurer, type)
+        PanelArt.BitsyGrabsYou -> drawBitsyGrabsYou(screen, idle, bounce, measurer, type)
+        PanelArt.SignsFixed -> drawSignsFixed(screen, bounce, measurer, type)
+        PanelArt.ChipShard -> drawChipShard(screen, idle, bounce, measurer, type)
+        PanelArt.BuzzingStreetlight -> drawBuzzingStreetlight(screen, idle)
         PanelArt.DocksNight -> drawArrival(screen, bounce, measurer, type)
         PanelArt.ScribbledLabel -> drawScribbledLabel(screen, bounce, measurer, type)
         PanelArt.GlitchPostman -> drawGlitchPostman(screen, idle, bounce, measurer, type)

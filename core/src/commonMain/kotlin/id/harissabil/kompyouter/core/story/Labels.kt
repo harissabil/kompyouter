@@ -2,6 +2,18 @@ package id.harissabil.kompyouter.core.story
 
 import id.harissabil.kompyouter.core.game.District
 import id.harissabil.kompyouter.core.game.MicrogameId
+import id.harissabil.kompyouter.core.microgames.BitFlipPlay
+import id.harissabil.kompyouter.core.microgames.ClockTickPlay
+import id.harissabil.kompyouter.core.microgames.FirewallPlay
+import id.harissabil.kompyouter.core.microgames.FullAdderPlay
+import id.harissabil.kompyouter.core.microgames.GateKeeperPlay
+import id.harissabil.kompyouter.core.microgames.LostPacketPlay
+import id.harissabil.kompyouter.core.microgames.MicrogamePlay
+import id.harissabil.kompyouter.core.microgames.NameLookupPlay
+import id.harissabil.kompyouter.core.microgames.PacketRushPlay
+import id.harissabil.kompyouter.core.microgames.PixelMixPlay
+import id.harissabil.kompyouter.core.microgames.TrafficJamPlay
+import id.harissabil.kompyouter.core.microgames.silicon.Channel
 
 object Labels {
     object Title {
@@ -75,6 +87,38 @@ object Labels {
         const val CLOCK = "03:14"
         const val SAFE_MODE = "SAFE MODE"
         const val SLEEP = "z"
+        const val BIT_ONE = "1"
+        const val BIT_ZERO = "0"
+        const val UNKNOWN_BIT = "?"
+        const val PLUS = "+"
+        const val NOW_SHOWING = "now showing"
+        const val TARGET = "target"
+        const val YOUR_PIXEL = "your pixel"
+        const val BEATS = "beats"
+        const val TAP_ON_THE_GATE = "tap when the pulse hits the gate"
+        const val GATE_AND = "AND"
+        const val GATE_OR = "OR"
+        const val GATE_NOT = "NOT"
+        const val LAUGH = "ha"
+        const val SIGN_OPEN = "OPEN"
+        const val SIGN_OPEN_FLIPPED = "0PEN"
+        const val SIGN_OPEN_GLITCHED = "O9EN"
+        const val SIGN_SALE = "SALE"
+        const val SIGN_CLOSED = "CLOSED"
+        const val SIGN_CLOSED_FLIPPED = "CL05ED"
+        const val SAMPLE_TOTAL = "= 11"
+        const val SAMPLE_ADDEND = "0110"
+        const val SAMPLE_AUGEND = "+0011"
+        const val SAMPLE_SUM = "1001"
+
+        fun inputName(index: Int): String = "ABC"[index].toString()
+
+        fun channelName(channel: Channel): String =
+            when (channel) {
+                Channel.Red -> "R"
+                Channel.Green -> "G"
+                Channel.Blue -> "B"
+            }
 
         fun shortDistrict(district: District): String =
             when (district) {
@@ -114,17 +158,27 @@ object Labels {
             District.CodeLibrary -> "Code Library"
         }
 
-    fun command(microgame: MicrogameId): String =
-        when (microgame) {
-            MicrogameId.PacketRush -> "Route it!"
-            MicrogameId.Firewall -> "Block it!"
-            MicrogameId.LostPacket -> "Resend!"
-            MicrogameId.NameLookup -> "Look it up!"
-            MicrogameId.TrafficJam -> "Clear the jam!"
+    fun command(play: MicrogamePlay<*>): String =
+        when (play) {
+            is BitFlipPlay -> "Make ${play.round.target}!"
+            is GateKeeperPlay -> "Light it!"
+            is ClockTickPlay -> "On the beat!"
+            is PixelMixPlay -> "Match it!"
+            is FullAdderPlay -> "Add them!"
+            is PacketRushPlay -> "Route it!"
+            is FirewallPlay -> "Block it!"
+            is LostPacketPlay -> "Resend!"
+            is NameLookupPlay -> "Look it up!"
+            is TrafficJamPlay -> "Clear the jam!"
         }
 
     fun microgame(microgame: MicrogameId): String =
         when (microgame) {
+            MicrogameId.BitFlip -> "Bit Flip"
+            MicrogameId.GateKeeper -> "Gate Keeper"
+            MicrogameId.ClockTick -> "Clock Tick"
+            MicrogameId.PixelMix -> "Pixel Mix"
+            MicrogameId.FullAdder -> "Full Adder"
             MicrogameId.PacketRush -> "Packet Rush"
             MicrogameId.Firewall -> "Firewall"
             MicrogameId.LostPacket -> "Lost Packet"

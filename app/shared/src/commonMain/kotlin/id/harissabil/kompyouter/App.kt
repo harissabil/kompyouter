@@ -43,6 +43,7 @@ import id.harissabil.kompyouter.progress.GameSave
 import id.harissabil.kompyouter.progress.LocalGameSave
 import id.harissabil.kompyouter.progress.rememberSaveStore
 import id.harissabil.kompyouter.scenes.CutsceneScene
+import id.harissabil.kompyouter.scenes.GuidedBitFlipScene
 import id.harissabil.kompyouter.scenes.IntroCardScene
 import id.harissabil.kompyouter.scenes.MapScene
 import id.harissabil.kompyouter.scenes.MenuScene
@@ -52,6 +53,7 @@ import id.harissabil.kompyouter.scenes.RotateDeviceScene
 import id.harissabil.kompyouter.scenes.RunSummary
 import id.harissabil.kompyouter.scenes.StageScene
 import id.harissabil.kompyouter.scenes.TitleScene
+import id.harissabil.kompyouter.scenes.hostOf
 import id.harissabil.kompyouter.theme.InputMode
 import id.harissabil.kompyouter.theme.KompyouterTheme
 import id.harissabil.kompyouter.theme.LocalInputMode
@@ -85,6 +87,10 @@ private sealed interface Scene {
         val pageCount: Int = panels.size,
     ) : Scene
 
+    data class Guided(
+        val then: Scene,
+    ) : Scene
+
     data class Stage(
         val district: District,
         val mode: RunMode,
@@ -105,7 +111,7 @@ private sealed interface Scene {
 private fun tutorial(): Scene {
     val pages = Script.tutorialStart.size + Script.tutorialEnd.size
     val tutorialEnd = Scene.Cutscene(Script.tutorialEnd, Scene.Map, Script.tutorialStart.size, pages)
-    return Scene.Cutscene(Script.tutorialStart, tutorialEnd, 0, pages)
+    return Scene.Cutscene(Script.tutorialStart, Scene.Guided(tutorialEnd), 0, pages)
 }
 
 private fun storyOpening(): Scene = Scene.Cutscene(Script.prologue, tutorial())
@@ -217,7 +223,9 @@ fun App(
                         Unit
                     }
 
-                    Scene.Menu, Scene.Map, is Scene.IntroCard, is Scene.Cutscene, is Scene.Results, is Scene.Recap -> {
+                    Scene.Menu, Scene.Map, is Scene.IntroCard, is Scene.Cutscene, is Scene.Guided, is Scene.Results,
+                    is Scene.Recap,
+                    -> {
                         PlayMusic(
                             Track.Map,
                         )
@@ -262,6 +270,7 @@ fun App(
                             val script = Script.districts.getValue(current.district)
                             IntroCardScene(
                                 card = script.introCard,
+                                host = hostOf(current.district),
                                 onNext = {
                                     save.update { it.meetHost(current.district) }
                                     go(Scene.Cutscene(script.intro, stageFor(current.district)), back)
@@ -276,6 +285,10 @@ fun App(
                                 pageOffset = current.pageOffset,
                                 pageCount = current.pageCount,
                             )
+                        }
+
+                        is Scene.Guided -> {
+                            GuidedBitFlipScene(onDone = { go(current.then, back) })
                         }
 
                         is Scene.Stage -> {

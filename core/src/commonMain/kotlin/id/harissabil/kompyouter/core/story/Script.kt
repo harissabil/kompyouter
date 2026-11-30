@@ -3,7 +3,7 @@ package id.harissabil.kompyouter.core.story
 import id.harissabil.kompyouter.core.game.District
 import kotlin.random.Random
 
-enum class Speaker { Kompy, Pax, Glitch }
+enum class Speaker { Kompy, Bitsy, Pax, Glitch }
 
 data class Line(
     val speaker: Speaker,
@@ -24,6 +24,13 @@ enum class PanelArt {
     YouBuilt,
     KompyClose,
     CityMapReveal,
+    SiliconNight,
+    CoveredEars,
+    GlitchedSign,
+    BitsyGrabsYou,
+    SignsFixed,
+    ChipShard,
+    BuzzingStreetlight,
     DocksNight,
     ScribbledLabel,
     GlitchPostman,
@@ -57,6 +64,14 @@ data class HostLines(
     val stageClear: String,
 )
 
+data class GuidedLines(
+    val start: String,
+    val pointAt: String,
+    val wrongTotal: String,
+    val correct: String,
+    val after: List<String>,
+)
+
 data class DistrictScript(
     val host: Speaker,
     val introCard: IntroCard,
@@ -70,6 +85,7 @@ object Script {
     fun name(speaker: Speaker): String =
         when (speaker) {
             Speaker.Kompy -> "Kompy"
+            Speaker.Bitsy -> "Bitsy"
             Speaker.Pax -> "Pax"
             Speaker.Glitch -> "Glitch"
         }
@@ -96,6 +112,76 @@ object Script {
             "lives remaining: 0",
             "games cleared: $cleared",
             "cause: $cause",
+        )
+
+    val siliconStreet =
+        DistrictScript(
+            host = Speaker.Bitsy,
+            introCard =
+                IntroCard(
+                    name = "Bitsy",
+                    tag = "Silicon Street · one bit",
+                    bio = "Can say yes. Can say no. Says both, constantly.",
+                ),
+            intro =
+                listOf(
+                    Panel(
+                        Layout.Wide,
+                        PanelArt.SiliconNight,
+                        listOf(Line(Speaker.Bitsy, "1! 0! 1! 1! 0!")),
+                        captions = listOf("Silicon Street. 03:20 AM."),
+                    ),
+                    Panel(
+                        Layout.Two,
+                        PanelArt.CoveredEars,
+                        listOf(Line(Speaker.Kompy, "Bitsy! BITSY! Use your words!"), Line(Speaker.Bitsy, "...1?")),
+                    ),
+                    Panel(
+                        Layout.Close,
+                        PanelArt.GlitchedSign,
+                        listOf(Line(Speaker.Glitch, "flipped a few bits. you're welcome_")),
+                    ),
+                    Panel(
+                        Layout.Two,
+                        PanelArt.BitsyGrabsYou,
+                        listOf(
+                            Line(Speaker.Bitsy, "YES! YES YES!"),
+                            Line(Speaker.Kompy, "I think that means \"please help.\""),
+                        ),
+                        inset = Speaker.Kompy,
+                    ),
+                ),
+            bossIntro =
+                listOf(
+                    Line(Speaker.Bitsy, "1 + 1 = ...?!"),
+                    Line(Speaker.Glitch, "carry the one. if you can_"),
+                ),
+            outro =
+                listOf(
+                    Panel(Layout.Wide, PanelArt.SignsFixed, listOf(Line(Speaker.Bitsy, "1. 1. 1!"))),
+                    Panel(
+                        Layout.Two,
+                        PanelArt.ChipShard,
+                        listOf(
+                            Line(Speaker.Kompy, "A key fragment! Bitsy, you're amazing!"),
+                            Line(Speaker.Bitsy, "YES."),
+                        ),
+                        inset = Speaker.Kompy,
+                    ),
+                    Panel(
+                        Layout.Caption,
+                        PanelArt.BuzzingStreetlight,
+                        listOf(Line(Speaker.Glitch, "one down. four to go. i'm counting too_")),
+                    ),
+                ),
+            lines =
+                HostLines(
+                    win = listOf("1!", "YES!", "1 1 1!"),
+                    loss = listOf("0!", "NO!", "0 0 0..."),
+                    speedUp = "1 1 1 1 1!",
+                    lastLife = "...1?",
+                    stageClear = "1! 1! YES!",
+                ),
         )
 
     val networkDocks =
@@ -224,6 +310,19 @@ object Script {
             ),
         )
 
+    val guidedBitFlip =
+        GuidedLines(
+            start = "See the number? Make the lights add up to it!",
+            pointAt = "Tap this one!",
+            wrongTotal = "Close! Bits are picky. Try another.",
+            correct = "YES! That's binary! You're a natural!",
+            after =
+                listOf(
+                    "Real microgames have a fuse. When it burns out, you lose a life.",
+                    "Ready? Of course you're ready. I built you.",
+                ),
+        )
+
     val tutorialEnd =
         listOf(
             Panel(
@@ -236,7 +335,8 @@ object Script {
             ),
         )
 
-    val districts: Map<District, DistrictScript> = mapOf(District.NetworkDocks to networkDocks)
+    val districts: Map<District, DistrictScript> =
+        mapOf(District.SiliconStreet to siliconStreet, District.NetworkDocks to networkDocks)
 
     fun pick(
         lines: List<String>,

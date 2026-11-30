@@ -37,6 +37,7 @@ private val glitchBrows = svgPath("M880 480 L916 494 M1010 480 L974 494")
 private val glitchGrin = svgPath("M880 540 Q945 590 1010 540 Z")
 
 fun DrawScope.drawBossIntro(
+    host: Host,
     beatMillis: Long,
     bossName: String,
     lines: List<Line>,
@@ -48,15 +49,17 @@ fun DrawScope.drawBossIntro(
     val screen = viewport.screen
     val idle = if (reduceMotion) 0L else beatMillis
     val enter = if (reduceMotion) 1f else easeOut(progress(beatMillis, Motion.SHRINK_MILLIS))
-    drawRect(Palette.PaxBlue, screen.topLeft, Size(640f - screen.left, screen.height))
+    drawRect(host.colors.back, screen.topLeft, Size(640f - screen.left, screen.height))
     drawRect(Palette.BossNight, Offset(640f, screen.top), Size(screen.right - 640f, screen.height))
     translate(0f, lerp(-720f, 0f, enter)) { inkPath(bolt, Palette.BitsyYellow, Ink.HEAVY) }
     translate(lerp(-500f, 140f, enter), 300f + bob(idle, 4f, Motion.BOB_PERIOD_MILLIS)) {
-        inkRect(0f, 40f, 260f, 200f, Palette.PaxBlueLight, Ink.HEAVY, radius = 26f)
-        inkLine(paxFlap, Ink.HEAVY)
-        inkPath(paxCap, Palette.GlitchPink, 9f)
-        inkLine(paxBrows, 9f)
-        inkLine(paxMouth, 9f)
+        drawHostBossFace(host, measurer, type) {
+            inkRect(0f, 40f, 260f, 200f, Palette.PaxBlueLight, Ink.HEAVY, radius = 26f)
+            inkLine(paxFlap, Ink.HEAVY)
+            inkPath(paxCap, Palette.GlitchPink, 9f)
+            inkLine(paxBrows, 9f)
+            inkLine(paxMouth, 9f)
+        }
     }
     translate(lerp(500f, 0f, enter), bob(idle + 400, 4f, Motion.BOB_PERIOD_MILLIS)) {
         translate(-12f, 6f) { drawPath(glitchBody, Palette.GlitchCyan) }

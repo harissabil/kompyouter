@@ -49,7 +49,18 @@ interface Rules<P> {
     fun outcome(play: P): Outcome?
 }
 
-enum class MicrogameId { PacketRush, Firewall, LostPacket, NameLookup, TrafficJam }
+enum class MicrogameId {
+    BitFlip,
+    GateKeeper,
+    ClockTick,
+    PixelMix,
+    FullAdder,
+    PacketRush,
+    Firewall,
+    LostPacket,
+    NameLookup,
+    TrafficJam,
+}
 
 enum class District { SiliconStreet, OsDiner, NetworkDocks, MemoryLane, CodeLibrary }
 

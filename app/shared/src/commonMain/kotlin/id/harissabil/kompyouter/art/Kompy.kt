@@ -1,5 +1,6 @@
 package id.harissabil.kompyouter.art
 
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -102,12 +103,13 @@ private val crossEyes = svgPath("M100 98 L126 124 M126 98 L100 124 M154 98 L180 
 private val flatMouth = svgPath("M118 160 H162")
 private val pixelFrown = svgPath("M112 150 H128 V142 H152 V150 H168")
 private val happySmile = svgPath("M110 148 Q140 172 170 148")
+private val unsureMouth = svgPath("M128 140 H152")
 private val cheerArms = svgPath("M34 140 Q-6 120 -16 50 M246 140 Q290 118 298 50")
 private val cheerBrows = svgPath("M96 92 L120 82 M184 92 L160 82")
 private val cheerMouth = svgPath("M106 144 Q140 194 174 144 Z")
 private val cheerTongue = svgPath("M124 166 Q140 176 156 166 Q150 158 140 158 Q130 158 124 166 Z")
 
-enum class KompyFace { Smirk, Asleep, Shocked, Crashed, SafeMode, Happy, Cheer }
+enum class KompyFace { Smirk, Asleep, Shocked, Crashed, SafeMode, Happy, Cheer, Unsure }
 
 fun DrawScope.drawKompyFront(face: KompyFace) {
     if (face == KompyFace.Cheer) {
@@ -176,6 +178,16 @@ fun DrawScope.drawKompyFront(face: KompyFace) {
             inkLine(happySmile, Ink.BOLD)
         }
 
+        KompyFace.Unsure -> {
+            inkOval(118f, 106f, 12f, 15f, Palette.Ink)
+            inkOval(166f, 106f, 12f, 15f, Palette.Ink)
+            drawCircle(Palette.White, 4.5f, Offset(123f, 99f))
+            drawCircle(Palette.White, 4.5f, Offset(171f, 99f))
+            inkLine(unsureMouth, 7f)
+            drawRoundRect(Palette.Ink, Offset(88f, 164f), Size(104f, 16f), CornerRadius(6f), style = Stroke(6f))
+            drawRoundRect(Palette.Ink, Offset(94f, 169f), Size(56f, 6f), CornerRadius(3f))
+        }
+
         KompyFace.Cheer -> {
             inkLine(cheerBrows, Ink.BOLD)
             inkOval(116f, 114f, 15f, 20f, Palette.Ink)
@@ -193,5 +205,5 @@ private fun screenColor(face: KompyFace): Color =
         KompyFace.Asleep -> Palette.ScreenAsleep
         KompyFace.Crashed -> Palette.CrashBlue
         KompyFace.SafeMode -> Palette.ScreenSafe
-        KompyFace.Smirk, KompyFace.Shocked, KompyFace.Happy, KompyFace.Cheer -> Palette.KompyLime
+        KompyFace.Smirk, KompyFace.Shocked, KompyFace.Happy, KompyFace.Cheer, KompyFace.Unsure -> Palette.KompyLime
     }

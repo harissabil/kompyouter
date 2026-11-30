@@ -36,6 +36,7 @@ import id.harissabil.kompyouter.art.drawPaxMapBadge
 import id.harissabil.kompyouter.art.drawPaxPortrait
 import id.harissabil.kompyouter.art.drawYouArrow
 import id.harissabil.kompyouter.core.game.District
+import id.harissabil.kompyouter.core.microgames.Microgames
 import id.harissabil.kompyouter.core.progress.SaveData
 import id.harissabil.kompyouter.core.story.CityMap
 import id.harissabil.kompyouter.core.story.DistrictState
@@ -90,23 +91,7 @@ private class DistrictLook(
     val fill: Color,
 )
 
-private class HostLook(
-    val panel: Color,
-    val panelDeep: Color,
-    val portrait: DrawScope.(Offset, Boolean) -> Unit,
-    val badge: DrawScope.(Offset) -> Unit,
-)
-
-private val hosts =
-    mapOf(
-        District.NetworkDocks to
-            HostLook(
-                panel = Palette.PaxBlue,
-                panelDeep = Palette.PaxBlueDeep,
-                portrait = { topLeft, blink -> drawPaxPortrait(topLeft, blink) },
-                badge = { center -> drawPaxMapBadge(center) },
-            ),
-    )
+private val built = Microgames.plans.keys
 
 private val corruptedSquares =
     listOf(
@@ -121,7 +106,7 @@ private fun look(district: District): DistrictLook =
         District.SiliconStreet -> {
             DistrictLook(
                 Rect(96f, 96f, 286f, 206f),
-                listOf(plaza, Offset(430f, 300f), Offset(190f, 300f), Offset(190f, 210f)),
+                listOf(plaza, Offset(430f, 300f), Offset(336f, 300f), Offset(336f, 196f)),
                 Palette.BitsyYellow,
             )
         }
@@ -181,7 +166,7 @@ private fun MapSceneContent(
         .collectAsState()
     val holder =
         remember {
-            MapHolder(District.entries.first { CityMap.state(it, save, hosts.keys) != DistrictState.Corrupted })
+            MapHolder(District.entries.first { CityMap.state(it, save, built) != DistrictState.Corrupted })
         }
     val state by holder.state.collectAsState()
     val playFocus = remember { FocusRequester() }
@@ -194,8 +179,8 @@ private fun MapSceneContent(
         while (true) withFrameMillis { timeMillis = it - origin }
     }
     val idleMillis = if (reduceMotion) 0L else timeMillis
-    val host = hosts.getValue(state.selected)
-    val open = District.entries.filter { CityMap.state(it, save, hosts.keys) == DistrictState.Open }
+    val host = hostOf(state.selected)
+    val open = District.entries.filter { CityMap.state(it, save, built) == DistrictState.Open }
     val play = {
         if (!zoom.isRunning) {
             scope.launch {
@@ -205,7 +190,7 @@ private fun MapSceneContent(
                         tween(Motion.DISTRICT_ZOOM_MILLIS, easing = FastOutLinearInEasing),
                     )
                 }
-                onPlay(state.selected, host.panel)
+                onPlay(state.selected, host.colors.back)
             }
         }
     }
@@ -243,7 +228,7 @@ private fun MapSceneContent(
         ) {
             Canvas(Modifier.fillMaxSize()) { drawCity(viewport, save, idleMillis) }
             District.entries.forEach { district ->
-                val districtState = CityMap.state(district, save, hosts.keys)
+                val districtState = CityMap.state(district, save, built)
                 val tile = look(district).tile
                 StickerTile(
                     bounds = tile,
@@ -267,7 +252,7 @@ private fun MapSceneContent(
                 withStage(viewport) {
                     open.forEach { district ->
                         val badge = look(district).trace.last()
-                        hosts.getValue(district).badge(this, badge)
+                        drawHostBadge(hostOf(district), badge, measurer, type)
                         if (save.districts[district]
                                 ?.bestRuns
                                 .isNullOrEmpty()
@@ -311,7 +296,7 @@ private fun DrawScope.drawCity(
         District.entries.forEach { district -> inkLine(tracePath(look(district).trace), 30f, Palette.BoardTrace) }
         District.entries.forEach { district ->
             val path = tracePath(look(district).trace)
-            when (CityMap.state(district, save, hosts.keys)) {
+            when (CityMap.state(district, save, built)) {
                 DistrictState.Cleared, DistrictState.Open -> inkLine(path, 14f, Palette.Copper)
                 DistrictState.Corrupted -> inkLine(path, 14f, Palette.TraceDead, dashes = floatArrayOf(16f, 14f + 14f))
             }
@@ -418,13 +403,13 @@ private fun DrawScope.drawPanel(
     type: GameType,
     save: SaveData,
     state: MapState,
-    host: HostLook,
+    host: Host,
     idleMillis: Long,
 ) {
     val screen = viewport.screen
-    drawRect(host.panel, Offset(PANEL_LEFT, screen.top), Size(screen.right - PANEL_LEFT, screen.height))
+    drawRect(host.colors.back, Offset(PANEL_LEFT, screen.top), Size(screen.right - PANEL_LEFT, screen.height))
     drawRect(Palette.Ink, Offset(PANEL_LEFT, screen.top), Size(PANEL_BORDER, screen.height))
-    host.portrait(this, Offset(CONTENT_LEFT, 30f), idleMillis > 0 && blinking(idleMillis, seed = 4))
+    drawHostPortrait(host, Offset(CONTENT_LEFT, 30f), idleMillis > 0 && blinking(idleMillis, seed = 4), measurer, type)
     drawDistrictName(measurer, type, Labels.district(state.selected), CityMap.hostedBy(state.selected))
     inkRect(CONTENT_LEFT + 3f, 165f, CONTENT_RIGHT - CONTENT_LEFT - 6f, 142f, Palette.Cream, Ink.REGULAR, radius = 19f)
     val line = if (state.corruptedTapped) CityMap.CORRUPTED_TAPPED else CityMap.kompyLine(save)
@@ -447,7 +432,7 @@ private fun DrawScope.drawPanel(
     val score = Sticker(type.display, 26f, Palette.Cream, outline = 0f, shadow = 0f)
     runRows.forEachIndexed { index, top ->
         val row = Rect(CONTENT_LEFT, top, CONTENT_RIGHT, top + 48f)
-        drawRoundRect(if (index == 0) Palette.Ink else host.panelDeep, row.topLeft, row.size, CornerRadius(14f))
+        drawRoundRect(if (index == 0) Palette.Ink else host.colors.backDeep, row.topLeft, row.size, CornerRadius(14f))
         val placeSize = measureSticker(measurer, Labels.Map.places[index], place)
         drawSticker(
             measurer,

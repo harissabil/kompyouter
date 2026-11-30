@@ -183,16 +183,26 @@ private fun DrawScope.drawCelebration(
             scale = lerp(2f, 1f, spring(time, Motion.COMMAND_DAMPING, Motion.COMMAND_STIFFNESS)),
         )
         drawClearedCard(summary, lerp(-400f, 0f, enter), measurer, type)
-        drawPaxOnSkateboard(
-            PaxFace.Delivered,
+        val host = hostOf(summary.district)
+        drawHostStage(
+            host,
+            HostMood.Happy,
             Offset(530f, 300f + bob(time, 10f, 700)),
             220f,
             1f,
             blinking(time, seed = 6),
             0f,
+            measurer,
+            type,
         )
         if (summary.stageCleared) {
-            val line = Line(Speaker.Pax, Script.networkDocks.lines.stageClear)
+            val line =
+                Line(
+                    host.speaker,
+                    Script.districts
+                        .getValue(summary.district)
+                        .lines.stageClear,
+                )
             drawSpeech(line, Offset(410f, 196f), 460f, Tail.Down, measurer, type, 24f)
         }
         summary.newCards

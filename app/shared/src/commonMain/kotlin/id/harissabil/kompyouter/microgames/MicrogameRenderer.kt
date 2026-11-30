@@ -2,17 +2,23 @@ package id.harissabil.kompyouter.microgames
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.text.TextMeasurer
+import id.harissabil.kompyouter.core.microgames.BitFlipPlay
+import id.harissabil.kompyouter.core.microgames.ClockTickPlay
 import id.harissabil.kompyouter.core.microgames.FirewallPlay
+import id.harissabil.kompyouter.core.microgames.FullAdderPlay
+import id.harissabil.kompyouter.core.microgames.GateKeeperPlay
 import id.harissabil.kompyouter.core.microgames.LostPacketPlay
 import id.harissabil.kompyouter.core.microgames.MicrogamePlay
 import id.harissabil.kompyouter.core.microgames.NameLookupPlay
 import id.harissabil.kompyouter.core.microgames.PacketRushPlay
+import id.harissabil.kompyouter.core.microgames.PixelMixPlay
 import id.harissabil.kompyouter.core.microgames.TrafficJamPlay
 import id.harissabil.kompyouter.core.microgames.network.Cargo
 import id.harissabil.kompyouter.core.microgames.network.Flight
 import id.harissabil.kompyouter.core.microgames.network.Incoming
 import id.harissabil.kompyouter.core.microgames.network.Packet
 import id.harissabil.kompyouter.core.microgames.network.Visitor
+import id.harissabil.kompyouter.core.microgames.silicon.Channel
 import id.harissabil.kompyouter.theme.GameType
 import id.harissabil.kompyouter.theme.Viewport
 
@@ -26,6 +32,11 @@ fun DrawScope.drawMicrogame(
     reduceMotion: Boolean,
 ) {
     when (play) {
+        is BitFlipPlay -> drawBitFlip(play.round, viewport.screen, effectsMillis, measurer, type)
+        is GateKeeperPlay -> drawGateKeeper(play.round, viewport.screen, measurer, type)
+        is ClockTickPlay -> drawClockTick(play.round, viewport.screen, measurer, type)
+        is PixelMixPlay -> drawPixelMix(play.round, viewport.screen, measurer, type)
+        is FullAdderPlay -> drawFullAdder(play.round, viewport, measurer, type)
         is PacketRushPlay -> drawPacketRush(play.round, viewport.screen, effectsMillis, reduceMotion)
         is FirewallPlay -> drawFirewall(play.round, viewport.screen, effectsMillis, reduceMotion)
         is LostPacketPlay -> drawLostPacket(play.round, viewport.screen, measurer, type)
@@ -41,6 +52,26 @@ data class Tally(
 
 fun MicrogamePlay<*>.tally(): Tally =
     when (this) {
+        is BitFlipPlay -> {
+            Tally(round.switches.indices.count { round.switches[it] == (round.target and round.weights[it] != 0) }, 0)
+        }
+
+        is GateKeeperPlay -> {
+            Tally(round.inputs.count { it }, 0)
+        }
+
+        is ClockTickPlay -> {
+            Tally(round.hits, if (round.mistimed) 1 else 0)
+        }
+
+        is PixelMixPlay -> {
+            Tally(Channel.entries.count { round.pixel[it] == round.target[it] }, 0)
+        }
+
+        is FullAdderPlay -> {
+            Tally((0 until round.bits).count(round::correct), 0)
+        }
+
         is PacketRushPlay -> {
             val delivered = round.packets.filterIsInstance<Packet.Delivered>()
             Tally(delivered.count { it.correct }, delivered.count { !it.correct })

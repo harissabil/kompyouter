@@ -60,16 +60,18 @@ private val speedLines = listOf(Offset(40f, 330f) to 150f, Offset(70f, 380f) to 
 @Composable
 fun IntroCardScene(
     card: IntroCard,
+    host: Host,
     onNext: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    StageBox(modifier) { viewport -> IntroCardContent(viewport, card, onNext) }
+    StageBox(modifier) { viewport -> IntroCardContent(viewport, card, host, onNext) }
 }
 
 @Composable
 private fun IntroCardContent(
     viewport: Viewport,
     card: IntroCard,
+    host: Host,
     onNext: () -> Unit,
 ) {
     val measurer = rememberTextMeasurer()
@@ -80,7 +82,15 @@ private fun IntroCardContent(
     LaunchedEffect(Unit) { nextFocus.requestFocus() }
     Box(Modifier.fillMaxSize().backKey(onNext).youCursor(viewport)) {
         Canvas(Modifier.fillMaxSize()) {
-            drawIntroCard(card, viewport, if (reduceMotion) Long.MAX_VALUE / 4 else time, reduceMotion, measurer, type)
+            drawIntroCard(
+                card,
+                host,
+                viewport,
+                if (reduceMotion) Long.MAX_VALUE / 4 else time,
+                reduceMotion,
+                measurer,
+                type,
+            )
         }
         StickerButton(
             label = Labels.Story.NEXT,
@@ -97,6 +107,7 @@ private fun IntroCardContent(
 
 private fun DrawScope.drawIntroCard(
     card: IntroCard,
+    host: Host,
     viewport: Viewport,
     time: Long,
     reduceMotion: Boolean,
@@ -107,7 +118,8 @@ private fun DrawScope.drawIntroCard(
     val idle = if (reduceMotion) 0L else time
     val enter = easeOut(progress(time, Motion.SQUASH_MILLIS))
     onStage(viewport) {
-        drawRect(Palette.PaxBlue, screen.topLeft, screen.size)
+        val colors = host.colors
+        drawRect(colors.back, screen.topLeft, screen.size)
         val slide = (1f - enter) * 900f
 
         fun edgeX(y: Float) = SPLIT_TOP_X - SPLIT_SLOPE * y + slide
@@ -119,12 +131,14 @@ private fun DrawScope.drawIntroCard(
                 lineTo(edgeX(screen.bottom + 10f), screen.bottom + 10f)
                 close()
             }
-        drawPath(split, Palette.BitsyYellow)
-        clipPath(split) { drawDots(screen, 26f, 4f, Palette.YellowDot, Offset.Zero) }
+        drawPath(split, colors.card)
+        clipPath(split) { drawDots(screen, 26f, 4f, colors.cardDot, Offset.Zero) }
         drawPath(split, Palette.Ink, style = Stroke(Ink.HEAVY))
-        rotate(-16f, Offset(102f, 102f)) {
-            inkRect(70f, 80f, 64f, 44f, Palette.Cream, 7f, radius = 8f)
-            drawPath(letterFlap, Palette.Ink, style = Stroke(7f))
+        drawHostCardDecor(host, measurer, type) {
+            rotate(-16f, Offset(102f, 102f)) {
+                inkRect(70f, 80f, 64f, 44f, Palette.Cream, 7f, radius = 8f)
+                drawPath(letterFlap, Palette.Ink, style = Stroke(7f))
+            }
         }
         rotate(14f, Offset(456f, 88f)) { inkRect(430f, 70f, 52f, 36f, Palette.GlitchPink, 7f, radius = 7f) }
         rotate(10f, Offset(89f, 580f)) { inkRect(60f, 560f, 58f, 40f, Palette.KompyLime, 7f, radius = 7f) }
@@ -136,11 +150,14 @@ private fun DrawScope.drawIntroCard(
                 CornerRadius(5f),
             )
         }
-        drawPaxHero(
+        drawHostHero(
+            host,
             Offset(lerp(-600f, 150f, enter), 110f + bob(idle, Motion.BOB_UNITS * 2, Motion.BOB_PERIOD_MILLIS)),
             tiltDegrees = -6f,
             waveDegrees = bob(idle, 10f, Motion.BOB_PERIOD_MILLIS / 2),
             blink = idle > 0 && blinking(idle, seed = 5),
+            measurer = measurer,
+            type = type,
         )
         rotate(-8f, Offset(840f, 170f)) {
             val tag = Sticker(type.body, 22f, Palette.Cream, outline = 0f, shadow = 0f, weight = FontWeight.ExtraBold)

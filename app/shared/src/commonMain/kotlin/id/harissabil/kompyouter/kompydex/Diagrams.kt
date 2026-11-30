@@ -3,6 +3,8 @@ package id.harissabil.kompyouter.kompydex
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
@@ -19,7 +21,9 @@ import id.harissabil.kompyouter.theme.Ink
 import id.harissabil.kompyouter.theme.Palette
 import id.harissabil.kompyouter.theme.Sticker
 import id.harissabil.kompyouter.theme.drawSticker
+import id.harissabil.kompyouter.theme.inkCircle
 import id.harissabil.kompyouter.theme.inkLine
+import id.harissabil.kompyouter.theme.inkPath
 import id.harissabil.kompyouter.theme.inkRect
 import id.harissabil.kompyouter.theme.svgPath
 
@@ -32,9 +36,19 @@ private val photoHills = svgPath("M16 78 L40 56 L56 70 L66 60 L80 78")
 private val wallPath = svgPath("M120 30 H226")
 private val road = svgPath("M0 77 H240")
 private const val MISSING = 3
+private val gateAnd = svgPath("M0 36 H20 A20 20 0 0 1 20 76 H0 Z")
+private val gateOr = svgPath("M0 36 Q30 36 46 56 Q30 76 0 76 Q10 56 0 36 Z")
+private val gateNot = svgPath("M4 38 L40 56 L4 74 Z")
+private val squareWave = svgPath("M10 80 H40 V30 H80 V80 H120 V30 H160 V80 H200 V30 H230")
+private val risingEdges = listOf(40f, 120f, 200f)
 
 fun diagramFor(microgame: MicrogameId): Diagram =
     when (microgame) {
+        MicrogameId.BitFlip -> Diagram.BinarySwitches
+        MicrogameId.GateKeeper -> Diagram.GateSymbols
+        MicrogameId.ClockTick -> Diagram.ClockWave
+        MicrogameId.PixelMix -> Diagram.LightCircles
+        MicrogameId.FullAdder -> Diagram.CarrySum
         MicrogameId.PacketRush -> Diagram.Junction
         MicrogameId.Firewall -> Diagram.BrickWall
         MicrogameId.LostPacket -> Diagram.NumberedGap
@@ -48,7 +62,7 @@ fun DrawScope.drawDiagram(
     measurer: TextMeasurer,
     type: GameType,
 ) {
-    inkRect(bounds.left, bounds.top, bounds.width, bounds.height, Palette.PaxBlue, Ink.REGULAR, radius = 14f)
+    inkRect(bounds.left, bounds.top, bounds.width, bounds.height, backing(diagram), Ink.REGULAR, radius = 14f)
     val fit = minOf(bounds.width / DIAGRAM_WIDTH, bounds.height / DIAGRAM_HEIGHT)
     clipRect(bounds.left, bounds.top, bounds.right, bounds.bottom) {
         translate(bounds.center.x - DIAGRAM_WIDTH * fit / 2, bounds.center.y - DIAGRAM_HEIGHT * fit / 2) {
@@ -57,12 +71,77 @@ fun DrawScope.drawDiagram(
     }
 }
 
+private fun backing(diagram: Diagram): Color =
+    when (diagram) {
+        Diagram.BinarySwitches, Diagram.GateSymbols, Diagram.ClockWave, Diagram.LightCircles, Diagram.CarrySum -> {
+            Palette.LedPanel
+        }
+
+        Diagram.PhotoInEnvelopes, Diagram.Junction, Diagram.BrickWall, Diagram.NumberedGap, Diagram.NameToAddress,
+        Diagram.CrowdedRoad,
+        -> {
+            Palette.PaxBlue
+        }
+    }
+
 private fun DrawScope.drawDiagramContent(
     diagram: Diagram,
     measurer: TextMeasurer,
     type: GameType,
 ) {
     when (diagram) {
+        Diagram.BinarySwitches -> {
+            val label = Sticker(type.display, 22f, Palette.Cream, outline = 0f, shadow = 0f)
+            listOf(8 to true, 4 to false, 2 to true, 1 to true).forEachIndexed { index, (weight, on) ->
+                val x = 28f + index * 46f
+                inkCircle(x, 44f, 16f, if (on) Palette.KompyLime else Palette.Screw, Ink.THIN)
+                drawSticker(measurer, weight.toString(), label, Offset(x, 84f))
+            }
+            drawSticker(measurer, Labels.Art.SAMPLE_TOTAL, label.copy(fill = Palette.LedAmber), Offset(214f, 62f))
+        }
+
+        Diagram.GateSymbols -> {
+            listOf(gateAnd, gateOr, gateNot).forEachIndexed { index, gate ->
+                translate(14f + index * 78f, 0f) {
+                    inkPath(gate, Palette.Case, Ink.THIN)
+                    inkCircle(58f, 56f, 9f, Palette.BitsyYellow, Ink.HAIRLINE)
+                }
+            }
+        }
+
+        Diagram.ClockWave -> {
+            inkLine(squareWave, Ink.REGULAR, Palette.CrashBlue)
+            risingEdges.forEach { x -> drawLine(Palette.BitsyYellow, Offset(x, 14f), Offset(x, 28f), strokeWidth = 4f) }
+        }
+
+        Diagram.LightCircles -> {
+            listOf(
+                Offset(98f, 44f) to Palette.PixelRed,
+                Offset(142f, 44f) to Palette.PixelGreen,
+                Offset(120f, 80f) to Palette.PixelBlue,
+            ).forEach { (center, color) -> drawCircle(color, 30f, center, blendMode = BlendMode.Plus) }
+        }
+
+        Diagram.CarrySum -> {
+            val digits = Sticker(type.terminal, 30f, Palette.KompyLime, outline = 0f, shadow = 0f)
+            drawSticker(
+                measurer,
+                Labels.Art.BIT_ONE,
+                digits.copy(fontSize = 18f, fill = Palette.BitsyYellow),
+                Offset(110f, 10f),
+            )
+            drawSticker(
+                measurer,
+                Labels.Art.BIT_ONE,
+                digits.copy(fontSize = 18f, fill = Palette.BitsyYellow),
+                Offset(124f, 10f),
+            )
+            drawSticker(measurer, Labels.Art.SAMPLE_ADDEND, digits, Offset(126f, 28f))
+            drawSticker(measurer, Labels.Art.SAMPLE_AUGEND, digits, Offset(118f, 54f))
+            drawLine(Palette.WallCap, Offset(84f, 72f), Offset(160f, 72f), strokeWidth = 3f)
+            drawSticker(measurer, Labels.Art.SAMPLE_SUM, digits.copy(fill = Palette.Cream), Offset(126f, 92f))
+        }
+
         Diagram.Junction -> {
             inkRect(8f, 42f, 30f, 26f, Palette.Cream, Ink.THIN, radius = 4f)
             inkLine(junctionLines, Ink.REGULAR)

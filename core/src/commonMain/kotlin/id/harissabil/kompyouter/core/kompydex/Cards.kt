@@ -2,7 +2,19 @@ package id.harissabil.kompyouter.core.kompydex
 
 import id.harissabil.kompyouter.core.game.MicrogameId
 
-enum class Diagram { PhotoInEnvelopes, Junction, BrickWall, NumberedGap, NameToAddress, CrowdedRoad }
+enum class Diagram {
+    BinarySwitches,
+    GateSymbols,
+    ClockWave,
+    LightCircles,
+    CarrySum,
+    PhotoInEnvelopes,
+    Junction,
+    BrickWall,
+    NumberedGap,
+    NameToAddress,
+    CrowdedRoad,
+}
 
 sealed interface CardDetail {
     val number: Int
@@ -42,6 +54,60 @@ sealed interface CardDetail {
 object Cards {
     val details: Map<Int, CardDetail> =
         listOf(
+            CardDetail.Concept(
+                1,
+                "Binary",
+                "Computers store everything as switches that are on or off: 1 or 0. Each switch is worth double the one to its right, so 1011 means 8 + 2 + 1 = 11.",
+                "every photo, song and message on your phone is stored as ones and zeros.",
+                Diagram.BinarySwitches,
+                "Bit Flip.",
+            ),
+            CardDetail.Concept(
+                2,
+                "Logic gates",
+                "A gate takes on/off inputs and gives one output. AND needs both inputs on, OR needs either one, NOT flips its input.",
+                "a processor contains billions of gates made of transistors.",
+                Diagram.GateSymbols,
+                "Gate Keeper.",
+            ),
+            CardDetail.Concept(
+                3,
+                "The clock",
+                "A processor does its work in steps, and a clock signal tells it when to take the next one. Clock speed is measured in hertz: 1 GHz is a billion ticks a second.",
+                "a laptop's processor ticks a few billion times every second.",
+                Diagram.ClockWave,
+                "Clock Tick.",
+            ),
+            CardDetail.Concept(
+                4,
+                "RGB colour",
+                "Screens make colour by mixing red, green and blue light. All three at full brightness make white; none make black.",
+                "zoom in close on a screen and you can see the tiny red, green and blue parts of each pixel.",
+                Diagram.LightCircles,
+                "Pixel Mix.",
+            ),
+            CardDetail.Concept(
+                5,
+                "The adder",
+                "An adder adds two bits and passes a **carry** to the next column, just like adding numbers on paper. Chained together, adders can sum numbers of any size.",
+                "every calculation your computer does goes through circuits built from adders.",
+                Diagram.CarrySum,
+                "Boss: Full Adder.",
+            ),
+            CardDetail.Character(
+                35,
+                "Bitsy",
+                "one bit",
+                "Can say yes. Can say no. Says both, constantly.",
+                "A bit is the smallest piece of data: one 1 or one 0. Eight bits make a byte.",
+            ),
+            CardDetail.Boss(
+                41,
+                "Full Adder",
+                "You built an **adder**. Chain these together and you get the part of a processor that does all its maths.",
+                "1 + 1 = ...?!",
+            ),
+            CardDetail.Item(47, "Silicon fragment", "A shard of chip from Bitsy. Still warm. Says 1."),
             CardDetail.Concept(
                 12,
                 "Packets",
@@ -108,6 +174,16 @@ object Cards {
 
     val whatJustHappened: Map<MicrogameId, String> =
         mapOf(
+            MicrogameId.BitFlip to
+                "You just counted in **binary**. Every number in a computer is stored as switches like these, each one worth double the one before.",
+            MicrogameId.GateKeeper to
+                "Those were **logic gates**. A processor is built from billions of tiny gates, each deciding on or off from its inputs.",
+            MicrogameId.ClockTick to
+                "You kept time like a **CPU clock**. A 3 GHz processor ticks three billion times a second, and every step waits for the next tick.",
+            MicrogameId.PixelMix to
+                "You mixed light the way your screen does. Every pixel is tiny red, green and blue lights, and brightness levels make millions of colours.",
+            MicrogameId.FullAdder to
+                "You built an **adder**. Chain these together and you get the part of a processor that does all its maths.",
             MicrogameId.PacketRush to
                 "Real **routers** do this millions of times a second. When their queues fill up, packets get dropped, and your video call stutters.",
             MicrogameId.Firewall to

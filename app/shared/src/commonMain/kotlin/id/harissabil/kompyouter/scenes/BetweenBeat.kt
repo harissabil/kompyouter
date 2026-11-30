@@ -52,7 +52,8 @@ sealed interface Banner {
 data class BetweenState(
     val cleared: Int,
     val lives: Int,
-    val face: PaxFace,
+    val host: Host,
+    val mood: HostMood,
     val banner: Banner?,
     val beatMillis: Long,
     val rolledFrom: Int?,
@@ -65,7 +66,6 @@ private const val PAX_SIZE = 230f
 private const val PAX_TOP = 452f
 private const val BUBBLE_TOP = 446f
 private const val BUBBLE_WIDTH = 380f
-private val lifeFlap = svgPath("M7 8 L32 26 L57 8")
 private val lostLifeCross = svgPath("M22 14 L42 32 M42 14 L22 32")
 private val lifeCrack = svgPath("M30 4 L26 16 L36 22 L28 34 L32 42")
 private val flyingLetters =
@@ -90,16 +90,17 @@ fun DrawScope.drawBetweenBeat(
             1f
         }
     scale(pulse, Offset(STAGE_WIDTH / 2, STAGE_HEIGHT / 2)) {
-        drawRect(Palette.PaxBlue, screen.topLeft, screen.size)
+        val colors = between.host.colors
+        drawRect(colors.back, screen.topLeft, screen.size)
         val drift = Motion.DOT_DRIFT_PER_SECOND * idle / 1000f
-        drawDots(screen, HALFTONE_STEP, 5f, Palette.PaxBlueLight, Offset(drift, 0f))
-        flyingLetters.forEach { (stagePoint, angle) ->
+        drawDots(screen, HALFTONE_STEP, 5f, colors.backDot, Offset(drift, 0f))
+        flyingLetters.forEachIndexed { index, (stagePoint, angle) ->
             val center =
                 screen.anchor(stagePoint) +
                     Offset(0f, bob(idle + angle.toLong() * 97, 4f, Motion.BOB_PERIOD_MILLIS * 2))
-            rotate(angle, center) { inkRect(center.x - 35f, center.y - 24f, 70f, 48f, Palette.Cream, Ink.REGULAR, 8f) }
+            rotate(angle, center) { drawHostFlyer(between.host, index, center, measurer, type) }
         }
-        drawLives(between.lives, between.lifeLost, safe, if (reduceMotion) Long.MAX_VALUE else t)
+        drawLives(between.host, between.lives, between.lifeLost, safe, if (reduceMotion) Long.MAX_VALUE else t)
         drawCounter(between, safe, measurer, type, reduceMotion)
         val entering = progress(t, Motion.SHRINK_MILLIS)
         when (val banner = between.banner) {
@@ -143,8 +144,9 @@ fun DrawScope.drawBetweenBeat(
                 1f + 0.14f * (1f - bounce) * sin(bounce * PI.toFloat() * 3f)
             }
         val wobble = if (reduceMotion || !between.lifeLost) 0f else 8f * (1f - bounce) * sin(bounce * PI.toFloat() * 5f)
-        drawPaxOnSkateboard(
-            face = between.face,
+        drawHostStage(
+            host = between.host,
+            mood = between.mood,
             topLeft =
                 Offset(
                     (STAGE_WIDTH - PAX_SIZE) / 2,
@@ -154,6 +156,8 @@ fun DrawScope.drawBetweenBeat(
             squash = squash,
             blink = idle > 0 && blinking(idle, seed = 3),
             wobbleDegrees = wobble,
+            measurer = measurer,
+            type = type,
         )
         between.line?.let { line ->
             if (t >= Motion.SHRINK_MILLIS || reduceMotion) {
@@ -193,6 +197,7 @@ private fun DrawScope.drawCounter(
 }
 
 private fun DrawScope.drawLives(
+    host: Host,
     lives: Int,
     lifeLost: Boolean,
     safe: Rect,
@@ -209,27 +214,26 @@ private fun DrawScope.drawLives(
     repeat(Stage.STARTING_LIVES) { slot ->
         translate(safe.left + 40f + slot * 74f, safe.top + 40f) {
             if (slot < lives) {
-                translate(0f, hop) {
-                    inkRect(4f, 4f, 56f, 38f, Palette.Cream, 5f, radius = 7f)
-                    inkLine(lifeFlap, 5f)
-                }
+                translate(0f, hop) { drawLifeIcon(host, lost = false) }
             } else {
-                inkRect(4f, 4f, 56f, 38f, Palette.PaxBlueDeep, 5f, radius = 7f, dashes = floatArrayOf(4f, 10f))
+                drawLifeIcon(host, lost = true)
                 inkLine(lostLifeCross, 5f)
             }
-            if (lifeLost && slot == lives && beatMillis < Motion.LIFE_FALL_MILLIS) drawFallingLife(beatMillis)
+            if (lifeLost && slot == lives && beatMillis < Motion.LIFE_FALL_MILLIS) drawFallingLife(host, beatMillis)
         }
     }
 }
 
-private fun DrawScope.drawFallingLife(millis: Long) {
+private fun DrawScope.drawFallingLife(
+    host: Host,
+    millis: Long,
+) {
     val seconds = millis / 1000f
     val drop = 0.5f * 2600f * seconds * seconds
     val spin = 420f * seconds
     translate(18f * seconds * 10f, drop) {
         rotate(spin, Offset(32f, 23f)) {
-            inkRect(4f, 4f, 56f, 38f, Palette.Cream, 5f, radius = 7f)
-            inkLine(lifeFlap, 5f)
+            drawLifeIcon(host, lost = false)
             inkLine(lifeCrack, 4f)
         }
     }

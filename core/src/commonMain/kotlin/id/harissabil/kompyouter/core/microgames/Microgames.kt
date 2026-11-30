@@ -20,6 +20,16 @@ import id.harissabil.kompyouter.core.microgames.network.PacketRush
 import id.harissabil.kompyouter.core.microgames.network.PacketRushRound
 import id.harissabil.kompyouter.core.microgames.network.TrafficJam
 import id.harissabil.kompyouter.core.microgames.network.TrafficJamRound
+import id.harissabil.kompyouter.core.microgames.silicon.BitFlip
+import id.harissabil.kompyouter.core.microgames.silicon.BitFlipRound
+import id.harissabil.kompyouter.core.microgames.silicon.ClockTick
+import id.harissabil.kompyouter.core.microgames.silicon.ClockTickRound
+import id.harissabil.kompyouter.core.microgames.silicon.FullAdder
+import id.harissabil.kompyouter.core.microgames.silicon.FullAdderRound
+import id.harissabil.kompyouter.core.microgames.silicon.GateKeeper
+import id.harissabil.kompyouter.core.microgames.silicon.GateKeeperRound
+import id.harissabil.kompyouter.core.microgames.silicon.PixelMix
+import id.harissabil.kompyouter.core.microgames.silicon.PixelMixRound
 
 sealed class MicrogamePlay<R : Timed> {
     abstract val microgame: Microgame<R>
@@ -39,6 +49,46 @@ sealed class MicrogamePlay<R : Timed> {
     fun tick(elapsedMillis: Long): MicrogamePlay<R> = next(microgame.tick(round, elapsedMillis))
 
     fun handle(gesture: Gesture): MicrogamePlay<R> = next(microgame.handle(round, gesture))
+}
+
+data class BitFlipPlay(
+    override val round: BitFlipRound,
+) : MicrogamePlay<BitFlipRound>() {
+    override val microgame = BitFlip
+
+    override fun next(round: BitFlipRound) = BitFlipPlay(round)
+}
+
+data class GateKeeperPlay(
+    override val round: GateKeeperRound,
+) : MicrogamePlay<GateKeeperRound>() {
+    override val microgame = GateKeeper
+
+    override fun next(round: GateKeeperRound) = GateKeeperPlay(round)
+}
+
+data class ClockTickPlay(
+    override val round: ClockTickRound,
+) : MicrogamePlay<ClockTickRound>() {
+    override val microgame = ClockTick
+
+    override fun next(round: ClockTickRound) = ClockTickPlay(round)
+}
+
+data class PixelMixPlay(
+    override val round: PixelMixRound,
+) : MicrogamePlay<PixelMixRound>() {
+    override val microgame = PixelMix
+
+    override fun next(round: PixelMixRound) = PixelMixPlay(round)
+}
+
+data class FullAdderPlay(
+    override val round: FullAdderRound,
+) : MicrogamePlay<FullAdderRound>() {
+    override val microgame = FullAdder
+
+    override fun next(round: FullAdderRound) = FullAdderPlay(round)
 }
 
 data class PacketRushPlay(
@@ -82,6 +132,13 @@ data class TrafficJamPlay(
 }
 
 object Microgames : Rules<MicrogamePlay<*>> {
+    val siliconStreet =
+        DistrictPlan(
+            district = District.SiliconStreet,
+            pool = listOf(MicrogameId.BitFlip, MicrogameId.GateKeeper, MicrogameId.ClockTick, MicrogameId.PixelMix),
+            boss = MicrogameId.FullAdder,
+        )
+
     val networkDocks =
         DistrictPlan(
             district = District.NetworkDocks,
@@ -89,7 +146,8 @@ object Microgames : Rules<MicrogamePlay<*>> {
             boss = MicrogameId.TrafficJam,
         )
 
-    val plans: Map<District, DistrictPlan> = mapOf(District.NetworkDocks to networkDocks)
+    val plans: Map<District, DistrictPlan> =
+        mapOf(District.SiliconStreet to siliconStreet, District.NetworkDocks to networkDocks)
 
     override fun start(
         id: MicrogameId,
@@ -98,6 +156,11 @@ object Microgames : Rules<MicrogamePlay<*>> {
         level: Level,
     ): MicrogamePlay<*> =
         when (id) {
+            MicrogameId.BitFlip -> BitFlipPlay(BitFlip.start(seed, tempo, level))
+            MicrogameId.GateKeeper -> GateKeeperPlay(GateKeeper.start(seed, tempo, level))
+            MicrogameId.ClockTick -> ClockTickPlay(ClockTick.start(seed, tempo, level))
+            MicrogameId.PixelMix -> PixelMixPlay(PixelMix.start(seed, tempo, level))
+            MicrogameId.FullAdder -> FullAdderPlay(FullAdder.start(seed, tempo, level))
             MicrogameId.PacketRush -> PacketRushPlay(PacketRush.start(seed, tempo, level))
             MicrogameId.Firewall -> FirewallPlay(Firewall.start(seed, tempo, level))
             MicrogameId.LostPacket -> LostPacketPlay(LostPacket.start(seed, tempo, level))

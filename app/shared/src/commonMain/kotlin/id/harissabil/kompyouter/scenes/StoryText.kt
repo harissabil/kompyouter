@@ -55,6 +55,7 @@ private val tailLeftCover = svgPath("M52 0 H62 V70 H52 Z")
 fun speakerColor(speaker: Speaker): Color =
     when (speaker) {
         Speaker.Kompy -> Palette.KompyLime
+        Speaker.Bitsy -> Palette.BitsyYellow
         Speaker.Pax -> Palette.PaxBlue
         Speaker.Glitch -> Palette.GlitchPink
     }
