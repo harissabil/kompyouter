@@ -8,6 +8,8 @@ import javax.sound.sampled.AudioSystem
 import kotlin.concurrent.thread
 
 private const val CHUNK = 512
+private const val CROSSFADE_MILLIS = 400
+private const val PHASE_FADE_MILLIS = 120
 
 @Composable
 actual fun rememberAudioOut(): AudioOut {
@@ -30,6 +32,19 @@ private class LineAudioOut : AudioOut {
         samples: FloatArray,
         volume: Float,
     ) = mixer.add(samples, volume)
+
+    override fun loop(
+        samples: FloatArray?,
+        keepPhase: Boolean,
+    ) = mixer.loop(samples, keepPhase, if (keepPhase) PHASE_FADE_MILLIS else CROSSFADE_MILLIS)
+
+    override fun musicVolume(volume: Float) {
+        mixer.musicVolume = volume
+    }
+
+    override fun pauseMusic(paused: Boolean) {
+        mixer.musicPaused = paused
+    }
 
     fun stop() {
         running = false

@@ -7,8 +7,10 @@ import kotlin.math.roundToInt
 import kotlin.random.Random
 
 const val SAMPLE_RATE = 44_100
+private const val PULSE_DUTY = 0.25f
+private const val LOOP_PEAK = 0.95f
 
-enum class Wave { Square, Triangle, Noise }
+enum class Wave { Square, Pulse, Triangle, Noise }
 
 data class Tone(
     val wave: Wave,
@@ -37,6 +39,21 @@ fun render(
     return output
 }
 
+fun renderLoop(
+    tones: List<Tone>,
+    lengthMillis: Float,
+): FloatArray {
+    val length = (lengthMillis * SAMPLE_RATE / 1000).toInt()
+    val end = tones.maxOf { it.startMillis + it.durationMillis } * SAMPLE_RATE / 1000 + 1
+    val scratch = FloatArray(maxOf(length, end))
+    tones.forEachIndexed { index, tone -> renderTone(tone, 1f, scratch, Random(index * 7919 + 13)) }
+    val loop = FloatArray(length)
+    scratch.forEachIndexed { index, value -> loop[index % length] += value }
+    val peak = loop.maxOf { abs(it) }
+    if (peak > LOOP_PEAK) loop.forEachIndexed { index, value -> loop[index] = value * LOOP_PEAK / peak }
+    return loop
+}
+
 private fun renderTone(
     tone: Tone,
     pitch: Float,
@@ -61,6 +78,10 @@ private fun renderTone(
             when (tone.wave) {
                 Wave.Square -> {
                     if (cycle < 0.5f) 1f else -1f
+                }
+
+                Wave.Pulse -> {
+                    if (cycle < PULSE_DUTY) 1f else -1f
                 }
 
                 Wave.Triangle -> {

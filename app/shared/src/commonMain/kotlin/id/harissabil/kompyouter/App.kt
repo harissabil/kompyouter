@@ -22,9 +22,13 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import id.harissabil.kompyouter.audio.LocalSoundPlayer
+import id.harissabil.kompyouter.audio.PlayMusic
 import id.harissabil.kompyouter.audio.SoundId
 import id.harissabil.kompyouter.audio.SoundPlayer
+import id.harissabil.kompyouter.audio.Track
 import id.harissabil.kompyouter.audio.Volumes
 import id.harissabil.kompyouter.audio.rememberAudioOut
 import id.harissabil.kompyouter.core.game.Checkpoint
@@ -170,6 +174,23 @@ fun App(
                     runs += 1
                     val mode = if (save.data.value.cleared(district)) RunMode.Endless else RunMode.Story
                     Scene.Stage(district, mode, runs, checkpoint = null)
+                }
+                LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.hideApp(true) }
+                LifecycleEventEffect(Lifecycle.Event.ON_START) { player.hideApp(false) }
+                when (scene) {
+                    Scene.Title -> {
+                        PlayMusic(Track.Title)
+                    }
+
+                    is Scene.Stage -> {
+                        Unit
+                    }
+
+                    Scene.Menu, Scene.Map, is Scene.IntroCard, is Scene.Cutscene, is Scene.Results, is Scene.Recap -> {
+                        PlayMusic(
+                            Track.Map,
+                        )
+                    }
                 }
                 if (rotateInPortrait && maxHeight > maxWidth) {
                     RotateDeviceScene()

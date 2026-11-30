@@ -207,8 +207,8 @@ private fun MenuTile(
     ) {
         val shape = Path().apply { addRoundRect(RoundRect(bounds, CornerRadius(TILE_RADIUS))) }
         clipPath(shape) { content() }
-        if (locked) drawLockedLook(bounds, TILE_RADIUS)
         drawRoundRect(Palette.Ink, bounds.topLeft, bounds.size, CornerRadius(TILE_RADIUS), style = Stroke(TILE_BORDER))
+        if (locked) drawLockedLook(bounds, TILE_RADIUS)
     }
 }
 

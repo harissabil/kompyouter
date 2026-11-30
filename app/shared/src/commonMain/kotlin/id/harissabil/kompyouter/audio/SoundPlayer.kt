@@ -1,6 +1,7 @@
 package id.harissabil.kompyouter.audio
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import kotlin.random.Random
 
@@ -9,13 +10,31 @@ interface AudioOut {
         samples: FloatArray,
         volume: Float,
     )
+
+    fun loop(
+        samples: FloatArray?,
+        keepPhase: Boolean,
+    )
+
+    fun musicVolume(volume: Float)
+
+    fun pauseMusic(paused: Boolean)
 }
+
+private data class Playing(
+    val track: Track,
+    val speed: Float,
+)
 
 class SoundPlayer(
     private val out: AudioOut,
     private val volumes: () -> Volumes,
 ) {
     private val cache = SoundId.entries.associateWith { render(design(it), pitch = 1f) }
+    private val loops = mutableMapOf<Playing, FloatArray>()
+    private var playing: Playing? = null
+    private var scenePaused = false
+    private var appHidden = false
 
     fun play(id: SoundId) {
         cache.getValue(id).let { out.play(it, volumes().effects) }
@@ -28,6 +47,28 @@ class SoundPlayer(
     fun playJingle(tempoSpeed: Float) {
         out.play(render(jingle(tempoSpeed), pitch = 1f), volumes().music)
     }
+
+    fun music(
+        track: Track?,
+        speed: Float = 1f,
+    ) {
+        val next = track?.let { Playing(it, if (followsTempo(it)) speed else 1f) }
+        if (next == playing) return
+        val keepPhase = next != null && next.track == playing?.track
+        playing = next
+        out.musicVolume(volumes().music)
+        out.loop(next?.let { loops.getOrPut(it) { renderTrack(it.track, it.speed) } }, keepPhase)
+    }
+
+    fun pauseScene(paused: Boolean) {
+        scenePaused = paused
+        out.pauseMusic(scenePaused || appHidden)
+    }
+
+    fun hideApp(hidden: Boolean) {
+        appHidden = hidden
+        out.pauseMusic(scenePaused || appHidden)
+    }
 }
 
 data class Volumes(
@@ -39,3 +80,12 @@ val LocalSoundPlayer = staticCompositionLocalOf<SoundPlayer> { error("SoundPlaye
 
 @Composable
 expect fun rememberAudioOut(): AudioOut
+
+@Composable
+fun PlayMusic(
+    track: Track?,
+    speed: Float = 1f,
+) {
+    val player = LocalSoundPlayer.current
+    LaunchedEffect(player, track, speed) { player.music(track, speed) }
+}

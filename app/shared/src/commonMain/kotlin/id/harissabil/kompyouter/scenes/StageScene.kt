@@ -7,6 +7,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,7 +39,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import id.harissabil.kompyouter.art.PaxFace
 import id.harissabil.kompyouter.art.drawPaxIcon
 import id.harissabil.kompyouter.audio.LocalSoundPlayer
+import id.harissabil.kompyouter.audio.PlayMusic
 import id.harissabil.kompyouter.audio.SoundId
+import id.harissabil.kompyouter.audio.Track
 import id.harissabil.kompyouter.core.game.Announcement
 import id.harissabil.kompyouter.core.game.Beat
 import id.harissabil.kompyouter.core.game.Checkpoint
@@ -190,6 +193,9 @@ private fun StageSceneContent(
     }
     val drop = remember { Animatable(0f) }
     val overlay = state.overlay
+    PlayMusic(stageTrack(state.run.beat), state.run.tempo.speed)
+    LaunchedEffect(overlay) { sounds.pauseScene(overlay != Overlay.None) }
+    DisposableEffect(sounds) { onDispose { sounds.pauseScene(false) } }
     LaunchedEffect(overlay) {
         when (overlay) {
             Overlay.None -> {
@@ -451,6 +457,15 @@ private fun DrawScope.drawPlay(
         )
     drawMicrogameFrame(frame, viewport, measurer, type, reduceMotion) { drawPaxIcon(it) }
 }
+
+private fun stageTrack(beat: Beat<MicrogamePlay<*>>): Track? =
+    when (beat) {
+        is Beat.BossIntro -> Track.DocksBoss
+        is Beat.Play -> if (beat.boss) Track.DocksBoss else Track.Docks
+        is Beat.Result -> if (beat.boss) Track.DocksBoss else Track.Docks
+        is Beat.Between, is Beat.StageClear -> Track.Docks
+        is Beat.GameOver -> null
+    }
 
 private fun paxFace(reaction: Reaction): PaxFace =
     when (reaction) {
