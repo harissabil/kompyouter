@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -279,12 +280,14 @@ fun App(
                         }
 
                         is Scene.Cutscene -> {
-                            CutsceneScene(
-                                panels = current.panels,
-                                onDone = { go(current.then, back) },
-                                pageOffset = current.pageOffset,
-                                pageCount = current.pageCount,
-                            )
+                            key(current) {
+                                CutsceneScene(
+                                    panels = current.panels,
+                                    onDone = { go(current.then, back) },
+                                    pageOffset = current.pageOffset,
+                                    pageCount = current.pageCount,
+                                )
+                            }
                         }
 
                         is Scene.Guided -> {
