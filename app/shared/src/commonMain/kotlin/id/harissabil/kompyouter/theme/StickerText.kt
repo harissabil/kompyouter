@@ -14,6 +14,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
 
@@ -61,3 +62,48 @@ private fun DrawScope.stickerStyle(sticker: Sticker) =
         fontSize = (sticker.fontSize / density / fontScale).sp,
         lineHeight = (sticker.fontSize / density / fontScale).sp,
     )
+
+fun DrawScope.drawStickerFrom(
+    measurer: TextMeasurer,
+    text: String,
+    sticker: Sticker,
+    topLeft: Offset,
+    rotationDegrees: Float = 0f,
+): Size {
+    val size = measureSticker(measurer, text, sticker)
+    drawSticker(measurer, text, sticker, topLeft + Offset(size.width / 2, size.height / 2), rotationDegrees)
+    return size
+}
+
+fun DrawScope.drawParagraph(
+    measurer: TextMeasurer,
+    text: String,
+    sticker: Sticker,
+    topLeft: Offset,
+    width: Float,
+    lineHeight: Float,
+): Size {
+    val layout =
+        measurer.measure(
+            text,
+            stickerStyle(sticker).copy(lineHeight = (sticker.fontSize * lineHeight / density / fontScale).sp),
+            constraints = Constraints(maxWidth = width.toInt()),
+        )
+    drawText(layout, sticker.fill, topLeft)
+    return layout.size.toSize()
+}
+
+fun DrawScope.measureParagraph(
+    measurer: TextMeasurer,
+    text: String,
+    sticker: Sticker,
+    width: Float,
+    lineHeight: Float,
+): Size =
+    measurer
+        .measure(
+            text,
+            stickerStyle(sticker).copy(lineHeight = (sticker.fontSize * lineHeight / density / fontScale).sp),
+            constraints = Constraints(maxWidth = width.toInt()),
+        ).size
+        .toSize()

@@ -4,6 +4,8 @@ import id.harissabil.kompyouter.core.game.District
 import id.harissabil.kompyouter.core.game.MicrogameId
 import kotlinx.serialization.Serializable
 
+private const val BEST_RUNS_KEPT = 3
+
 @Serializable
 data class SaveData(
     val version: Int = SaveCodec.VERSION,
@@ -16,12 +18,24 @@ data class SaveData(
         microgame: MicrogameId,
         cleared: Int,
     ): SaveData = copy(highScores = highScores + (microgame to maxOf(cleared, highScores[microgame] ?: 0)))
+
+    fun recordDistrictRun(
+        district: District,
+        cleared: Int,
+    ): SaveData {
+        if (cleared == 0) return this
+        val progress = districts[district] ?: DistrictProgress()
+        val bestRuns = (progress.bestRuns + cleared).sortedDescending().take(BEST_RUNS_KEPT)
+        return copy(districts = districts + (district to progress.copy(bestRuns = bestRuns)))
+    }
+
+    fun cleared(district: District): Boolean = districts[district]?.cleared == true
 }
 
 @Serializable
 data class DistrictProgress(
     val cleared: Boolean = false,
-    val bestRun: Int = 0,
+    val bestRuns: List<Int> = emptyList(),
 )
 
 @Serializable

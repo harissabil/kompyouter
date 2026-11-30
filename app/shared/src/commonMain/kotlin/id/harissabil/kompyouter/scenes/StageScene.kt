@@ -132,7 +132,11 @@ private fun StageSceneContent(
     }
     val gameOver = state.run.beat is Beat.GameOver
     LaunchedEffect(gameOver) {
-        if (gameOver) save.update { it.recordRun(PacketRush.id, state.run.cleared) }
+        if (gameOver) {
+            save.update {
+                it.recordRun(PacketRush.id, state.run.cleared).recordDistrictRun(PacketRush.district, state.run.cleared)
+            }
+        }
     }
     val drop = remember { Animatable(0f) }
     val overlay = state.overlay

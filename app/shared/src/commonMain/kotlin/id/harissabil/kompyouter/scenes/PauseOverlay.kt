@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import id.harissabil.kompyouter.core.story.PauseCopy
+import id.harissabil.kompyouter.input.arrowKeyFocus
 import id.harissabil.kompyouter.theme.LocalGameType
 import id.harissabil.kompyouter.theme.Palette
 import id.harissabil.kompyouter.theme.STAGE_HEIGHT
@@ -131,19 +132,9 @@ fun PauseOverlay(
     val type = LocalGameType.current
     val measurer = rememberTextMeasurer()
     val buttons = menuButtons(overlay)
-    val focusManager = LocalFocusManager.current
     val titleCenterY = buttons.first().bounds.top - TITLE_GAP - titleSize(overlay) / 2
     Box(
-        modifier.fillMaxSize().onKeyEvent { event ->
-            val direction =
-                when (event.key) {
-                    Key.DirectionUp -> FocusDirection.Up
-                    Key.DirectionDown -> FocusDirection.Down
-                    else -> null
-                }
-            if (direction != null && event.type == KeyEventType.KeyDown) focusManager.moveFocus(direction)
-            direction != null
-        },
+        modifier.fillMaxSize().arrowKeyFocus(),
     ) {
         Canvas(Modifier.fillMaxSize()) {
             withStage(viewport) {

@@ -8,7 +8,7 @@ import kotlin.test.assertEquals
 class SaveCodecTest {
     private val played =
         SaveData(
-            districts = mapOf(District.NetworkDocks to DistrictProgress(cleared = true, bestRun = 14)),
+            districts = mapOf(District.NetworkDocks to DistrictProgress(cleared = true, bestRuns = listOf(14, 9))),
             kompydex = setOf(12, 13, 37),
             highScores = mapOf(MicrogameId.PacketRush to 9),
             settings =
@@ -56,5 +56,15 @@ class SaveCodecTest {
         val save = SaveData().recordRun(MicrogameId.PacketRush, 7).recordRun(MicrogameId.PacketRush, 3)
         assertEquals(7, save.highScores[MicrogameId.PacketRush])
         assertEquals(12, save.recordRun(MicrogameId.PacketRush, 12).highScores[MicrogameId.PacketRush])
+    }
+
+    @Test
+    fun aDistrictKeepsItsThreeBestRunsHighestFirstAndIgnoresEmptyRuns() {
+        val save =
+            listOf(4, 0, 14, 9, 2, 11).fold(SaveData()) { saved, cleared ->
+                saved.recordDistrictRun(District.NetworkDocks, cleared)
+            }
+        assertEquals(listOf(14, 11, 9), save.districts.getValue(District.NetworkDocks).bestRuns)
+        assertEquals(SaveData(), SaveData().recordDistrictRun(District.OsDiner, 0))
     }
 }

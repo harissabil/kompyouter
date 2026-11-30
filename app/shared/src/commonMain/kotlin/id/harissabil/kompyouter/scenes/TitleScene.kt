@@ -219,7 +219,7 @@ private fun DrawScope.drawTraces(screen: Rect) {
         inkLine(trace, 18f, Palette.BoardTrace)
         inkLine(trace, Ink.BOLD, Palette.Copper)
     }
-    pads.forEach { inkCircle(it.x, it.y, 14f, Palette.BoardPad, Ink.REGULAR) }
+    pads.forEach { inkCircle(it.x, it.y, 14f, Palette.Sand, Ink.REGULAR) }
 }
 
 private fun DrawScope.drawBand(screen: Rect) {

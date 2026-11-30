@@ -58,3 +58,26 @@ fun DrawScope.drawKompyWaving(
         }
     }
 }
+
+const val KOMPY_ICON_WIDTH = 84f
+const val KOMPY_ICON_HEIGHT = 76f
+
+private val iconSmile = svgPath("M34 42 Q42 48 50 42")
+private val iconClosedEyes = svgPath("M28 30 H36 M48 30 H56")
+
+fun DrawScope.drawKompyIcon(
+    topLeft: Offset,
+    blink: Boolean,
+) {
+    translate(topLeft.x, topLeft.y) {
+        inkRect(4f, 4f, 76f, 62f, Palette.Case, Ink.REGULAR, radius = 14f)
+        inkRect(14f, 12f, 56f, 40f, Palette.KompyLime, 5f, radius = 8f)
+        if (blink) {
+            inkLine(iconClosedEyes, Ink.THIN)
+        } else {
+            inkOval(32f, 30f, 4f, 6f, Palette.Ink)
+            inkOval(52f, 30f, 4f, 6f, Palette.Ink)
+        }
+        inkLine(iconSmile, Ink.THIN)
+    }
+}

@@ -17,6 +17,7 @@ object Palette {
 
     val BitsyYellow = Color(0xFFFFD23F)
     val SchedOrange = Color(0xFFFF8A3D)
+    val SchedOrangeLight = Color(0xFFFF9F5E)
     val PaxBlue = Color(0xFF3DA5FF)
     val PaxBlueLight = Color(0xFF52B1FF)
     val PaxBlueDeep = Color(0xFF2B6FB0)
@@ -25,8 +26,10 @@ object Palette {
 
     val BoardDot = Color(0xFF2A9270)
     val BoardTrace = Color(0xFF14513D)
-    val BoardPad = Color(0xFFF2D49B)
+    val Sand = Color(0xFFF2D49B)
     val BoardText = Color(0xFFD8F0E4)
+    val TraceDead = Color(0xFF8A7F72)
+    val SandDot = Color(0xFFE8BF79)
     val KompyLimeDeep = Color(0xFF8FDE47)
     val KompyTongue = Color(0xFFFF6F91)
 

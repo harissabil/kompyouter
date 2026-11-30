@@ -125,3 +125,38 @@ fun DrawScope.drawPaxIcon(center: Offset) {
         inkPath(iconCap, Palette.GlitchPink, Ink.HAIRLINE)
     }
 }
+
+private val badgeFlap = svgPath("M178 541 L200 557 L222 541")
+private val badgeCap = svgPath("M182 534 Q186 520 200 519 Q214 520 218 534 Z")
+private val portraitFlap = svgPath("M25 42 L52 62 L79 42")
+private val portraitClosedEyes = svgPath("M38 70 H46 M58 70 H66")
+private val portraitCap = svgPath("M32 38 Q36 20 52 19 Q68 20 72 38 Z")
+
+const val PAX_PORTRAIT_SIZE = 104f
+
+fun DrawScope.drawPaxMapBadge(center: Offset) {
+    translate(center.x - 200f, center.y - 560f) {
+        inkCircle(200f, 560f, 40f, Palette.Cream, 7f)
+        inkRect(176f, 538f, 48f, 36f, Palette.PaxBlue, 5f, radius = 7f)
+        inkLine(badgeFlap, 5f)
+        inkPath(badgeCap, Palette.GlitchPink, Ink.THIN)
+    }
+}
+
+fun DrawScope.drawPaxPortrait(
+    topLeft: Offset,
+    blink: Boolean,
+) {
+    translate(topLeft.x, topLeft.y) {
+        inkCircle(52f, 52f, 46f, Palette.BitsyYellow, 7f)
+        inkRect(22f, 38f, 60f, 46f, Palette.PaxBlue, Ink.REGULAR, radius = 9f)
+        inkLine(portraitFlap, Ink.REGULAR)
+        if (blink) {
+            inkLine(portraitClosedEyes, Ink.THIN)
+        } else {
+            inkOval(42f, 70f, 4f, 6f, Palette.Ink)
+            inkOval(62f, 70f, 4f, 6f, Palette.Ink)
+        }
+        inkPath(portraitCap, Palette.GlitchPink, 5f)
+    }
+}

@@ -5,7 +5,7 @@ object PauseCopy {
     const val PAUSED = "Paused"
     const val RESUME = "Resume"
     const val RESTART = "Restart"
-    const val QUIT = "Quit"
-    const val QUIT_QUESTION = "Quit to the title?"
+    const val QUIT = "Quit to map"
+    const val QUIT_QUESTION = "Quit to the map?"
     const val KEEP_PLAYING = "Keep playing"
 }

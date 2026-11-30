@@ -25,6 +25,6 @@ interface Microgame<Round, Input> {
 
 enum class MicrogameId { PacketRush }
 
-enum class District { NetworkDocks }
+enum class District { SiliconStreet, OsDiner, NetworkDocks, MemoryLane, CodeLibrary }
 
 enum class Outcome { Won, Lost }

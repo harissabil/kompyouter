@@ -15,8 +15,14 @@ object Motion {
     const val HOVER_LIFT = 3f
     const val RELEASE_POP = 1.06f
     const val FOCUS_BOB_MILLIS = 600
+    const val LOCKED_SHAKE_MILLIS = 240
+    const val LOCKED_SHAKE_CYCLES = 3
+    const val LOCKED_SHAKE_UNITS = 8f
 
     const val SCENE_WIPE_MILLIS = 320
+    const val IRIS_MILLIS = 400
+    const val DISTRICT_ZOOM_MILLIS = 250
+    const val DISTRICT_WIPE_MILLIS = 250
     const val STAGE_WIPE_MILLIS = 250
     const val SLIDE_OUT_MILLIS = 250
     const val GAME_OVER_FLICKER_MILLIS = 150

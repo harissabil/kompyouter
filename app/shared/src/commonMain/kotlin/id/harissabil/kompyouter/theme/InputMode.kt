@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -27,8 +29,8 @@ class InputMode {
 val LocalInputMode = staticCompositionLocalOf { InputMode() }
 
 fun Modifier.tracksInputMode(mode: InputMode): Modifier =
-    onPreviewKeyEvent {
-        mode.usedKeyboard()
+    onPreviewKeyEvent { event ->
+        if (event.key != Key.Back) mode.usedKeyboard()
         false
     }.pointerInput(mode) {
         awaitPointerEventScope {

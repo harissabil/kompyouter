@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -32,6 +33,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.toSize
 import id.harissabil.kompyouter.audio.LocalSoundPlayer
 import id.harissabil.kompyouter.audio.SoundId
+import id.harissabil.kompyouter.audio.SoundPlayer
 import id.harissabil.kompyouter.progress.LocalGameSave
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -41,6 +43,7 @@ class PressFeedback {
     internal val press = Animatable(0f)
     internal val pop = Animatable(1f)
     internal val hover = Animatable(0f)
+    internal val shake = Animatable(0f)
     var focused by mutableStateOf(false)
         internal set
 
@@ -58,6 +61,9 @@ class PressFeedback {
 
     val tilt: Float
         get() = hover.value
+
+    val nudge: Float
+        get() = shake.value
 }
 
 @Composable
@@ -67,6 +73,7 @@ fun rememberPressFeedback(): PressFeedback = remember { PressFeedback() }
 fun Modifier.pressable(
     feedback: PressFeedback,
     onClick: () -> Unit,
+    locked: Boolean = false,
 ): Modifier {
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
@@ -74,20 +81,51 @@ fun Modifier.pressable(
     val save = LocalGameSave.current
     val reduceMotion = rememberReduceMotion()
     val latestOnClick by rememberUpdatedState(onClick)
-    var keyHeld by remember { mutableStateOf(false) }
     val press = {
-        sounds.playVaried(SoundId.UiDown)
-        if (save.data.value.settings.vibration) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-        scope.launch { feedback.press.animateTo(1f, tween(Motion.PRESS_MILLIS, easing = FastOutSlowInEasing)) }
-        Unit
+        if (!locked) pressDown(feedback, scope, sounds, haptics, save.data.value.settings.vibration)
     }
     val release = { inside: Boolean ->
-        if (inside) {
-            sounds.playVaried(SoundId.UiUp)
-            latestOnClick()
+        when {
+            !inside -> {
+                scope.settle(feedback, popped = false)
+            }
+
+            locked -> {
+                sounds.play(SoundId.UiLocked)
+                if (!reduceMotion) scope.launch { feedback.shakeSideways() }
+                latestOnClick()
+            }
+
+            else -> {
+                sounds.playVaried(SoundId.UiUp)
+                latestOnClick()
+                scope.settle(feedback, popped = !reduceMotion)
+            }
         }
-        scope.settle(feedback, inside && !reduceMotion)
     }
+    return pressInput(feedback, scope, press, release)
+}
+
+private fun pressDown(
+    feedback: PressFeedback,
+    scope: CoroutineScope,
+    sounds: SoundPlayer,
+    haptics: HapticFeedback,
+    vibration: Boolean,
+) {
+    sounds.playVaried(SoundId.UiDown)
+    if (vibration) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+    scope.launch { feedback.press.animateTo(1f, tween(Motion.PRESS_MILLIS, easing = FastOutSlowInEasing)) }
+}
+
+@Composable
+private fun Modifier.pressInput(
+    feedback: PressFeedback,
+    scope: CoroutineScope,
+    press: () -> Unit,
+    release: (Boolean) -> Unit,
+): Modifier {
+    var keyHeld by remember { mutableStateOf(false) }
     return onFocusChanged { feedback.focused = it.isFocused }
         .focusable()
         .onKeyEvent { event ->
@@ -148,6 +186,15 @@ fun Modifier.pressable(
                 release(inside)
             }
         }
+}
+
+private suspend fun PressFeedback.shakeSideways() {
+    val step = Motion.LOCKED_SHAKE_MILLIS / (Motion.LOCKED_SHAKE_CYCLES * 4)
+    repeat(Motion.LOCKED_SHAKE_CYCLES) {
+        shake.animateTo(Motion.LOCKED_SHAKE_UNITS, tween(step))
+        shake.animateTo(-Motion.LOCKED_SHAKE_UNITS, tween(step * 2))
+        shake.animateTo(0f, tween(step))
+    }
 }
 
 private fun CoroutineScope.settle(
