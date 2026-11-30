@@ -1,14 +1,6 @@
 package id.harissabil.kompyouter.core.story
 
 object MenuCopy {
-    const val TITLE = "Main menu"
-    const val STORY = "Story"
-    const val PARTY = "Party"
-    const val ARCADE = "Arcade"
-    const val KOMPYDEX = "Kompydex"
-    const val REMIX = "Remix"
-    const val REMIX_LOCKED_MARK = "?"
-
     const val STORY_TAGLINE = "Get the YOU back"
     const val PARTY_TAGLINE = "Up to 8 phones, one screen"
     const val ARCADE_TAGLINE = "Replay any game you've met"

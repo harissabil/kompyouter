@@ -21,7 +21,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import id.harissabil.kompyouter.core.story.PauseCopy
+import id.harissabil.kompyouter.core.story.Labels
 import id.harissabil.kompyouter.input.arrowKeyFocus
 import id.harissabil.kompyouter.theme.LocalGameType
 import id.harissabil.kompyouter.theme.Palette
@@ -68,16 +68,16 @@ fun menuButtons(overlay: Overlay): List<MenuButton> {
 
             Overlay.Paused -> {
                 listOf(
-                    Triple(MenuChoice.Resume, PauseCopy.RESUME, Palette.KompyLime),
-                    Triple(MenuChoice.Restart, PauseCopy.RESTART, Palette.Cream),
-                    Triple(MenuChoice.Quit, PauseCopy.QUIT, Palette.Cream),
+                    Triple(MenuChoice.Resume, Labels.Pause.RESUME, Palette.KompyLime),
+                    Triple(MenuChoice.Restart, Labels.Pause.RESTART, Palette.Cream),
+                    Triple(MenuChoice.Quit, Labels.Pause.QUIT, Palette.Cream),
                 )
             }
 
             Overlay.ConfirmQuit -> {
                 listOf(
-                    Triple(MenuChoice.KeepPlaying, PauseCopy.KEEP_PLAYING, Palette.KompyLime),
-                    Triple(MenuChoice.ConfirmQuit, PauseCopy.QUIT, Palette.GlitchPink),
+                    Triple(MenuChoice.KeepPlaying, Labels.Pause.KEEP_PLAYING, Palette.KompyLime),
+                    Triple(MenuChoice.ConfirmQuit, Labels.Pause.QUIT, Palette.GlitchPink),
                 )
             }
         }
@@ -104,7 +104,7 @@ fun PauseChip(
 ) {
     val type = LocalGameType.current
     StickerButton(
-        label = PauseCopy.PAUSE,
+        label = Labels.Pause.PAUSE,
         labelSticker = Sticker(type.body, 22f, Palette.Cream, outline = 0f, shadow = 0f, weight = FontWeight.ExtraBold),
         fill = Palette.Ink,
         bounds = pauseChipBounds(viewport.safe),
@@ -126,8 +126,8 @@ fun PauseOverlay(
     val title =
         when (overlay) {
             Overlay.None -> return
-            Overlay.Paused -> PauseCopy.PAUSED
-            Overlay.ConfirmQuit -> PauseCopy.QUIT_QUESTION
+            Overlay.Paused -> Labels.Pause.PAUSED
+            Overlay.ConfirmQuit -> Labels.Pause.QUIT_QUESTION
         }
     val type = LocalGameType.current
     val measurer = rememberTextMeasurer()

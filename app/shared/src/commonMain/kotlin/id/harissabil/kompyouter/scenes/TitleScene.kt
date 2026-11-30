@@ -46,6 +46,7 @@ import id.harissabil.kompyouter.art.drawKompyWaving
 import id.harissabil.kompyouter.art.drawYouArrow
 import id.harissabil.kompyouter.art.drawYouCursor
 import id.harissabil.kompyouter.core.game.Swipe
+import id.harissabil.kompyouter.core.story.Labels
 import id.harissabil.kompyouter.core.story.TitleCopy
 import id.harissabil.kompyouter.input.hiddenSystemCursor
 import id.harissabil.kompyouter.input.mouseTracking
@@ -131,7 +132,7 @@ private fun TitleSceneContent(
             )
         }
         StickerButton(
-            label = TitleCopy.PRESS_START,
+            label = Labels.Title.PRESS_START,
             labelSticker = Sticker(type.display, 44f, Palette.Ink, outline = 0f, shadow = 0f),
             fill = Palette.BitsyYellow,
             bounds = pressStartBounds,
@@ -297,10 +298,10 @@ private fun DrawScope.drawMadeWith(
     type: GameType,
 ) {
     val note = Sticker(type.body, 15f, Palette.BoardText, outline = 0f, shadow = 0f, weight = FontWeight.SemiBold)
-    val size = measureSticker(measurer, TitleCopy.MADE_WITH, note)
+    val size = measureSticker(measurer, Labels.Title.MADE_WITH, note)
     drawSticker(
         measurer,
-        TitleCopy.MADE_WITH,
+        Labels.Title.MADE_WITH,
         note,
         Offset(
             screen.right - 24f - size.width / 2,

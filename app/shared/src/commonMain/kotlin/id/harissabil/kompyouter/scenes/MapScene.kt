@@ -39,6 +39,7 @@ import id.harissabil.kompyouter.core.game.District
 import id.harissabil.kompyouter.core.progress.SaveData
 import id.harissabil.kompyouter.core.story.CityMap
 import id.harissabil.kompyouter.core.story.DistrictState
+import id.harissabil.kompyouter.core.story.Labels
 import id.harissabil.kompyouter.input.arrowKeyFocus
 import id.harissabil.kompyouter.input.backKey
 import id.harissabil.kompyouter.input.youCursor
@@ -285,7 +286,7 @@ private fun MapSceneContent(
         }
         BackChip(backChipBounds(viewport, top = 22f), viewport, onBack)
         StickerButton(
-            label = CityMap.PLAY,
+            label = Labels.Map.PLAY,
             labelSticker = Sticker(type.display, 40f, Palette.Ink, outline = 0f, shadow = 0f),
             fill = Palette.KompyLime,
             bounds = playBounds,
@@ -361,11 +362,11 @@ private fun DrawScope.drawDistrictTile(
         }
     val name = Sticker(type.display, 26f, labelColor, outline = 0f, shadow = 0f)
     val status = Sticker(type.body, 18f, labelColor, outline = 0f, shadow = 0f, weight = FontWeight.ExtraBold)
-    drawSticker(measurer, CityMap.name(district), name, Offset(tile.center.x, tile.top + tile.height * 0.32f))
+    drawSticker(measurer, Labels.district(district), name, Offset(tile.center.x, tile.top + tile.height * 0.32f))
     val statusText =
         when (state) {
-            DistrictState.Cleared -> CityMap.CLEARED
-            DistrictState.Corrupted -> CityMap.CORRUPTED
+            DistrictState.Cleared -> Labels.Map.CLEARED
+            DistrictState.Corrupted -> Labels.Map.CORRUPTED
             DistrictState.Open -> null
         }
     if (statusText !=
@@ -385,7 +386,7 @@ private fun DrawScope.drawNewPill(
         inkRect(pill.left, pill.top, pill.width, pill.height, Palette.GlitchPink, 5f, radius = pill.height / 2)
         drawSticker(
             measurer,
-            CityMap.NEW,
+            Labels.Map.NEW,
             Sticker(type.display, 20f, Palette.White, outline = 0f, shadow = 0f),
             pill.center,
         )
@@ -399,9 +400,9 @@ private fun DrawScope.drawHeader(
     left: Float,
 ) {
     val title = Sticker(type.display, 50f, Palette.Cream, outline = 12f, shadow = 6f)
-    val titleSize = measureSticker(measurer, CityMap.TITLE, title)
+    val titleSize = measureSticker(measurer, Labels.Map.TITLE, title)
     val centerY = 48f
-    drawStickerFrom(measurer, CityMap.TITLE, title, Offset(left, centerY - titleSize.height / 2))
+    drawStickerFrom(measurer, Labels.Map.TITLE, title, Offset(left, centerY - titleSize.height / 2))
     val count = Sticker(type.body, 20f, Palette.Cream, outline = 0f, shadow = 0f, weight = FontWeight.ExtraBold)
     val text = CityMap.backOnline(save)
     val textSize = measureSticker(measurer, text, count)
@@ -424,7 +425,7 @@ private fun DrawScope.drawPanel(
     drawRect(host.panel, Offset(PANEL_LEFT, screen.top), Size(screen.right - PANEL_LEFT, screen.height))
     drawRect(Palette.Ink, Offset(PANEL_LEFT, screen.top), Size(PANEL_BORDER, screen.height))
     host.portrait(this, Offset(CONTENT_LEFT, 30f), idleMillis > 0 && blinking(idleMillis, seed = 4))
-    drawDistrictName(measurer, type, CityMap.name(state.selected), CityMap.hostedBy(state.selected))
+    drawDistrictName(measurer, type, Labels.district(state.selected), CityMap.hostedBy(state.selected))
     inkRect(CONTENT_LEFT + 3f, 165f, CONTENT_RIGHT - CONTENT_LEFT - 6f, 142f, Palette.Cream, Ink.REGULAR, radius = 19f)
     val line = if (state.corruptedTapped) CityMap.CORRUPTED_TAPPED else CityMap.kompyLine(save)
     drawParagraph(
@@ -437,7 +438,7 @@ private fun DrawScope.drawPanel(
     )
     drawStickerFrom(
         measurer,
-        CityMap.BEST_RUNS,
+        Labels.Map.BEST_RUNS,
         Sticker(type.display, 24f, Palette.Ink, outline = 0f, shadow = 0f),
         Offset(CONTENT_LEFT, 330f),
     )
@@ -447,9 +448,14 @@ private fun DrawScope.drawPanel(
     runRows.forEachIndexed { index, top ->
         val row = Rect(CONTENT_LEFT, top, CONTENT_RIGHT, top + 48f)
         drawRoundRect(if (index == 0) Palette.Ink else host.panelDeep, row.topLeft, row.size, CornerRadius(14f))
-        val placeSize = measureSticker(measurer, CityMap.places[index], place)
-        drawSticker(measurer, CityMap.places[index], place, Offset(row.left + 16f + placeSize.width / 2, row.center.y))
-        val value = runs.getOrNull(index)?.toString() ?: CityMap.NO_RUN
+        val placeSize = measureSticker(measurer, Labels.Map.places[index], place)
+        drawSticker(
+            measurer,
+            Labels.Map.places[index],
+            place,
+            Offset(row.left + 16f + placeSize.width / 2, row.center.y),
+        )
+        val value = runs.getOrNull(index)?.toString() ?: Labels.Map.NO_RUN
         val valueSize = measureSticker(measurer, value, score)
         drawSticker(measurer, value, score, Offset(row.right - 16f - valueSize.width / 2, row.center.y))
     }

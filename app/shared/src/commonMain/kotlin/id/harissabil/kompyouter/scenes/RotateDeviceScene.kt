@@ -8,7 +8,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import id.harissabil.kompyouter.core.story.SystemCopy
+import id.harissabil.kompyouter.core.story.Labels
 import id.harissabil.kompyouter.theme.Ink
 import id.harissabil.kompyouter.theme.LocalGameType
 import id.harissabil.kompyouter.theme.Palette
@@ -48,7 +48,7 @@ fun RotateDeviceScene(modifier: Modifier = Modifier) {
         }
         drawSticker(
             measurer = measurer,
-            text = SystemCopy.ROTATE_DEVICE,
+            text = Labels.System.ROTATE_DEVICE,
             sticker =
                 Sticker(
                     type.body,

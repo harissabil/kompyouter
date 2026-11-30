@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import id.harissabil.kompyouter.art.drawKompyIcon
 import id.harissabil.kompyouter.core.kompydex.Kompydex
+import id.harissabil.kompyouter.core.story.Labels
 import id.harissabil.kompyouter.core.story.MenuCopy
 import id.harissabil.kompyouter.input.arrowKeyFocus
 import id.harissabil.kompyouter.input.backKey
@@ -142,7 +143,7 @@ private fun MenuSceneContent(
             drawSmallTile(
                 arcadeTile,
                 Palette.BitsyYellow,
-                MenuCopy.ARCADE,
+                Labels.Menu.ARCADE,
                 52f,
                 MenuCopy.ARCADE_TAGLINE,
                 120f,
@@ -155,7 +156,7 @@ private fun MenuSceneContent(
             drawSmallTile(
                 kompydexTile,
                 Palette.InterTeal,
-                MenuCopy.KOMPYDEX,
+                Labels.Menu.KOMPYDEX,
                 48f,
                 kompydexTagline,
                 116f,
@@ -230,8 +231,8 @@ private fun DrawScope.drawTitle(
     left: Float,
 ) {
     val title = Sticker(type.display, 34f, Palette.Cream, outline = 0f, shadow = 0f)
-    val size = measureSticker(measurer, MenuCopy.TITLE, title)
-    drawStickerFrom(measurer, MenuCopy.TITLE, title, Offset(left, BAR_HEIGHT / 2 - size.height / 2))
+    val size = measureSticker(measurer, Labels.Menu.TITLE, title)
+    drawStickerFrom(measurer, Labels.Menu.TITLE, title, Offset(left, BAR_HEIGHT / 2 - size.height / 2))
 }
 
 private fun DrawScope.drawStoryTile(
@@ -249,7 +250,7 @@ private fun DrawScope.drawStoryTile(
     translate(44f, 266f) { drawCity() }
     drawStickerFrom(
         measurer,
-        MenuCopy.STORY,
+        Labels.Menu.STORY,
         Sticker(type.display, 108f, Palette.Cream, outline = 16f, shadow = 9f),
         Offset(72f, 132f),
         rotationDegrees = -4f,
@@ -300,7 +301,7 @@ private fun DrawScope.drawPartyTile(
     drawDots(partyTile, 24f, 4f, Palette.SchedOrangeLight, Offset(676f % 24f, 112f % 24f))
     drawStickerFrom(
         measurer,
-        MenuCopy.PARTY,
+        Labels.Menu.PARTY,
         Sticker(type.display, 78f, Palette.Cream, outline = 13f, shadow = 7f),
         Offset(702f, 130f),
     )
@@ -401,13 +402,13 @@ private fun DrawScope.drawRemixButton(
     )
     val mark = Sticker(type.display, 40f, Palette.Ink, outline = 0f, shadow = 0f)
     val label = Sticker(type.body, 20f, Palette.Ink, outline = 0f, shadow = 0f, weight = FontWeight.ExtraBold)
-    val markSize = measureSticker(measurer, MenuCopy.REMIX_LOCKED_MARK, mark)
-    val labelSize = measureSticker(measurer, MenuCopy.REMIX, label)
+    val markSize = measureSticker(measurer, Labels.Menu.REMIX_LOCKED_MARK, mark)
+    val labelSize = measureSticker(measurer, Labels.Menu.REMIX, label)
     val left = remixButton.center.x - (markSize.width + 10f + labelSize.width) / 2
-    drawSticker(measurer, MenuCopy.REMIX_LOCKED_MARK, mark, Offset(left + markSize.width / 2, remixButton.center.y))
+    drawSticker(measurer, Labels.Menu.REMIX_LOCKED_MARK, mark, Offset(left + markSize.width / 2, remixButton.center.y))
     drawSticker(
         measurer,
-        MenuCopy.REMIX,
+        Labels.Menu.REMIX,
         label,
         Offset(left + markSize.width + 10f + labelSize.width / 2, remixButton.center.y + 2f),
     )

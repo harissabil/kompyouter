@@ -45,6 +45,7 @@ import id.harissabil.kompyouter.core.game.Reaction
 import id.harissabil.kompyouter.core.game.Run
 import id.harissabil.kompyouter.core.microgames.network.PacketRush
 import id.harissabil.kompyouter.core.microgames.network.PacketRushRound
+import id.harissabil.kompyouter.core.story.Labels
 import id.harissabil.kompyouter.core.story.StageCopy
 import id.harissabil.kompyouter.input.BackPress
 import id.harissabil.kompyouter.input.OnFullscreenExit
@@ -298,7 +299,7 @@ private fun DrawScope.drawStage(
                         cleared = run.cleared,
                         lives = run.lives,
                         face = PaxFace.Lost,
-                        banner = Banner.GameOver(StageCopy.GAME_OVER, StageCopy.PLAY_AGAIN),
+                        banner = Banner.GameOver(Labels.Stage.GAME_OVER, Labels.Stage.PLAY_AGAIN),
                         beatMillis = beatMillis,
                         rolledFrom = null,
                         lifeLost = false,
@@ -318,7 +319,7 @@ private fun betweenState(
         cleared = run.cleared,
         lives = run.lives,
         face = if (beat.speedUp) PaxFace.Speedy else paxFace(beat.reaction),
-        banner = if (beat.speedUp) Banner.SpeedUp(StageCopy.SPEED_UP) else null,
+        banner = if (beat.speedUp) Banner.SpeedUp(Labels.Stage.SPEED_UP) else null,
         beatMillis = beatMillis,
         rolledFrom = if (beat.reaction == Reaction.Happy) run.cleared - 1 else null,
         lifeLost = beat.reaction == Reaction.Panicked,

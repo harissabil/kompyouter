@@ -6,15 +6,6 @@ import id.harissabil.kompyouter.core.progress.SaveData
 enum class DistrictState { Cleared, Open, Corrupted }
 
 object CityMap {
-    const val TITLE = "Story"
-    const val CLEARED = "Cleared"
-    const val CORRUPTED = "Corrupted"
-    const val NEW = "New"
-    const val BEST_RUNS = "Best runs"
-    const val NO_RUN = "-"
-    const val PLAY = "Play"
-    val places = listOf("1st", "2nd", "3rd")
-
     const val CORRUPTED_TAPPED = "That one's still locked. One district at a time!"
     private const val START = "Start with Silicon Street. Bitsy is... loud. You'll see."
 
@@ -27,27 +18,19 @@ object CityMap {
             District.CodeLibrary to "All five! Put them together and open the Kernel!",
         )
 
-    fun name(district: District): String =
-        when (district) {
-            District.SiliconStreet -> "Silicon Street"
-            District.OsDiner -> "OS Diner"
-            District.NetworkDocks -> "Network Docks"
-            District.MemoryLane -> "Memory Lane"
-            District.CodeLibrary -> "Code Library"
-        }
-
     fun hostedBy(district: District): String =
-        "Hosted by " +
+        Labels.Map.hostedBy(
             when (district) {
                 District.SiliconStreet -> "Bitsy"
                 District.OsDiner -> "Sched"
                 District.NetworkDocks -> "Pax"
                 District.MemoryLane -> "Gary"
                 District.CodeLibrary -> "Inter"
-            }
+            },
+        )
 
     fun backOnline(save: SaveData): String =
-        "${District.entries.count(save::cleared)} of ${District.entries.size} districts back online"
+        Labels.Map.backOnline(District.entries.count(save::cleared), District.entries.size)
 
     fun state(
         district: District,
