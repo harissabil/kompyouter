@@ -23,6 +23,7 @@ import id.harissabil.kompyouter.theme.Sticker
 import id.harissabil.kompyouter.theme.drawSticker
 import id.harissabil.kompyouter.theme.inkCircle
 import id.harissabil.kompyouter.theme.inkLine
+import id.harissabil.kompyouter.theme.inkOval
 import id.harissabil.kompyouter.theme.inkPath
 import id.harissabil.kompyouter.theme.inkRect
 import id.harissabil.kompyouter.theme.svgPath
@@ -40,6 +41,12 @@ private val gateAnd = svgPath("M0 36 H20 A20 20 0 0 1 20 76 H0 Z")
 private val gateOr = svgPath("M0 36 Q30 36 46 56 Q30 76 0 76 Q10 56 0 36 Z")
 private val gateNot = svgPath("M4 38 L40 56 L4 74 Z")
 private val squareWave = svgPath("M10 80 H40 V30 H80 V80 H120 V30 H160 V80 H200 V30 H230")
+private val boxShackle = svgPath("M106 50 V36 a14 14 0 0 1 28 0 V50")
+private val racingArrows = svgPath("M14 74 H78 M70 66 L80 74 L70 82 M226 74 H162 M170 66 L160 74 L170 82")
+private val keyRows = svgPath("M24 62 H84 M24 74 H84")
+private val interruptBolt = svgPath("M120 30 L104 62 H122 L110 92 L144 52 H124 L136 30 Z")
+private val waitArcs = svgPath("M92 40 Q120 18 148 40 M148 70 Q120 92 92 70")
+private val waitHeads = svgPath("M138 34 L148 40 L140 50 M102 76 L92 70 L100 60")
 private val risingEdges = listOf(40f, 120f, 200f)
 
 fun diagramFor(microgame: MicrogameId): Diagram =
@@ -49,6 +56,11 @@ fun diagramFor(microgame: MicrogameId): Diagram =
         MicrogameId.ClockTick -> Diagram.ClockWave
         MicrogameId.PixelMix -> Diagram.LightCircles
         MicrogameId.FullAdder -> Diagram.CarrySum
+        MicrogameId.CoreJuggle -> Diagram.StovesAndTickets
+        MicrogameId.LockIt -> Diagram.PadlockedBox
+        MicrogameId.Interrupt -> Diagram.KeyboardBolt
+        MicrogameId.Untangle -> Diagram.WaitingLoop
+        MicrogameId.DinnerRush -> Diagram.SystemLayers
         MicrogameId.PacketRush -> Diagram.Junction
         MicrogameId.Firewall -> Diagram.BrickWall
         MicrogameId.LostPacket -> Diagram.NumberedGap
@@ -75,6 +87,12 @@ private fun backing(diagram: Diagram): Color =
     when (diagram) {
         Diagram.BinarySwitches, Diagram.GateSymbols, Diagram.ClockWave, Diagram.LightCircles, Diagram.CarrySum -> {
             Palette.LedPanel
+        }
+
+        Diagram.StovesAndTickets, Diagram.StarvingTicket, Diagram.PadlockedBox, Diagram.KeyboardBolt,
+        Diagram.WaitingLoop, Diagram.SystemLayers,
+        -> {
+            Palette.DinerMint
         }
 
         Diagram.PhotoInEnvelopes, Diagram.Junction, Diagram.BrickWall, Diagram.NumberedGap, Diagram.NameToAddress,
@@ -140,6 +158,59 @@ private fun DrawScope.drawDiagramContent(
             drawSticker(measurer, Labels.Art.SAMPLE_AUGEND, digits, Offset(118f, 54f))
             drawLine(Palette.WallCap, Offset(84f, 72f), Offset(160f, 72f), strokeWidth = 3f)
             drawSticker(measurer, Labels.Art.SAMPLE_SUM, digits.copy(fill = Palette.Cream), Offset(126f, 92f))
+        }
+
+        Diagram.StovesAndTickets -> {
+            listOf(40f, 120f, 200f).forEach { x ->
+                inkRect(x - 14f, 8f, 28f, 34f, Palette.White, Ink.THIN, radius = 4f)
+                drawLine(Palette.Ink, Offset(x, 46f), Offset(x, 64f), strokeWidth = 3f)
+                inkOval(x, 86f, 32f, 9f, Palette.Pot, Ink.THIN)
+            }
+        }
+
+        Diagram.StarvingTicket -> {
+            drawLine(Palette.RailGrey, Offset(6f, 30f), Offset(234f, 30f), strokeWidth = 5f)
+            listOf(30f, 80f, 130f).forEach { x ->
+                inkRect(x - 16f, 36f, 32f, 42f, Palette.White, Ink.THIN, radius = 4f)
+            }
+            inkRect(194f, 36f, 32f, 42f, Palette.GlitchPink, Ink.THIN, radius = 4f)
+            drawSticker(
+                measurer,
+                Labels.Art.ALERT,
+                Sticker(type.display, 28f, Palette.White, outline = 4f, shadow = 0f),
+                Offset(210f, 57f),
+            )
+        }
+
+        Diagram.PadlockedBox -> {
+            inkRect(90f, 50f, 60f, 48f, Palette.Case, Ink.THIN, radius = 6f)
+            inkLine(boxShackle, 5f)
+            inkLine(
+                racingArrows,
+                5f,
+                Palette.SchedOrange,
+            )
+        }
+
+        Diagram.KeyboardBolt -> {
+            inkRect(12f, 50f, 84f, 40f, Palette.Case, Ink.THIN, radius = 6f)
+            inkLine(keyRows, 3f, dashes = floatArrayOf(6f, 5f))
+            inkPath(interruptBolt, Palette.BitsyYellow, Ink.THIN)
+            inkRect(160f, 40f, 64f, 52f, Palette.Pot, Ink.THIN, radius = 6f)
+            inkRect(176f, 54f, 32f, 24f, Palette.RailGrey, 3f, radius = 3f)
+        }
+
+        Diagram.WaitingLoop -> {
+            inkCircle(70f, 55f, 22f, Palette.SchedOrange, Ink.THIN)
+            inkCircle(170f, 55f, 22f, Palette.SchedOrange, Ink.THIN)
+            inkLine(waitArcs, 5f, Palette.GlitchPink)
+            inkLine(waitHeads, 5f, Palette.GlitchPink)
+        }
+
+        Diagram.SystemLayers -> {
+            listOf(30f, 90f, 150f).forEach { x -> inkRect(x, 8f, 50f, 26f, Palette.PaxBlue, Ink.THIN, radius = 5f) }
+            inkRect(30f, 42f, 170f, 26f, Palette.SchedOrange, Ink.THIN, radius = 5f)
+            inkRect(30f, 76f, 170f, 26f, Palette.Pot, Ink.THIN, radius = 5f)
         }
 
         Diagram.Junction -> {

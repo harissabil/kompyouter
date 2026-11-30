@@ -2,7 +2,7 @@ package id.harissabil.kompyouter.audio
 
 import kotlin.math.roundToInt
 
-enum class Track { Title, Map, Silicon, SiliconBoss, Docks, DocksBoss }
+enum class Track { Title, Map, Silicon, SiliconBoss, Diner, DinerBoss, Docks, DocksBoss }
 
 enum class Voice { Lead, Bass, Chord, Kick, Snare, Hat, Swell }
 
@@ -35,8 +35,8 @@ private val kompyMotifMinor = listOf(0 to 2, 3 to 2, 7 to 4, 5 to 4)
 
 fun followsTempo(track: Track): Boolean =
     when (track) {
-        Track.Silicon, Track.Docks -> true
-        Track.Title, Track.Map, Track.SiliconBoss, Track.DocksBoss -> false
+        Track.Silicon, Track.Diner, Track.Docks -> true
+        Track.Title, Track.Map, Track.SiliconBoss, Track.DinerBoss, Track.DocksBoss -> false
     }
 
 fun renderTrack(
@@ -106,6 +106,8 @@ internal fun score(track: Track): Score =
         Track.Map -> map()
         Track.Silicon -> silicon()
         Track.SiliconBoss -> boss(Sound(Wave.Square, 0.09f, 1))
+        Track.Diner -> diner()
+        Track.DinerBoss -> boss(Sound(Wave.Triangle, 0.22f, 1))
         Track.Docks -> docks()
         Track.DocksBoss -> boss(Sound(Wave.Pulse, 0.11f, 1))
     }
@@ -232,6 +234,43 @@ private fun silicon(): Score {
                 Voice.Lead to Sound(Wave.Pulse, 0.09f, 1),
                 Voice.Bass to Sound(Wave.Triangle, 0.3f, -1),
                 Voice.Chord to Sound(Wave.Square, 0.03f, 1),
+            ),
+        hits = lead + band,
+    )
+}
+
+private fun diner(): Score {
+    val chords = listOf(0, 0, -3, -3, 2, 2, -5, -5)
+    val thirds = listOf(4, 4, 3, 3, 3, 3, 4, 4)
+    val walk = listOf(0, 4, 7, 9)
+    val lead =
+        motif(0, 0, stretch = 1) + line(10, Voice.Lead, 7 to 2) +
+            line(24, Voice.Lead, 9 to 2, 7 to 1, 4 to 3, 2 to 2, 0 to 4) +
+            motif(48, 2, notes = kompyMotifMinor) + line(58, Voice.Lead, 9 to 2) +
+            line(72, Voice.Lead, 7 to 2, 11 to 1, 14 to 3, 12 to 2, 11 to 2, 7 to 2, 2 to 2, 7 to 6)
+    val band =
+        everyBar(8, 12) { bar, start ->
+            val root = chords[bar]
+            walk.mapIndexed { beat, step -> Hit(start + beat * 3, 2, Voice.Bass, root + step) } +
+                listOf(2, 8).flatMap {
+                    listOf(
+                        Hit(start + it, 1, Voice.Chord, root + thirds[bar]),
+                        Hit(start + it, 1, Voice.Chord, root + 7),
+                    )
+                } +
+                listOf(Hit(start, 1, Voice.Kick), Hit(start + 6, 1, Voice.Kick)) +
+                listOf(Hit(start + 3, 1, Voice.Snare), Hit(start + 9, 1, Voice.Snare)) +
+                listOf(0, 2, 3, 5, 6, 8, 9, 11).map { Hit(start + it, 1, Voice.Hat) }
+        }
+    return Score(
+        stepMillis = 60_000f / 120 / 3,
+        steps = 96,
+        root = C4,
+        sounds =
+            mapOf(
+                Voice.Lead to Sound(Wave.Square, 0.09f, 1),
+                Voice.Bass to Sound(Wave.Triangle, 0.32f, -1),
+                Voice.Chord to Sound(Wave.Pulse, 0.035f, 1),
             ),
         hits = lead + band,
     )

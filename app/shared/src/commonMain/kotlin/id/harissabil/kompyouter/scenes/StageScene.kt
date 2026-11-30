@@ -479,6 +479,7 @@ private fun stageTrack(
     val (loop, boss) =
         when (host) {
             Host.Bitsy -> Track.Silicon to Track.SiliconBoss
+            Host.Sched -> Track.Diner to Track.DinerBoss
             Host.Pax -> Track.Docks to Track.DocksBoss
         }
     return when (beat) {

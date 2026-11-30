@@ -4,20 +4,26 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.text.TextMeasurer
 import id.harissabil.kompyouter.core.microgames.BitFlipPlay
 import id.harissabil.kompyouter.core.microgames.ClockTickPlay
+import id.harissabil.kompyouter.core.microgames.CoreJugglePlay
+import id.harissabil.kompyouter.core.microgames.DinnerRushPlay
 import id.harissabil.kompyouter.core.microgames.FirewallPlay
 import id.harissabil.kompyouter.core.microgames.FullAdderPlay
 import id.harissabil.kompyouter.core.microgames.GateKeeperPlay
+import id.harissabil.kompyouter.core.microgames.InterruptPlay
+import id.harissabil.kompyouter.core.microgames.LockItPlay
 import id.harissabil.kompyouter.core.microgames.LostPacketPlay
 import id.harissabil.kompyouter.core.microgames.MicrogamePlay
 import id.harissabil.kompyouter.core.microgames.NameLookupPlay
 import id.harissabil.kompyouter.core.microgames.PacketRushPlay
 import id.harissabil.kompyouter.core.microgames.PixelMixPlay
 import id.harissabil.kompyouter.core.microgames.TrafficJamPlay
+import id.harissabil.kompyouter.core.microgames.UntanglePlay
 import id.harissabil.kompyouter.core.microgames.network.Cargo
 import id.harissabil.kompyouter.core.microgames.network.Flight
 import id.harissabil.kompyouter.core.microgames.network.Incoming
 import id.harissabil.kompyouter.core.microgames.network.Packet
 import id.harissabil.kompyouter.core.microgames.network.Visitor
+import id.harissabil.kompyouter.core.microgames.os.Order
 import id.harissabil.kompyouter.core.microgames.silicon.Channel
 import id.harissabil.kompyouter.theme.GameType
 import id.harissabil.kompyouter.theme.Viewport
@@ -37,6 +43,11 @@ fun DrawScope.drawMicrogame(
         is ClockTickPlay -> drawClockTick(play.round, viewport.screen, measurer, type)
         is PixelMixPlay -> drawPixelMix(play.round, viewport.screen, measurer, type)
         is FullAdderPlay -> drawFullAdder(play.round, viewport, measurer, type)
+        is CoreJugglePlay -> drawCoreJuggle(play.round, viewport.screen, drag, effectsMillis, measurer, type)
+        is LockItPlay -> drawLockIt(play.round, viewport.screen, measurer, type)
+        is InterruptPlay -> drawInterrupt(play.round, viewport.screen, effectsMillis)
+        is UntanglePlay -> drawUntangle(play.round, viewport.screen, effectsMillis, measurer, type)
+        is DinnerRushPlay -> drawDinnerRush(play.round, viewport, drag, effectsMillis, measurer, type)
         is PacketRushPlay -> drawPacketRush(play.round, viewport.screen, effectsMillis, reduceMotion)
         is FirewallPlay -> drawFirewall(play.round, viewport.screen, effectsMillis, reduceMotion)
         is LostPacketPlay -> drawLostPacket(play.round, viewport.screen, measurer, type)
@@ -70,6 +81,39 @@ fun MicrogamePlay<*>.tally(): Tally =
 
         is FullAdderPlay -> {
             Tally((0 until round.bits).count(round::correct), 0)
+        }
+
+        is CoreJugglePlay -> {
+            Tally(round.kitchen.orders.count { it is Order.Cooking }, 0)
+        }
+
+        is LockItPlay -> {
+            Tally(
+                if (round.lockedAt != null &&
+                    round.inTime
+                ) {
+                    1
+                } else {
+                    0
+                },
+                if (round.lockedAt != null && !round.inTime) 1 else 0,
+            )
+        }
+
+        is InterruptPlay -> {
+            Tally(round.rings.count { it.answeredAt != null }, 0)
+        }
+
+        is UntanglePlay -> {
+            Tally(if (round.released?.inLoop == true) 1 else 0, if (round.released?.inLoop == false) 1 else 0)
+        }
+
+        is DinnerRushPlay -> {
+            Tally(
+                round.kitchen.orders.count { it is Order.Cooking } + round.rings.count { it.answeredAt != null } +
+                    round.locks.count { it.lockedAt != null },
+                0,
+            )
         }
 
         is PacketRushPlay -> {

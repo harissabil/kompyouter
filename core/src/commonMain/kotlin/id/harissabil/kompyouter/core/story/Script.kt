@@ -3,7 +3,7 @@ package id.harissabil.kompyouter.core.story
 import id.harissabil.kompyouter.core.game.District
 import kotlin.random.Random
 
-enum class Speaker { Kompy, Bitsy, Pax, Glitch }
+enum class Speaker { Kompy, Bitsy, Sched, Pax, Glitch }
 
 data class Line(
     val speaker: Speaker,
@@ -31,6 +31,14 @@ enum class PanelArt {
     SignsFixed,
     ChipShard,
     BuzzingStreetlight,
+    DinerSwamped,
+    JammedRail,
+    MilkshakeBooth,
+    NameTagTicket,
+    TuesdayTrays,
+    StovesSizzling,
+    AlmostSat,
+    NapkinFragment,
     DocksNight,
     ScribbledLabel,
     GlitchPostman,
@@ -86,6 +94,7 @@ object Script {
         when (speaker) {
             Speaker.Kompy -> "Kompy"
             Speaker.Bitsy -> "Bitsy"
+            Speaker.Sched -> "Sched"
             Speaker.Pax -> "Pax"
             Speaker.Glitch -> "Glitch"
         }
@@ -181,6 +190,80 @@ object Script {
                     speedUp = "1 1 1 1 1!",
                     lastLife = "...1?",
                     stageClear = "1! 1! YES!",
+                ),
+        )
+
+    val osDiner =
+        DistrictScript(
+            host = Speaker.Sched,
+            introCard =
+                IntroCard(
+                    name = "Sched",
+                    tag = "OS Diner · scheduler",
+                    bio = "Four cores, ninety orders, zero chairs.",
+                ),
+            intro =
+                listOf(
+                    Panel(
+                        Layout.Wide,
+                        PanelArt.DinerSwamped,
+                        listOf(Line(Speaker.Sched, "Order 41, order 42, order 43, order 41 AGAIN...")),
+                    ),
+                    Panel(
+                        Layout.Close,
+                        PanelArt.JammedRail,
+                        listOf(Line(Speaker.Sched, "Someone jammed my rail! Nothing reaches the stoves!")),
+                    ),
+                    Panel(
+                        Layout.Close,
+                        PanelArt.MilkshakeBooth,
+                        listOf(Line(Speaker.Glitch, "i ordered everything. at once_")),
+                    ),
+                    Panel(
+                        Layout.Two,
+                        PanelArt.NameTagTicket,
+                        listOf(
+                            Line(Speaker.Sched, "You. New hire. Three cores, ninety orders. Go!"),
+                            Line(Speaker.Kompy, "That's a lot of orders."),
+                        ),
+                        inset = Speaker.Kompy,
+                    ),
+                    Panel(Layout.Close, PanelArt.TuesdayTrays, listOf(Line(Speaker.Sched, "That's a Tuesday."))),
+                ),
+            bossIntro =
+                listOf(
+                    Line(Speaker.Sched, "Doors open in three, two..."),
+                    Line(Speaker.Glitch, "i brought friends. hungry ones_"),
+                ),
+            outro =
+                listOf(
+                    Panel(
+                        Layout.Wide,
+                        PanelArt.StovesSizzling,
+                        listOf(Line(Speaker.Sched, "Order up! Order up! Order... all done?")),
+                    ),
+                    Panel(
+                        Layout.Close,
+                        PanelArt.AlmostSat,
+                        listOf(Line(Speaker.Sched, "I nearly sat down. Don't tell anyone.")),
+                    ),
+                    Panel(
+                        Layout.Two,
+                        PanelArt.NapkinFragment,
+                        listOf(
+                            Line(Speaker.Sched, "Your tip. Fragment number two."),
+                            Line(Speaker.Kompy, "Two! We're unstoppable!"),
+                        ),
+                        inset = Speaker.Kompy,
+                    ),
+                ),
+            lines =
+                HostLines(
+                    win = listOf("Order up!", "Next ticket!", "Table four is happy!"),
+                    loss = listOf("Order cancelled!", "Customer left!", "We'll comp that one."),
+                    speedUp = "Lunch rush!",
+                    lastLife = "Last table. Make it count.",
+                    stageClear = "Kitchen's running! Take a bow!",
                 ),
         )
 
@@ -336,7 +419,11 @@ object Script {
         )
 
     val districts: Map<District, DistrictScript> =
-        mapOf(District.SiliconStreet to siliconStreet, District.NetworkDocks to networkDocks)
+        mapOf(
+            District.SiliconStreet to siliconStreet,
+            District.OsDiner to osDiner,
+            District.NetworkDocks to networkDocks,
+        )
 
     fun pick(
         lines: List<String>,

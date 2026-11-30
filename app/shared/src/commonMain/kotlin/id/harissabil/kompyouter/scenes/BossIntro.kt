@@ -36,6 +36,8 @@ private val glitchBody =
 private val glitchBrows = svgPath("M880 480 L916 494 M1010 480 L974 494")
 private val glitchGrin = svgPath("M880 540 Q945 590 1010 540 Z")
 
+private const val BOSS_LINE_WIDTH = 460f
+
 fun DrawScope.drawBossIntro(
     host: Host,
     beatMillis: Long,
@@ -94,10 +96,11 @@ fun DrawScope.drawBossIntro(
     val step = Stage.BOSS_INTRO_MILLIS / (lines.size + 1)
     lines.forEachIndexed { index, line ->
         if (beatMillis >= step * (index + 1) || reduceMotion) {
+            val height = measureSpeech(line, BOSS_LINE_WIDTH, measurer, type).height
             drawSpeech(
                 line,
-                if (index % 2 == 0) Offset(60f, 600f) else Offset(700f, 630f),
-                maxWidth = 460f,
+                if (index % 2 == 0) Offset(60f, 662f - height) else Offset(700f, 692f - height),
+                maxWidth = BOSS_LINE_WIDTH,
                 tail = Tail.None,
                 measurer = measurer,
                 type = type,

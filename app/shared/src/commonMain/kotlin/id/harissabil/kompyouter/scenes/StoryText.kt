@@ -53,6 +53,7 @@ fun speakerColor(speaker: Speaker): Color =
     when (speaker) {
         Speaker.Kompy -> Palette.KompyLime
         Speaker.Bitsy -> Palette.BitsyYellow
+        Speaker.Sched -> Palette.SchedOrange
         Speaker.Pax -> Palette.PaxBlue
         Speaker.Glitch -> Palette.GlitchPink
     }

@@ -114,7 +114,7 @@ private fun look(district: District): DistrictLook =
         District.OsDiner -> {
             DistrictLook(
                 Rect(596f, 76f, 786f, 186f),
-                listOf(plaza, Offset(430f, 300f), Offset(690f, 300f), Offset(690f, 190f)),
+                listOf(plaza, Offset(430f, 300f), Offset(548f, 300f), Offset(548f, 196f)),
                 Palette.SchedOrange,
             )
         }

@@ -8,6 +8,12 @@ enum class Diagram {
     ClockWave,
     LightCircles,
     CarrySum,
+    StovesAndTickets,
+    StarvingTicket,
+    PadlockedBox,
+    KeyboardBolt,
+    WaitingLoop,
+    SystemLayers,
     PhotoInEnvelopes,
     Junction,
     BrickWall,
@@ -109,6 +115,68 @@ object Cards {
             ),
             CardDetail.Item(47, "Silicon fragment", "A shard of chip from Bitsy. Still warm. Says 1."),
             CardDetail.Concept(
+                6,
+                "Scheduling",
+                "A computer has a few cores but hundreds of tasks. The **scheduler** gives each task a short turn and switches so fast that everything looks simultaneous.",
+                "your music keeps playing while you browse because the scheduler shares the cores.",
+                Diagram.StovesAndTickets,
+                "Core Juggle.",
+            ),
+            CardDetail.Concept(
+                7,
+                "Starvation",
+                "A task that never gets a turn is **starving**. Good schedulers raise the priority of tasks that have waited a long time.",
+                "when one app hogs the processor, the others freeze.",
+                Diagram.StarvingTicket,
+                "Core Juggle (second clear).",
+            ),
+            CardDetail.Concept(
+                8,
+                "Race conditions and locks",
+                "When two threads change the same data at the same moment, the result depends on who wins the race, and it's often wrong. A **lock** lets only one thread in at a time.",
+                "a ticket site uses locks so two people can't buy the same seat.",
+                Diagram.PadlockedBox,
+                "Lock It.",
+            ),
+            CardDetail.Concept(
+                9,
+                "Interrupts",
+                "Devices like the keyboard send an **interrupt** to say \"I need you now\". The processor pauses, handles it, then goes back to what it was doing.",
+                "every key you press triggers an interrupt.",
+                Diagram.KeyboardBolt,
+                "Interrupt!.",
+            ),
+            CardDetail.Concept(
+                10,
+                "Deadlock",
+                "A deadlock is a circle of waiting: A waits for B, B waits for A, and nobody moves. Breaking any link in the circle frees everyone.",
+                "four cars at a four-way stop, each waiting for the car on its right.",
+                Diagram.WaitingLoop,
+                "Untangle.",
+            ),
+            CardDetail.Concept(
+                11,
+                "The operating system",
+                "The **operating system** is the program that runs all the other programs. It shares the processor, memory and devices so apps don't fight over them.",
+                "Android, Windows, macOS and Linux are operating systems.",
+                Diagram.SystemLayers,
+                "Boss: Dinner Rush.",
+            ),
+            CardDetail.Character(
+                36,
+                "Sched",
+                "scheduler",
+                "Four cores, ninety orders, zero chairs.",
+                "The scheduler can switch tasks thousands of times a second.",
+            ),
+            CardDetail.Boss(
+                42,
+                "Dinner Rush",
+                "That was a whole **operating system** at work: scheduling, locking and answering interrupts, all at once.",
+                "Doors open in three, two...",
+            ),
+            CardDetail.Item(48, "Diner fragment", "Wrapped in a napkin. Smells like fries."),
+            CardDetail.Concept(
                 12,
                 "Packets",
                 "Data sent over a network is cut into small pieces called **packets**. Each one carries the address it's going to.",
@@ -184,6 +252,16 @@ object Cards {
                 "You mixed light the way your screen does. Every pixel is tiny red, green and blue lights, and brightness levels make millions of colours.",
             MicrogameId.FullAdder to
                 "You built an **adder**. Chain these together and you get the part of a processor that does all its maths.",
+            MicrogameId.CoreJuggle to
+                "You were the **scheduler**. Your computer runs hundreds of tasks on a few cores by switching between them many times a second.",
+            MicrogameId.LockIt to
+                "That was a **race condition**. When two threads change the same data at once, it gets scrambled, so programs use **locks** to take turns.",
+            MicrogameId.Interrupt to
+                "Those rings were **interrupts**. Every key press and mouse move asks the processor to pause its work and answer right away.",
+            MicrogameId.Untangle to
+                "That loop was a **deadlock**: everyone waiting for someone else. Systems break it by making one process let go.",
+            MicrogameId.DinnerRush to
+                "That was a whole **operating system** at work: scheduling, locking and answering interrupts, all at once.",
             MicrogameId.PacketRush to
                 "Real **routers** do this millions of times a second. When their queues fill up, packets get dropped, and your video call stutters.",
             MicrogameId.Firewall to

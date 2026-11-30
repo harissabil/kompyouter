@@ -20,6 +20,16 @@ import id.harissabil.kompyouter.core.microgames.network.PacketRush
 import id.harissabil.kompyouter.core.microgames.network.PacketRushRound
 import id.harissabil.kompyouter.core.microgames.network.TrafficJam
 import id.harissabil.kompyouter.core.microgames.network.TrafficJamRound
+import id.harissabil.kompyouter.core.microgames.os.CoreJuggle
+import id.harissabil.kompyouter.core.microgames.os.CoreJuggleRound
+import id.harissabil.kompyouter.core.microgames.os.DinnerRush
+import id.harissabil.kompyouter.core.microgames.os.DinnerRushRound
+import id.harissabil.kompyouter.core.microgames.os.Interrupt
+import id.harissabil.kompyouter.core.microgames.os.InterruptRound
+import id.harissabil.kompyouter.core.microgames.os.LockIt
+import id.harissabil.kompyouter.core.microgames.os.LockItRound
+import id.harissabil.kompyouter.core.microgames.os.Untangle
+import id.harissabil.kompyouter.core.microgames.os.UntangleRound
 import id.harissabil.kompyouter.core.microgames.silicon.BitFlip
 import id.harissabil.kompyouter.core.microgames.silicon.BitFlipRound
 import id.harissabil.kompyouter.core.microgames.silicon.ClockTick
@@ -91,6 +101,46 @@ data class FullAdderPlay(
     override fun next(round: FullAdderRound) = FullAdderPlay(round)
 }
 
+data class CoreJugglePlay(
+    override val round: CoreJuggleRound,
+) : MicrogamePlay<CoreJuggleRound>() {
+    override val microgame = CoreJuggle
+
+    override fun next(round: CoreJuggleRound) = CoreJugglePlay(round)
+}
+
+data class LockItPlay(
+    override val round: LockItRound,
+) : MicrogamePlay<LockItRound>() {
+    override val microgame = LockIt
+
+    override fun next(round: LockItRound) = LockItPlay(round)
+}
+
+data class InterruptPlay(
+    override val round: InterruptRound,
+) : MicrogamePlay<InterruptRound>() {
+    override val microgame = Interrupt
+
+    override fun next(round: InterruptRound) = InterruptPlay(round)
+}
+
+data class UntanglePlay(
+    override val round: UntangleRound,
+) : MicrogamePlay<UntangleRound>() {
+    override val microgame = Untangle
+
+    override fun next(round: UntangleRound) = UntanglePlay(round)
+}
+
+data class DinnerRushPlay(
+    override val round: DinnerRushRound,
+) : MicrogamePlay<DinnerRushRound>() {
+    override val microgame = DinnerRush
+
+    override fun next(round: DinnerRushRound) = DinnerRushPlay(round)
+}
+
 data class PacketRushPlay(
     override val round: PacketRushRound,
 ) : MicrogamePlay<PacketRushRound>() {
@@ -139,6 +189,13 @@ object Microgames : Rules<MicrogamePlay<*>> {
             boss = MicrogameId.FullAdder,
         )
 
+    val osDiner =
+        DistrictPlan(
+            district = District.OsDiner,
+            pool = listOf(MicrogameId.CoreJuggle, MicrogameId.LockIt, MicrogameId.Interrupt, MicrogameId.Untangle),
+            boss = MicrogameId.DinnerRush,
+        )
+
     val networkDocks =
         DistrictPlan(
             district = District.NetworkDocks,
@@ -147,7 +204,11 @@ object Microgames : Rules<MicrogamePlay<*>> {
         )
 
     val plans: Map<District, DistrictPlan> =
-        mapOf(District.SiliconStreet to siliconStreet, District.NetworkDocks to networkDocks)
+        mapOf(
+            District.SiliconStreet to siliconStreet,
+            District.OsDiner to osDiner,
+            District.NetworkDocks to networkDocks,
+        )
 
     override fun start(
         id: MicrogameId,
@@ -161,6 +222,11 @@ object Microgames : Rules<MicrogamePlay<*>> {
             MicrogameId.ClockTick -> ClockTickPlay(ClockTick.start(seed, tempo, level))
             MicrogameId.PixelMix -> PixelMixPlay(PixelMix.start(seed, tempo, level))
             MicrogameId.FullAdder -> FullAdderPlay(FullAdder.start(seed, tempo, level))
+            MicrogameId.CoreJuggle -> CoreJugglePlay(CoreJuggle.start(seed, tempo, level))
+            MicrogameId.LockIt -> LockItPlay(LockIt.start(seed, tempo, level))
+            MicrogameId.Interrupt -> InterruptPlay(Interrupt.start(seed, tempo, level))
+            MicrogameId.Untangle -> UntanglePlay(Untangle.start(seed, tempo, level))
+            MicrogameId.DinnerRush -> DinnerRushPlay(DinnerRush.start(seed, tempo, level))
             MicrogameId.PacketRush -> PacketRushPlay(PacketRush.start(seed, tempo, level))
             MicrogameId.Firewall -> FirewallPlay(Firewall.start(seed, tempo, level))
             MicrogameId.LostPacket -> LostPacketPlay(LostPacket.start(seed, tempo, level))

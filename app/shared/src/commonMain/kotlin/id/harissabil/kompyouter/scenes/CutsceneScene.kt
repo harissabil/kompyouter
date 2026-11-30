@@ -262,8 +262,19 @@ private fun DrawScope.drawPanel(
             }
         scale(pop, spot.topLeft + Offset(spot.width / 2, 40f)) {
             when (speech.speaker) {
-                Speaker.Glitch -> drawTerminalLine(speech, shown, spot, measurer, type)
-                Speaker.Kompy, Speaker.Bitsy, Speaker.Pax -> drawStoryBubble(speech, shown, spot, measurer, type)
+                Speaker.Glitch -> {
+                    drawTerminalLine(speech, shown, spot, measurer, type)
+                }
+
+                Speaker.Kompy, Speaker.Bitsy, Speaker.Sched, Speaker.Pax -> {
+                    drawStoryBubble(
+                        speech,
+                        shown,
+                        spot,
+                        measurer,
+                        type,
+                    )
+                }
             }
         }
     }

@@ -4,15 +4,20 @@ import id.harissabil.kompyouter.core.game.District
 import id.harissabil.kompyouter.core.game.MicrogameId
 import id.harissabil.kompyouter.core.microgames.BitFlipPlay
 import id.harissabil.kompyouter.core.microgames.ClockTickPlay
+import id.harissabil.kompyouter.core.microgames.CoreJugglePlay
+import id.harissabil.kompyouter.core.microgames.DinnerRushPlay
 import id.harissabil.kompyouter.core.microgames.FirewallPlay
 import id.harissabil.kompyouter.core.microgames.FullAdderPlay
 import id.harissabil.kompyouter.core.microgames.GateKeeperPlay
+import id.harissabil.kompyouter.core.microgames.InterruptPlay
+import id.harissabil.kompyouter.core.microgames.LockItPlay
 import id.harissabil.kompyouter.core.microgames.LostPacketPlay
 import id.harissabil.kompyouter.core.microgames.MicrogamePlay
 import id.harissabil.kompyouter.core.microgames.NameLookupPlay
 import id.harissabil.kompyouter.core.microgames.PacketRushPlay
 import id.harissabil.kompyouter.core.microgames.PixelMixPlay
 import id.harissabil.kompyouter.core.microgames.TrafficJamPlay
+import id.harissabil.kompyouter.core.microgames.UntanglePlay
 import id.harissabil.kompyouter.core.microgames.silicon.Channel
 
 object Labels {
@@ -110,6 +115,21 @@ object Labels {
         const val SAMPLE_ADDEND = "0110"
         const val SAMPLE_AUGEND = "+0011"
         const val SAMPLE_SUM = "1001"
+        const val BUSY = "busy"
+        const val FREE = "free"
+        const val DATA = "DATA"
+        const val CASH = "cash: 42"
+        const val CASH_SCRAMBLED = "c@$#: ?!"
+        const val LOCK = "LOCK"
+        const val ALERT = "!"
+        const val JUST_EATING = "just eating"
+        const val WAITS_FOR_TOOL = "each one waits for the next one's tool"
+
+        fun core(number: Int): String = "Core $number"
+
+        fun thread(number: Int): String = "Thread $number"
+
+        fun process(number: Int): String = "P$number"
 
         fun inputName(index: Int): String = "ABC"[index].toString()
 
@@ -165,6 +185,11 @@ object Labels {
             is ClockTickPlay -> "On the beat!"
             is PixelMixPlay -> "Match it!"
             is FullAdderPlay -> "Add them!"
+            is CoreJugglePlay -> "Serve!"
+            is LockItPlay -> "Lock it!"
+            is InterruptPlay -> "Answer it!"
+            is UntanglePlay -> "Untangle!"
+            is DinnerRushPlay -> "Rush hour!"
             is PacketRushPlay -> "Route it!"
             is FirewallPlay -> "Block it!"
             is LostPacketPlay -> "Resend!"
@@ -179,6 +204,11 @@ object Labels {
             MicrogameId.ClockTick -> "Clock Tick"
             MicrogameId.PixelMix -> "Pixel Mix"
             MicrogameId.FullAdder -> "Full Adder"
+            MicrogameId.CoreJuggle -> "Core Juggle"
+            MicrogameId.LockIt -> "Lock It"
+            MicrogameId.Interrupt -> "Interrupt!"
+            MicrogameId.Untangle -> "Untangle"
+            MicrogameId.DinnerRush -> "Dinner Rush"
             MicrogameId.PacketRush -> "Packet Rush"
             MicrogameId.Firewall -> "Firewall"
             MicrogameId.LostPacket -> "Lost Packet"

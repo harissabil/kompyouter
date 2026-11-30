@@ -100,6 +100,38 @@ fun bubbleSpots(art: PanelArt): List<BubbleSpot> =
             listOf(spot(120f, 140f, 500f, 42f, TailSpot.None))
         }
 
+        PanelArt.DinerSwamped -> {
+            listOf(spot(300f, 250f, 480f, 30f, TailSpot.Down(400f)))
+        }
+
+        PanelArt.JammedRail -> {
+            listOf(spot(760f, 320f, 460f, 32f, TailSpot.Left(60f)))
+        }
+
+        PanelArt.MilkshakeBooth -> {
+            listOf(spot(860f, 230f, 380f, 44f, TailSpot.None))
+        }
+
+        PanelArt.NameTagTicket -> {
+            listOf(spot(380f, 70f, 520f, 32f, TailSpot.Down(60f)), spot(240f, 540f, 380f, 30f, TailSpot.Left(20f)))
+        }
+
+        PanelArt.TuesdayTrays -> {
+            listOf(spot(870f, 270f, 340f, 40f, TailSpot.Left(40f)))
+        }
+
+        PanelArt.StovesSizzling -> {
+            listOf(spot(330f, 250f, 420f, 32f, TailSpot.Down(330f)))
+        }
+
+        PanelArt.AlmostSat -> {
+            listOf(spot(820f, 220f, 400f, 34f, TailSpot.Left(60f)))
+        }
+
+        PanelArt.NapkinFragment -> {
+            listOf(spot(420f, 70f, 400f, 34f, TailSpot.Down(60f)), spot(240f, 540f, 450f, 30f, TailSpot.Left(20f)))
+        }
+
         PanelArt.DocksNight -> {
             listOf(spot(700f, 170f, 470f, 34f, TailSpot.Down(40f)))
         }
@@ -137,14 +169,17 @@ fun bubbleSpots(art: PanelArt): List<BubbleSpot> =
 
 fun insetFace(art: PanelArt): KompyFace =
     when (art) {
-        PanelArt.YouBuilt, PanelArt.ChipShard -> KompyFace.Happy
+        PanelArt.YouBuilt, PanelArt.ChipShard, PanelArt.NapkinFragment -> KompyFace.Happy
+
+        PanelArt.NameTagTicket -> KompyFace.Shocked
 
         PanelArt.BitsyGrabsYou -> KompyFace.Unsure
 
         PanelArt.CityAsleep, PanelArt.KompyAsleep, PanelArt.Yoink, PanelArt.KompyCrash, PanelArt.SafeMode,
         PanelArt.PartsPile, PanelArt.KompyClose, PanelArt.CityMapReveal, PanelArt.SiliconNight,
         PanelArt.CoveredEars, PanelArt.GlitchedSign, PanelArt.SignsFixed, PanelArt.BuzzingStreetlight,
-        PanelArt.DocksNight,
+        PanelArt.DinerSwamped, PanelArt.JammedRail, PanelArt.MilkshakeBooth, PanelArt.TuesdayTrays,
+        PanelArt.StovesSizzling, PanelArt.AlmostSat, PanelArt.DocksNight,
         PanelArt.ScribbledLabel, PanelArt.GlitchPostman, PanelArt.PaxOffersBoard, PanelArt.MailInLines,
         PanelArt.FragmentToss, PanelArt.PinkFootprints,
         -> KompyFace.Smirk
@@ -175,6 +210,14 @@ fun DrawScope.drawPanelArt(
         PanelArt.SignsFixed -> drawSignsFixed(screen, bounce, measurer, type)
         PanelArt.ChipShard -> drawChipShard(screen, idle, bounce, measurer, type)
         PanelArt.BuzzingStreetlight -> drawBuzzingStreetlight(screen, idle)
+        PanelArt.DinerSwamped -> drawDinerSwamped(screen, idle)
+        PanelArt.JammedRail -> drawJammedRail(screen, idle)
+        PanelArt.MilkshakeBooth -> drawMilkshakeBooth(screen, idle)
+        PanelArt.NameTagTicket -> drawNameTagTicket(screen, idle, bounce)
+        PanelArt.TuesdayTrays -> drawTuesdayTrays(screen, bounce)
+        PanelArt.StovesSizzling -> drawStovesSizzling(screen, idle, bounce)
+        PanelArt.AlmostSat -> drawAlmostSat(screen, idle)
+        PanelArt.NapkinFragment -> drawNapkinFragment(screen, idle, bounce)
         PanelArt.DocksNight -> drawArrival(screen, bounce, measurer, type)
         PanelArt.ScribbledLabel -> drawScribbledLabel(screen, bounce, measurer, type)
         PanelArt.GlitchPostman -> drawGlitchPostman(screen, idle, bounce, measurer, type)
