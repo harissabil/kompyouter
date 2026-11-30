@@ -66,7 +66,10 @@ private const val TURN_MILLIS = 300
 private const val RETURN_MILLIS = 240
 private const val TURN_DISTANCE = 110f
 private const val FLY_DISTANCE = 820f
-private const val DECK_SHIFT = 480f
+private const val DECK_SHIFT = 300f
+private const val DECK_FAN_SHIFT = 22f
+private const val DECK_FAN_TILT = 5f
+private const val DECK_MAX_SHOWN = 3
 private const val DECK_TILT = 8f
 private const val DECK_SCALE = 0.9f
 private const val TILT_PER_PIXEL = 0.03f
@@ -262,14 +265,11 @@ private fun DrawScope.drawDecks(
     index: Int,
     count: Int,
 ) {
-    if (index < count - 1) {
-        rotate(DECK_TILT, Offset(940f, 400f)) {
-            inkRect(720f, 190f, 400f, 400f, Palette.TealLight, Ink.REGULAR, radius = 26f)
-        }
-    }
-    if (index > 0) {
-        rotate(-DECK_TILT, Offset(340f, 400f)) {
-            inkRect(160f, 190f, 400f, 400f, Palette.TealLight, Ink.REGULAR, radius = 26f)
+    val unread = (count - 1 - index).coerceAtMost(DECK_MAX_SHOWN)
+    (unread - 1 downTo 0).forEach { depth ->
+        val center = Offset(card.center.x + DECK_SHIFT + depth * DECK_FAN_SHIFT, card.center.y)
+        rotate(DECK_TILT + depth * DECK_FAN_TILT, center) {
+            inkRect(center.x - 200f, center.y - 200f, 400f, 400f, Palette.TealLight, Ink.REGULAR, radius = 26f)
         }
     }
 }
