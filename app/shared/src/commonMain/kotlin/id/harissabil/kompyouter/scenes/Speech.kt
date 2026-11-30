@@ -12,10 +12,13 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import id.harissabil.kompyouter.core.story.Line
 import id.harissabil.kompyouter.core.story.Speaker
+import id.harissabil.kompyouter.theme.BubbleTail
 import id.harissabil.kompyouter.theme.GameType
 import id.harissabil.kompyouter.theme.Ink
 import id.harissabil.kompyouter.theme.Palette
 import id.harissabil.kompyouter.theme.Sticker
+import id.harissabil.kompyouter.theme.bubbleShape
+import id.harissabil.kompyouter.theme.drawBubble
 import id.harissabil.kompyouter.theme.drawParagraph
 import id.harissabil.kompyouter.theme.inkPath
 import id.harissabil.kompyouter.theme.measureParagraph
@@ -41,25 +44,35 @@ fun DrawScope.drawSpeech(
     val textWidth = maxWidth - PADDING_X * 2
     val size = measureSpeech(line, maxWidth, measurer, type, fontSize)
     val fill = if (glitch) Palette.Ink else Palette.Cream
-    val tailPath =
+    val box = Rect(topLeft, size)
+    val bubbleTail =
         when (tail) {
             Tail.Left -> {
-                triangle(topLeft + Offset(4f, size.height * 0.55f), Offset(-TAIL, 10f), Offset(0f, 26f))
+                val y = box.top + box.height * 0.55f
+                BubbleTail(Offset(box.left + 12f, y), Offset(box.left + 12f, y + 26f), Offset(box.left - TAIL, y + 22f))
             }
 
             Tail.Right -> {
-                triangle(
-                    topLeft + Offset(size.width - 4f, size.height * 0.55f),
-                    Offset(TAIL, 10f),
-                    Offset(0f, 26f),
+                val y = box.top + box.height * 0.55f
+                BubbleTail(
+                    Offset(box.right - 12f, y),
+                    Offset(box.right - 12f, y + 26f),
+                    Offset(
+                        box.right + TAIL,
+                        y + 22f,
+                    ),
                 )
             }
 
             Tail.Down -> {
-                triangle(
-                    topLeft + Offset(size.width * 0.3f, size.height - 4f),
-                    Offset(6f, TAIL),
-                    Offset(28f, 0f),
+                val x = box.left + box.width * 0.3f
+                BubbleTail(
+                    Offset(x, box.bottom - 12f),
+                    Offset(x + 28f, box.bottom - 12f),
+                    Offset(
+                        x + 6f,
+                        box.bottom + TAIL,
+                    ),
                 )
             }
 
@@ -67,8 +80,7 @@ fun DrawScope.drawSpeech(
                 null
             }
         }
-    val box = Path().apply { addRoundRect(RoundRect(Rect(topLeft, size), CornerRadius(RADIUS))) }
-    inkPath(tailPath?.let { Path.combine(PathOperation.Union, box, it) } ?: box, fill, Ink.REGULAR)
+    drawBubble(bubbleShape(box, RADIUS, bubbleTail), fill, Ink.REGULAR, shadow = 0f)
     val textAt = topLeft + Offset(PADDING_X, PADDING_Y)
     if (glitch) {
         drawParagraph(
@@ -83,18 +95,6 @@ fun DrawScope.drawSpeech(
     drawParagraph(measurer, line.text, text, textAt, textWidth, 1.2f)
     return size
 }
-
-private fun triangle(
-    base: Offset,
-    tip: Offset,
-    other: Offset,
-): Path =
-    Path().apply {
-        moveTo(base.x, base.y)
-        lineTo(base.x + tip.x, base.y + tip.y)
-        lineTo(base.x + other.x, base.y + other.y)
-        close()
-    }
 
 fun DrawScope.measureSpeech(
     line: Line,

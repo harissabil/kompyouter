@@ -28,10 +28,13 @@ import id.harissabil.kompyouter.art.drawKompyFront
 import id.harissabil.kompyouter.core.story.Line
 import id.harissabil.kompyouter.core.story.Script
 import id.harissabil.kompyouter.core.story.Speaker
+import id.harissabil.kompyouter.theme.BubbleTail
 import id.harissabil.kompyouter.theme.GameType
 import id.harissabil.kompyouter.theme.Ink
 import id.harissabil.kompyouter.theme.Palette
 import id.harissabil.kompyouter.theme.Sticker
+import id.harissabil.kompyouter.theme.bubbleShape
+import id.harissabil.kompyouter.theme.drawBubble
 import id.harissabil.kompyouter.theme.drawSticker
 import id.harissabil.kompyouter.theme.inkCircle
 import id.harissabil.kompyouter.theme.inkPath
@@ -45,12 +48,6 @@ private const val PAD_X = 28f
 private const val PAD_TOP = 20f
 private const val PAD_BOTTOM = 16f
 private const val SHADOW = 8f
-private val tailDown = svgPath("M4 0 L58 0 L10 52 Z")
-private val tailDownCover = svgPath("M0 -6 H66 V4 H0 Z")
-private val tailRight = svgPath("M0 6 L0 60 L52 50 Z")
-private val tailRightCover = svgPath("M-6 0 H4 V70 H-6 Z")
-private val tailLeft = svgPath("M56 6 L56 60 L4 50 Z")
-private val tailLeftCover = svgPath("M52 0 H62 V70 H52 Z")
 
 fun speakerColor(speaker: Speaker): Color =
     when (speaker) {
@@ -110,44 +107,50 @@ fun DrawScope.drawStoryBubble(
     val height = layout.size.height + PAD_TOP + PAD_BOTTOM + BORDER * 2
     val outer = Rect(spot.topLeft, Size(spot.width, height))
     val inner = outer.deflate(BORDER)
-    drawRoundRect(Palette.Ink, outer.topLeft + Offset(0f, SHADOW), outer.size, CornerRadius(RADIUS))
-    val half = BORDER / 2
-    inkRect(
-        outer.left + half,
-        outer.top + half,
-        outer.width - BORDER,
-        outer.height - BORDER,
-        Palette.Cream,
-        BORDER,
-        radius =
-            RADIUS - half,
-    )
-    when (val tail = spot.tail) {
-        is TailSpot.Down -> {
-            translate(inner.left + tail.x, inner.bottom - 8f) {
-                inkPath(tailDown, Palette.Cream, BORDER)
-                drawPath(tailDownCover, Palette.Cream)
+    val body = outer.deflate(BORDER / 2)
+    val tail =
+        when (val spotTail = spot.tail) {
+            is TailSpot.Down -> {
+                val x = inner.left + spotTail.x
+                BubbleTail(
+                    Offset(x + 4f, body.bottom - 14f),
+                    Offset(x + 58f, body.bottom - 14f),
+                    Offset(
+                        x + 10f,
+                        body.bottom + 46f,
+                    ),
+                )
+            }
+
+            is TailSpot.Right -> {
+                val y = inner.top + spotTail.y
+                BubbleTail(
+                    Offset(body.right - 14f, y + 6f),
+                    Offset(body.right - 14f, y + 60f),
+                    Offset(
+                        body.right + 40f,
+                        y + 50f,
+                    ),
+                )
+            }
+
+            is TailSpot.Left -> {
+                val y = inner.top + spotTail.y
+                BubbleTail(
+                    Offset(body.left + 14f, y + 6f),
+                    Offset(body.left + 14f, y + 60f),
+                    Offset(
+                        body.left - 40f,
+                        y + 50f,
+                    ),
+                )
+            }
+
+            TailSpot.None -> {
+                null
             }
         }
-
-        is TailSpot.Right -> {
-            translate(inner.right - 8f, inner.top + tail.y) {
-                inkPath(tailRight, Palette.Cream, BORDER)
-                drawPath(tailRightCover, Palette.Cream)
-            }
-        }
-
-        is TailSpot.Left -> {
-            translate(inner.left - 48f, inner.top + tail.y) {
-                inkPath(tailLeft, Palette.Cream, BORDER)
-                drawPath(tailLeftCover, Palette.Cream)
-            }
-        }
-
-        TailSpot.None -> {
-            Unit
-        }
-    }
+    drawBubble(bubbleShape(body, RADIUS - BORDER / 2, tail), Palette.Cream, BORDER, SHADOW)
     drawText(layout, topLeft = Offset(inner.left + PAD_X, inner.top + PAD_TOP))
     drawNameChip(
         Script.name(line.speaker),
