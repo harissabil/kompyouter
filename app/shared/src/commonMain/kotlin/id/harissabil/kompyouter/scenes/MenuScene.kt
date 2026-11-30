@@ -75,6 +75,8 @@ private const val BUBBLE_LEFT = 138f
 private const val BUBBLE_RIGHT = 1036f
 private const val ROW_CENTER_Y = 646f
 private const val REMIX_HINT_MILLIS = 1600L
+private const val ARCADE_TEXT_WIDTH = 96f
+private const val KOMPYDEX_TEXT_WIDTH = 86f
 
 private val storyTile = Rect(36f, 104f, 636f, 574f).deflate(TILE_BORDER / 2)
 private val partyTile = Rect(668f, 104f, 1244f, 322f).deflate(TILE_BORDER / 2)
@@ -146,7 +148,7 @@ private fun MenuSceneContent(
                 Labels.Menu.ARCADE,
                 52f,
                 MenuCopy.ARCADE_TAGLINE,
-                120f,
+                ARCADE_TEXT_WIDTH,
                 measurer,
                 type,
             )
@@ -159,7 +161,7 @@ private fun MenuSceneContent(
                 Labels.Menu.KOMPYDEX,
                 48f,
                 kompydexTagline,
-                116f,
+                KOMPYDEX_TEXT_WIDTH,
                 measurer,
                 type,
             )
