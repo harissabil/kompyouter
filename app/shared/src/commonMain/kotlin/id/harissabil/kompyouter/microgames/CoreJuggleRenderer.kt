@@ -39,5 +39,7 @@ fun DrawScope.drawCoreJuggle(
             type,
         )
     }
-    drawKitchenTickets(kitchen, now, heldTicket(kitchen, now, drag), 1.2f, measurer, type)
+    val held = heldTicket(kitchen, now, drag)
+    if (held == null) drawServeHint(kitchen, now, 1.2f)
+    drawKitchenTickets(kitchen, now, held, 1.2f, measurer, type)
 }

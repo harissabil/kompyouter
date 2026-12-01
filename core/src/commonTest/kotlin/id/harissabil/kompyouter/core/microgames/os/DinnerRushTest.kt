@@ -3,6 +3,7 @@ package id.harissabil.kompyouter.core.microgames.os
 import id.harissabil.kompyouter.core.game.Gesture
 import id.harissabil.kompyouter.core.game.Level
 import id.harissabil.kompyouter.core.game.Outcome
+import id.harissabil.kompyouter.core.game.ScenePoint
 import id.harissabil.kompyouter.core.game.Tempo
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -72,6 +73,18 @@ class DinnerRushTest {
                 ),
             ),
         )
+    }
+
+    @Test
+    fun tappingThePadlockAboveThePadLocksAndATapOutsideTheWindowDoesNot() {
+        val start = DinnerRush.start(1, slowest, Level.One)
+        val round = start.copy(kitchen = start.kitchen.copy(orders = emptyList()), rings = emptyList())
+        val lock = round.locks.first()
+        val padlock = ScenePoint(DinnerRush.lockPad.x, DinnerRush.lockPad.y - 80f)
+        val early = DinnerRush.handle(DinnerRush.tick(round, lock.opensAt - 1), Gesture.Tap(padlock))
+        assertEquals(null, early.locks.first().lockedAt)
+        val open = DinnerRush.handle(DinnerRush.tick(round, lock.opensAt), Gesture.Tap(padlock))
+        assertEquals(lock.opensAt, open.locks.first().lockedAt)
     }
 
     @Test

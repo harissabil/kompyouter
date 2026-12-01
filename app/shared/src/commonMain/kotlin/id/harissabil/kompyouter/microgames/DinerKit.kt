@@ -4,6 +4,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -147,6 +149,31 @@ fun DrawScope.drawKitchenTickets(
             drawTicket(at, -8f, kitchen.hunger(waiting, now), waiting.ticket.dots, ticketScale * 1.08f, measurer, type)
         }
     }
+}
+
+fun DrawScope.drawServeHint(
+    kitchen: Kitchen,
+    now: Long,
+    ticketScale: Float,
+) {
+    val free =
+        kitchen.layout.stoveXs.indices
+            .firstOrNull { kitchen.cookingOn(it, now) == null } ?: return
+    if (kitchen.waiting(now).isEmpty()) return
+    val slot = kitchen.layout.slot(0)
+    val from = Offset(slot.x, slot.y + 60f * ticketScale)
+    val to = Offset(kitchen.layout.stoveXs[free], kitchen.layout.stoveY - 34f)
+    val bend = Offset((from.x + to.x) / 2f, from.y + (to.y - from.y) * 0.2f)
+    val hint =
+        Path().apply {
+            moveTo(from.x, from.y)
+            quadraticTo(bend.x, bend.y, to.x, to.y)
+        }
+    drawPath(
+        hint,
+        Palette.Ink,
+        style = Stroke(6f, cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 16f))),
+    )
 }
 
 fun heldTicket(

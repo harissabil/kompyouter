@@ -36,9 +36,10 @@ data class DinnerRushRound(
 
 object DinnerRush : Microgame<DinnerRushRound> {
     val layout = KitchenLayout(listOf(210f, 510f, 810f), 430f, 120f, 110f, 305f)
-    val phoneSpot = DeviceSpot(Device.Phone, ScenePoint(1110f, 340f))
-    val lockPad = ScenePoint(1110f, 505f)
+    val phoneSpot = DeviceSpot(Device.Phone, ScenePoint(1110f, 290f))
+    val lockPad = ScenePoint(1110f, 530f)
     const val LOCK_HALF = 64f
+    const val LOCK_REACH_UP = 110f
     private const val BASE_DURATION_MILLIS = 24_000f
     private const val DURATION_DROP_PER_SPEED = 9_000f
     private const val STARVE_MILLIS = 3_800f
@@ -58,7 +59,7 @@ object DinnerRush : Microgame<DinnerRushRound> {
         val random = Random(seed)
         val speed = tempo.speed
         val dots = if (level == Level.One) 2..2 else 1..3
-        val plan = TicketPlan(3, 1_250f, BASE_DURATION_MILLIS - 2_000f, dots, 550f)
+        val plan = TicketPlan(2, 1_600f, BASE_DURATION_MILLIS - 2_000f, dots, 550f)
 
         fun scaled(millis: Float) = (millis / speed).roundToLong()
         return DinnerRushRound(
@@ -88,7 +89,9 @@ object DinnerRush : Microgame<DinnerRushRound> {
             }
 
             is Gesture.Tap -> {
-                val onPad = abs(gesture.at.x - lockPad.x) < LOCK_HALF && abs(gesture.at.y - lockPad.y) < LOCK_HALF
+                val onPad =
+                    abs(gesture.at.x - lockPad.x) < LOCK_HALF && gesture.at.y > lockPad.y - LOCK_REACH_UP &&
+                        gesture.at.y < lockPad.y + LOCK_HALF
                 round.copy(
                     rings = answer(round.rings, listOf(round.phone), gesture.at, now),
                     locks = round.locks.map { if (onPad && it.open(now)) it.copy(lockedAt = now) else it },

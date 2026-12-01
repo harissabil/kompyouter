@@ -37,9 +37,9 @@ fun DrawScope.drawLockIt(
     drawDinerBackdrop(screen)
     drawCounter(Rect(420f, 430f, 860f, 560f))
     val outcome = LockIt.outcome(round)
-    val scrambled = outcome == Outcome.Lost && round.lockedAt == null
+    val scrambled = outcome == Outcome.Lost
     translate(LockIt.BOX_X, 360f) {
-        inkRect(-80f, -60f, 160f, 130f, Palette.Case, 8f, radius = 16f)
+        inkRect(-80f, -60f, 160f, 130f, if (scrambled) Palette.TicketWorried else Palette.Case, 8f, radius = 16f)
         drawSticker(
             measurer,
             Labels.Art.DATA,
@@ -53,19 +53,16 @@ fun DrawScope.drawLockIt(
             Offset(0f, 28f),
         )
     }
-    val locked = round.lockedAt != null
-    drawPadlock(
-        Offset(LockIt.BOX_X, 230f),
-        closed = locked,
-        fill =
-            if (locked &&
-                round.inTime
-            ) {
-                Palette.KompyLime
-            } else {
-                Palette.BitsyYellow
-            },
-    )
+    val padlock = Offset(LockIt.padlock.x, LockIt.padlock.y)
+    if (round.windowOpen) drawCountdownRing(padlock + Offset(0f, 4f), round.windowLeft())
+    val fill =
+        when {
+            outcome == Outcome.Won -> Palette.KompyLime
+            outcome == Outcome.Lost -> Palette.GlitchPink
+            round.windowOpen -> Palette.BitsyYellow
+            else -> Palette.RailGrey
+        }
+    drawPadlock(Offset(LockIt.BOX_X, 230f), closed = round.lockedAt != null, fill = fill)
     drawThread(Side.Left, round, Palette.PaxBlue, measurer, type)
     drawThread(Side.Right, round, Palette.SchedOrange, measurer, type)
 }

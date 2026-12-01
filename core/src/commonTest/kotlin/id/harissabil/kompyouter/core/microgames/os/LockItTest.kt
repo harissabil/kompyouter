@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 
 class LockItTest {
     private val slowest = Tempo.forCleared(0)
-    private val tap = Gesture.Tap(ScenePoint(640f, 360f))
+    private val tap = Gesture.Tap(LockIt.padlock)
 
     private fun LockItRound.tapAt(millis: Long) = LockIt.handle(LockIt.tick(this, millis), tap)
 
@@ -32,6 +32,23 @@ class LockItTest {
         assertEquals(Outcome.Lost, LockIt.outcome(round.tapAt(round.firstArrives - LockIt.GRACE_MILLIS - 200)))
         assertNull(LockIt.outcome(LockIt.tick(round, round.secondArrives - 1)))
         assertEquals(Outcome.Lost, LockIt.outcome(LockIt.tick(round, round.secondArrives)))
+    }
+
+    @Test
+    fun aTapAwayFromTheLockDoesNothing() {
+        val round = LockIt.tick(LockIt.start(4, slowest, Level.One), 0)
+        val inWindow = LockIt.tick(round, round.firstArrives)
+        assertEquals(inWindow, LockIt.handle(inWindow, Gesture.Tap(ScenePoint(200f, 600f))))
+        assertEquals(Outcome.Won, LockIt.outcome(LockIt.handle(inWindow, Gesture.Tap(ScenePoint(LockIt.BOX_X, 400f)))))
+    }
+
+    @Test
+    fun theWindowOpensWhenTheFirstThreadArrivesAndClosesWithTheSecond() {
+        val round = LockIt.start(4, slowest, Level.Two)
+        assertEquals(false, LockIt.tick(round, round.firstArrives - LockIt.GRACE_MILLIS - 1).windowOpen)
+        assertEquals(true, LockIt.tick(round, round.firstArrives).windowOpen)
+        assertEquals(1f, LockIt.tick(round, round.firstArrives).windowLeft())
+        assertEquals(false, LockIt.tick(round, round.secondArrives).windowOpen)
     }
 
     @Test
