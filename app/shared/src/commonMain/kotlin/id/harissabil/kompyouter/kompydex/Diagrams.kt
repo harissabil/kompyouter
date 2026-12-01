@@ -6,6 +6,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
@@ -47,6 +48,7 @@ private val keyRows = svgPath("M24 62 H84 M24 74 H84")
 private val interruptBolt = svgPath("M120 30 L104 62 H122 L110 92 L144 52 H124 L136 30 Z")
 private val waitArcs = svgPath("M92 40 Q120 18 148 40 M148 70 Q120 92 92 70")
 private val waitHeads = svgPath("M138 34 L148 40 L140 50 M102 76 L92 70 L100 60")
+private val serveArrow = svgPath("M200 54 V38 M192 46 L200 38 L208 46")
 private val risingEdges = listOf(40f, 120f, 200f)
 
 fun diagramFor(microgame: MicrogameId): Diagram =
@@ -56,7 +58,7 @@ fun diagramFor(microgame: MicrogameId): Diagram =
         MicrogameId.ClockTick -> Diagram.ClockWave
         MicrogameId.PixelMix -> Diagram.LightCircles
         MicrogameId.FullAdder -> Diagram.CarrySum
-        MicrogameId.CoreJuggle -> Diagram.StovesAndTickets
+        MicrogameId.CoreJuggle -> Diagram.StovesAndCustomers
         MicrogameId.LockIt -> Diagram.PadlockedBox
         MicrogameId.Interrupt -> Diagram.KeyboardBolt
         MicrogameId.Untangle -> Diagram.WaitingLoop
@@ -89,7 +91,7 @@ private fun backing(diagram: Diagram): Color =
             Palette.LedPanel
         }
 
-        Diagram.StovesAndTickets, Diagram.StarvingTicket, Diagram.PadlockedBox, Diagram.KeyboardBolt,
+        Diagram.StovesAndCustomers, Diagram.StarvingCustomer, Diagram.PadlockedBox, Diagram.KeyboardBolt,
         Diagram.WaitingLoop, Diagram.SystemLayers,
         -> {
             Palette.DinerMint
@@ -160,26 +162,19 @@ private fun DrawScope.drawDiagramContent(
             drawSticker(measurer, Labels.Art.SAMPLE_SUM, digits.copy(fill = Palette.Cream), Offset(126f, 92f))
         }
 
-        Diagram.StovesAndTickets -> {
-            listOf(40f, 120f, 200f).forEach { x ->
-                inkRect(x - 14f, 8f, 28f, 34f, Palette.White, Ink.THIN, radius = 4f)
-                drawLine(Palette.Ink, Offset(x, 46f), Offset(x, 64f), strokeWidth = 3f)
-                inkOval(x, 86f, 32f, 9f, Palette.Pot, Ink.THIN)
+        Diagram.StovesAndCustomers -> {
+            listOf(40f, 120f, 200f).forEach { x -> inkOval(x, 24f, 28f, 8f, Palette.Pot, Ink.THIN) }
+            inkOval(40f, 19f, 18f, 5f, Palette.RailGrey, Ink.THIN)
+            listOf(0.2f, 0.5f, 0.85f).forEachIndexed { index, hunger ->
+                drawDiagramCustomer(Offset(40f + index * 80f, 80f), hunger)
             }
+            inkLine(serveArrow, 4f)
         }
 
-        Diagram.StarvingTicket -> {
-            drawLine(Palette.RailGrey, Offset(6f, 30f), Offset(234f, 30f), strokeWidth = 5f)
-            listOf(30f, 80f, 130f).forEach { x ->
-                inkRect(x - 16f, 36f, 32f, 42f, Palette.White, Ink.THIN, radius = 4f)
+        Diagram.StarvingCustomer -> {
+            listOf(0.1f, 0.2f, 0.3f, 0.4f, 0.9f).forEachIndexed { index, hunger ->
+                drawDiagramCustomer(Offset(26f + index * 47f, 56f), hunger)
             }
-            inkRect(194f, 36f, 32f, 42f, Palette.GlitchPink, Ink.THIN, radius = 4f)
-            drawSticker(
-                measurer,
-                Labels.Art.ALERT,
-                Sticker(type.display, 28f, Palette.White, outline = 4f, shadow = 0f),
-                Offset(210f, 57f),
-            )
         }
 
         Diagram.PadlockedBox -> {
@@ -272,4 +267,30 @@ private fun DrawScope.drawDiagramContent(
             }
         }
     }
+}
+
+private fun DrawScope.drawDiagramCustomer(
+    center: Offset,
+    hunger: Float,
+) {
+    val angry = hunger >= 0.75f
+    drawCircle(Palette.White, 22f, center, style = Stroke(4f))
+    drawArc(
+        if (angry) Palette.GlitchPink else Palette.SchedOrange,
+        -90f,
+        360f * (1f - hunger),
+        false,
+        center - Offset(22f, 22f),
+        Size(44f, 44f),
+        style = Stroke(4f),
+    )
+    val face =
+        when {
+            angry -> Palette.CustomerAngry
+            hunger >= 0.4f -> Palette.CustomerImpatient
+            else -> Palette.CustomerMint
+        }
+    inkCircle(center.x, center.y, 16f, face, Ink.THIN)
+    drawCircle(Palette.Ink, 2.5f, center + Offset(-5f, -2f))
+    drawCircle(Palette.Ink, 2.5f, center + Offset(5f, -2f))
 }

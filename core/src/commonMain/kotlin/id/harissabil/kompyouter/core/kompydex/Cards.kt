@@ -8,8 +8,8 @@ enum class Diagram {
     ClockWave,
     LightCircles,
     CarrySum,
-    StovesAndTickets,
-    StarvingTicket,
+    StovesAndCustomers,
+    StarvingCustomer,
     PadlockedBox,
     KeyboardBolt,
     WaitingLoop,
@@ -119,7 +119,7 @@ object Cards {
                 "Scheduling",
                 "A computer has a few cores but hundreds of tasks. The **scheduler** gives each task a short turn and switches so fast that everything looks simultaneous.",
                 "your music keeps playing while you browse because the scheduler shares the cores.",
-                Diagram.StovesAndTickets,
+                Diagram.StovesAndCustomers,
                 "Core Juggle.",
             ),
             CardDetail.Concept(
@@ -127,7 +127,7 @@ object Cards {
                 "Starvation",
                 "A task that never gets a turn is **starving**. Good schedulers raise the priority of tasks that have waited a long time.",
                 "when one app hogs the processor, the others freeze.",
-                Diagram.StarvingTicket,
+                Diagram.StarvingCustomer,
                 "Core Juggle (second clear).",
             ),
             CardDetail.Concept(
@@ -253,7 +253,7 @@ object Cards {
             MicrogameId.FullAdder to
                 "You built an **adder**. Chain these together and you get the part of a processor that does all its maths.",
             MicrogameId.CoreJuggle to
-                "You were the **scheduler**. Your computer runs hundreds of tasks on a few cores by switching between them many times a second.",
+                "You were the **scheduler**. Your computer runs hundreds of tasks on a few cores, and it makes sure nobody waits forever.",
             MicrogameId.LockIt to
                 "That was a **race condition**. When two threads change the same data at once, it gets scrambled, so programs use **locks** to take turns.",
             MicrogameId.Interrupt to

@@ -126,6 +126,16 @@ class StageTest {
     }
 
     @Test
+    fun aStoryBossPlaysAtTheSlowestTempoWhateverTheRunsSpeed() {
+        var run = stage.start(seed = 1, mode = RunMode.Story, nowMillis = 0)
+        repeat(12) { run = run.playRound(win) }
+        assertTrue(run.tempo.speed > 1f)
+        val boss = run.playing()
+        assertTrue(boss.boss)
+        assertEquals(1f, boss.play.tempo.speed)
+    }
+
+    @Test
     fun losingToTheBossBringsItBackUntilLivesRunOut() {
         var run = stage.start(seed = 1, mode = RunMode.Story, nowMillis = 0)
         repeat(12) { run = run.playRound(win) }

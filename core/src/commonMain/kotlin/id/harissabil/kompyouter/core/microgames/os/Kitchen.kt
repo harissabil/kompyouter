@@ -1,96 +1,91 @@
 package id.harissabil.kompyouter.core.microgames.os
 
 import id.harissabil.kompyouter.core.game.ScenePoint
-import kotlin.math.abs
+import kotlin.math.hypot
 
-data class Ticket(
+enum class Dish { Small, Big }
+
+data class Customer(
     val id: Int,
-    val dots: Int,
     val arrivesAt: Long,
-    val cookMillis: Long,
+    val dish: Dish,
 )
 
-sealed interface Order {
-    val ticket: Ticket
+data class Seated(
+    val customer: Customer,
+    val seat: Int,
+)
 
-    data class Waiting(
-        override val ticket: Ticket,
-    ) : Order
-
-    data class Cooking(
-        override val ticket: Ticket,
-        val core: Int,
-        val startedAt: Long,
-    ) : Order {
-        fun doneAt(): Long = startedAt + ticket.cookMillis
-    }
-}
+data class Serving(
+    val customer: Customer,
+    val stove: Int,
+    val seat: Int,
+    val startedAt: Long,
+)
 
 data class KitchenLayout(
-    val stoveXs: List<Float>,
-    val stoveY: Float,
-    val firstSlotX: Float,
-    val slotStep: Float,
-    val slotY: Float,
-) {
-    fun slot(index: Int): ScenePoint = ScenePoint(firstSlotX + index * slotStep, slotY)
-}
+    val seats: List<ScenePoint>,
+    val stoves: List<ScenePoint>,
+)
 
 data class Kitchen(
     val layout: KitchenLayout,
-    val starveMillis: Long,
-    val orders: List<Order>,
+    val hungerMillis: Long,
+    val smallCookMillis: Long,
+    val bigCookMillis: Long,
+    val arriving: List<Customer>,
+    val waiting: List<Seated>,
+    val served: List<Serving>,
+    val refusedAt: Long?,
 ) {
-    fun waiting(nowMillis: Long): List<Order.Waiting> =
-        orders
-            .filterIsInstance<Order.Waiting>()
-            .filter {
-                it.ticket.arrivesAt <= nowMillis
-            }.sortedBy { it.ticket.arrivesAt }
-
-    fun cookingOn(
-        core: Int,
-        nowMillis: Long,
-    ): Order.Cooking? =
-        orders.filterIsInstance<Order.Cooking>().firstOrNull {
-            it.core == core &&
-                it.doneAt() > nowMillis
+    private fun cookMillis(dish: Dish): Long =
+        when (dish) {
+            Dish.Small -> smallCookMillis
+            Dish.Big -> bigCookMillis
         }
 
-    fun hunger(
-        waiting: Order.Waiting,
+    fun cookingOn(
+        stove: Int,
         nowMillis: Long,
-    ): Float = ((nowMillis - waiting.ticket.arrivesAt).toFloat() / starveMillis).coerceIn(0f, 1f)
+    ): Serving? = served.lastOrNull { it.stove == stove && it.startedAt + cookMillis(it.customer.dish) > nowMillis }
 
-    fun starved(nowMillis: Long): Boolean = waiting(nowMillis).any { nowMillis - it.ticket.arrivesAt >= starveMillis }
+    fun hunger(
+        seated: Seated,
+        nowMillis: Long,
+    ): Float = ((nowMillis - seated.customer.arrivesAt).toFloat() / hungerMillis).coerceIn(0f, 1f)
 
-    fun drop(
-        from: ScenePoint,
-        to: ScenePoint,
+    fun stormedOff(nowMillis: Long): Boolean = waiting.any { nowMillis - it.customer.arrivesAt >= hungerMillis }
+
+    fun seatArrivals(nowMillis: Long): Kitchen {
+        val (due, later) = arriving.partition { it.arrivesAt <= nowMillis }
+        val seated =
+            due.fold(waiting) { taken, customer ->
+                val free = layout.seats.indices.first { seat -> taken.none { it.seat == seat } }
+                taken + Seated(customer, free)
+            }
+        return copy(arriving = later, waiting = seated)
+    }
+
+    fun tap(
+        at: ScenePoint,
         nowMillis: Long,
     ): Kitchen {
-        val queue = waiting(nowMillis)
-        val picked =
-            queue.indices.firstOrNull { index ->
-                val slot = layout.slot(index)
-                abs(slot.x - from.x) < TICKET_HALF_WIDTH + GRAB_MARGIN &&
-                    abs(slot.y - from.y) < TICKET_HALF_HEIGHT + GRAB_MARGIN
+        val tapped =
+            waiting.firstOrNull {
+                val seat = layout.seats[it.seat]
+                hypot(seat.x - at.x, seat.y - at.y) < CUSTOMER_RADIUS
             } ?: return this
-        val landing = layout.slot(picked).let { ScenePoint(it.x + to.x - from.x, it.y + to.y - from.y) }
-        val core =
-            layout.stoveXs.indices.firstOrNull { core ->
-                abs(layout.stoveXs[core] - landing.x) < STOVE_HALF_WIDTH && abs(layout.stoveY - landing.y) < STOVE_REACH
-            } ?: return this
-        if (cookingOn(core, nowMillis) != null) return this
-        val ticket = queue[picked].ticket
-        return copy(orders = orders.map { if (it.ticket == ticket) Order.Cooking(ticket, core, nowMillis) else it })
+        val stove =
+            layout.stoves.indices.firstOrNull { cookingOn(it, nowMillis) == null } ?: return copy(refusedAt = nowMillis)
+        return copy(
+            waiting = waiting - tapped,
+            served = served + Serving(tapped.customer, stove, tapped.seat, nowMillis),
+        )
     }
 
     companion object {
-        const val TICKET_HALF_WIDTH = 46f
-        const val TICKET_HALF_HEIGHT = 56f
-        const val STOVE_HALF_WIDTH = 140f
-        const val STOVE_REACH = 150f
-        private const val GRAB_MARGIN = 14f
+        private const val CUSTOMER_RADIUS = 66f
+        const val SEAT_Y = 455f
+        const val STOVE_Y = 326f
     }
 }

@@ -6,6 +6,7 @@ import id.harissabil.kompyouter.core.game.Level
 import id.harissabil.kompyouter.core.game.Microgame
 import id.harissabil.kompyouter.core.game.MicrogameId
 import id.harissabil.kompyouter.core.game.Outcome
+import id.harissabil.kompyouter.core.game.ScenePoint
 import id.harissabil.kompyouter.core.game.Tempo
 import id.harissabil.kompyouter.core.game.Timed
 import kotlin.math.roundToLong
@@ -17,32 +18,14 @@ data class CoreJuggleRound(
     override val elapsedMillis: Long,
 ) : Timed
 
-data class TicketPlan(
-    val opening: Int,
-    val everyMillis: Float,
-    val lastArrivalMillis: Float,
-    val dots: IntRange,
-    val millisPerDot: Float,
-)
-
-fun scheduleTickets(
-    plan: TicketPlan,
-    random: Random,
-    speed: Float,
-): List<Order> {
-    val arrivals =
-        List(plan.opening) { 0f } +
-            generateSequence(plan.everyMillis) { it + plan.everyMillis }.takeWhile { it <= plan.lastArrivalMillis }
-    return arrivals.mapIndexed { id, at ->
-        val dots = plan.dots.random(random)
-        Order.Waiting(Ticket(id, dots, (at / speed).roundToLong(), (dots * plan.millisPerDot / speed).roundToLong()))
-    }
-}
-
 object CoreJuggle : Microgame<CoreJuggleRound> {
-    val twoCores = KitchenLayout(listOf(420f, 860f), 430f, 225f, 120f, 285f)
-    val threeCores = KitchenLayout(listOf(300f, 640f, 980f), 430f, 225f, 120f, 285f)
-    private const val STARVE_MILLIS = 3_200f
+    private val seats = listOf(260f, 520f, 780f, 1040f).map { ScenePoint(it, Kitchen.SEAT_Y) }
+    private val twoStoves = listOf(480f, 800f).map { ScenePoint(it, Kitchen.STOVE_Y) }
+    private val threeStoves = listOf(320f, 640f, 960f).map { ScenePoint(it, Kitchen.STOVE_Y) }
+    private val arrivals = listOf(0f, 300f, 900f, 1_500f)
+    const val HUNGER_MILLIS = 4_000f
+    const val SMALL_COOK_MILLIS = 2_200f
+    const val BIG_COOK_MILLIS = 3_400f
 
     override val id = MicrogameId.CoreJuggle
     override val district = District.OsDiner
@@ -53,40 +36,58 @@ object CoreJuggle : Microgame<CoreJuggleRound> {
         level: Level,
     ): CoreJuggleRound {
         val random = Random(seed)
-        val (layout, plan) =
+        val speed = tempo.speed
+
+        fun scaled(millis: Float) = (millis / speed).roundToLong()
+        val (stoves, count) =
             when (level) {
-                Level.One -> twoCores to TicketPlan(2, 1_300f, 5_600f, 2..2, 600f)
-                Level.Two -> threeCores to TicketPlan(3, 1_000f, 5_800f, 2..2, 600f)
-                Level.Three -> threeCores to TicketPlan(3, 950f, 5_800f, 1..3, 600f)
+                Level.One -> twoStoves to 3
+                Level.Two, Level.Three -> threeStoves to 4
             }
-        return CoreJuggleRound(
-            kitchen =
-                Kitchen(
-                    layout,
-                    (STARVE_MILLIS / tempo.speed).roundToLong(),
-                    scheduleTickets(plan, random, tempo.speed),
-                ),
-            durationMillis = tempo.microgameMillis,
-            elapsedMillis = 0,
-        )
+        val dishes =
+            when (level) {
+                Level.One, Level.Two -> {
+                    List(count) { Dish.Small }
+                }
+
+                Level.Three -> {
+                    (
+                        listOf(Dish.Big) +
+                            List(count - 1) { if (random.nextBoolean()) Dish.Big else Dish.Small }
+                    ).shuffled(random)
+                }
+            }
+        val customers = arrivals.take(count).mapIndexed { id, at -> Customer(id, scaled(at), dishes[id]) }
+        val kitchen =
+            Kitchen(
+                layout = KitchenLayout(seats.shuffled(random), stoves),
+                hungerMillis = scaled(HUNGER_MILLIS),
+                smallCookMillis = scaled(SMALL_COOK_MILLIS),
+                bigCookMillis = scaled(BIG_COOK_MILLIS),
+                arriving = customers,
+                waiting = emptyList(),
+                served = emptyList(),
+                refusedAt = null,
+            )
+        return CoreJuggleRound(kitchen.seatArrivals(0), tempo.microgameMillis, 0)
     }
 
     override fun tick(
         round: CoreJuggleRound,
         elapsedMillis: Long,
-    ): CoreJuggleRound = round.copy(elapsedMillis = elapsedMillis)
+    ): CoreJuggleRound = round.copy(kitchen = round.kitchen.seatArrivals(elapsedMillis), elapsedMillis = elapsedMillis)
 
     override fun handle(
         round: CoreJuggleRound,
         gesture: Gesture,
     ): CoreJuggleRound {
-        if (gesture !is Gesture.Swipe || outcome(round) != null) return round
-        return round.copy(kitchen = round.kitchen.drop(gesture.from, gesture.to, round.elapsedMillis))
+        if (gesture !is Gesture.Tap || outcome(round) != null) return round
+        return round.copy(kitchen = round.kitchen.tap(gesture.at, round.elapsedMillis))
     }
 
     override fun outcome(round: CoreJuggleRound): Outcome? =
         when {
-            round.kitchen.starved(round.elapsedMillis) -> Outcome.Lost
+            round.kitchen.stormedOff(round.elapsedMillis) -> Outcome.Lost
             round.elapsedMillis >= round.durationMillis -> Outcome.Won
             else -> null
         }

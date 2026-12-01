@@ -3,8 +3,8 @@ package id.harissabil.kompyouter.core.microgames.os
 import id.harissabil.kompyouter.core.game.Gesture
 import id.harissabil.kompyouter.core.game.Level
 import id.harissabil.kompyouter.core.game.Outcome
-import id.harissabil.kompyouter.core.game.ScenePoint
 import id.harissabil.kompyouter.core.game.Tempo
+import id.harissabil.kompyouter.core.microgames.ActionBudget
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -14,105 +14,87 @@ class DinnerRushTest {
     private val slowest = Tempo.forCleared(0)
     private val fastest = Tempo.forCleared(16)
 
+    private data class Played(
+        val round: DinnerRushRound,
+        val actions: Int,
+        val busiestWaitAtEventStart: Int,
+    )
+
     private fun play(
         round: DinnerRushRound,
-        answerPhone: Boolean,
-    ): DinnerRushRound {
+        answer: Boolean,
+    ): Played {
         var current = round
         var now = 0L
+        var actions = 0
+        var busiest = 0
         while (DinnerRush.outcome(current) == null) {
             now += 50
+            val before = current.running
             current = DinnerRush.tick(current, now)
-            current = current.copy(kitchen = current.kitchen.serveOldest(now))
-            if (answerPhone &&
-                current.rings.any { it.ringing(now) }
-            ) {
-                current =
-                    DinnerRush.handle(current, Gesture.Tap(current.phone.center))
-            }
-            if (current.locks.any { it.open(now) }) {
-                current =
-                    DinnerRush.handle(current, Gesture.Tap(DinnerRush.lockPad))
+            val running = current.running
+            if (running != null && running != before) busiest = maxOf(busiest, current.kitchen.waiting.size)
+            if (DinnerRush.outcome(current) != null) break
+            val target =
+                if (answer && running != null && now - running.startedAt >= 300) {
+                    when (running.kind) {
+                        RushEventKind.Phone -> DinnerRush.phone
+                        RushEventKind.Thread -> DinnerRush.padlock
+                    }
+                } else {
+                    current.kitchen.hungriestSeat(now)
+                }
+            if (target != null) {
+                current = DinnerRush.handle(current, Gesture.Tap(target))
+                actions += 1
             }
         }
-        return current
+        return Played(current, actions, busiest)
     }
 
     @Test
-    fun keepingUpWithOrdersCallsAndLocksSurvivesTheRush() {
-        listOf(slowest, fastest).forEach { tempo ->
-            Level.entries.forEach { level ->
-                (0L until 6L).forEach { seed ->
-                    assertEquals(
-                        Outcome.Won,
-                        DinnerRush.outcome(play(DinnerRush.start(seed, tempo, level), answerPhone = true)),
-                        "$level $seed",
-                    )
-                }
-            }
+    fun theRushIsSurvivableWithinTheBossActionBudget() {
+        (0L until 10L).forEach { seed ->
+            val played = play(DinnerRush.start(seed, slowest, Level.Two), answer = true)
+            assertEquals(Outcome.Won, DinnerRush.outcome(played.round), "$seed")
+            ActionBudget.checkBoss(played.actions, played.round.durationMillis, "Dinner Rush seed $seed")
+            assertTrue(played.round.events.all { it is RushEvent.Handled }, "every event happened, seed $seed")
+        }
+        (0L until 5L).forEach { seed ->
+            assertEquals(
+                Outcome.Won,
+                DinnerRush.outcome(play(DinnerRush.start(seed, fastest, Level.Two), answer = true).round),
+            )
         }
     }
 
     @Test
-    fun anUnansweredPhoneLoses() {
-        assertEquals(
-            Outcome.Lost,
-            DinnerRush.outcome(play(DinnerRush.start(1, slowest, Level.One), answerPhone = false)),
-        )
+    fun aPhoneOrLockNeverStartsWhileTwoCustomersAreWaiting() {
+        (0L until 10L).forEach { seed ->
+            assertTrue(play(DinnerRush.start(seed, slowest, Level.Two), answer = true).busiestWaitAtEventStart < 2)
+        }
     }
 
     @Test
-    fun aMissedLockLoses() {
-        val round = DinnerRush.start(1, slowest, Level.One)
-        val lock = round.locks.first()
-        assertEquals(
-            Outcome.Lost,
-            DinnerRush.outcome(
-                DinnerRush.tick(
-                    round.copy(kitchen = round.kitchen.copy(orders = emptyList()), rings = emptyList()),
-                    lock.closesAt,
-                ),
-            ),
-        )
+    fun anUnansweredPhoneOrAnUnlockedRegisterLoses() {
+        val played = play(DinnerRush.start(1, slowest, Level.Two), answer = false)
+        assertEquals(Outcome.Lost, DinnerRush.outcome(played.round))
+        assertTrue(played.round.missed(played.round.elapsedMillis))
     }
 
     @Test
-    fun tappingThePadlockAboveThePadLocksAndATapOutsideTheWindowDoesNot() {
-        val start = DinnerRush.start(1, slowest, Level.One)
-        val round = start.copy(kitchen = start.kitchen.copy(orders = emptyList()), rings = emptyList())
-        val lock = round.locks.first()
-        val padlock = ScenePoint(DinnerRush.lockPad.x, DinnerRush.lockPad.y - 80f)
-        val early = DinnerRush.handle(DinnerRush.tick(round, lock.opensAt - 1), Gesture.Tap(padlock))
-        assertEquals(null, early.locks.first().lockedAt)
-        val open = DinnerRush.handle(DinnerRush.tick(round, lock.opensAt), Gesture.Tap(padlock))
-        assertEquals(lock.opensAt, open.locks.first().lockedAt)
-    }
-
-    @Test
-    fun ringsAndLocksScaleWithTempoAndNeverOverlap() {
-        val counts =
-            listOf(Tempo.forCleared(0), Tempo.forCleared(8), Tempo.forCleared(16)).map { tempo ->
-                val round = DinnerRush.start(3, tempo, Level.Two)
-                val spans =
-                    round.rings.map { it.startsAt to it.endsAt } + round.locks.map { it.approachAt to it.closesAt }
-                spans.sortedBy { it.first }.zipWithNext().forEach { (earlier, later) ->
-                    assertTrue(earlier.second <= later.first)
-                }
-                assertTrue(spans.all { it.second < round.durationMillis })
-                round.rings.size to round.locks.size
-            }
-        assertEquals(listOf(1 to 1, 2 to 2, 3 to 3), counts)
-    }
-
-    @Test
-    fun theRushShortensWithTempo() {
-        assertEquals(24_000, DinnerRush.start(1, slowest, Level.One).durationMillis)
-        assertEquals(15_000, DinnerRush.start(1, fastest, Level.One).durationMillis)
+    fun countsFollowTheDesignAtEachTempo() {
+        val slow = DinnerRush.start(1, slowest, Level.Two)
+        assertEquals(20_000, slow.durationMillis)
+        assertEquals(9, DinnerRush.customers(slowest.speed))
+        assertEquals(listOf(RushEventKind.Phone, RushEventKind.Thread), slow.events.map { it.kind })
+        assertEquals(12, DinnerRush.customers(fastest.speed))
+        assertEquals(4, DinnerRush.start(1, fastest, Level.Two).events.size)
     }
 
     @Test
     fun sameSeedGivesTheSameRound() {
-        assertEquals(DinnerRush.start(9, slowest, Level.Three), DinnerRush.start(9, slowest, Level.Three))
-        assertNotEquals(DinnerRush.start(9, slowest, Level.Three), DinnerRush.start(12, slowest, Level.Three))
+        assertEquals(DinnerRush.start(9, slowest, Level.Two), DinnerRush.start(9, slowest, Level.Two))
+        assertNotEquals(DinnerRush.start(9, slowest, Level.Two), DinnerRush.start(12, slowest, Level.Two))
     }
 }

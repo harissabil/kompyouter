@@ -78,7 +78,7 @@ object Interrupt : Microgame<InterruptRound> {
             when (level) {
                 Level.One -> Triple(3, 3, 1_500f)
                 Level.Two -> Triple(4, 4, 1_000f)
-                Level.Three -> Triple(4, 5, 700f)
+                Level.Three -> Triple(4, 4, 650f)
             }
         val spots = allSpots.take(spotCount)
         val rings =

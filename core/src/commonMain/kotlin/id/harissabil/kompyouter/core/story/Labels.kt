@@ -115,17 +115,10 @@ object Labels {
         const val SAMPLE_ADDEND = "0110"
         const val SAMPLE_AUGEND = "+0011"
         const val SAMPLE_SUM = "1001"
-        const val BUSY = "busy"
-        const val FREE = "free"
         const val DATA = "DATA"
         const val CASH = "cash: 42"
         const val CASH_SCRAMBLED = "c@$#: ?!"
-        const val LOCK = "LOCK"
-        const val ALERT = "!"
-        const val JUST_EATING = "just eating"
-        const val WAITS_FOR_TOOL = "each one waits for the next one's tool"
-
-        fun core(number: Int): String = "Core $number"
+        const val REGISTER_CASH = "$42"
 
         fun thread(number: Int): String = "Thread $number"
 
@@ -188,7 +181,7 @@ object Labels {
             is CoreJugglePlay -> "Serve!"
             is LockItPlay -> "Lock it!"
             is InterruptPlay -> "Answer it!"
-            is UntanglePlay -> "Untangle!"
+            is UntanglePlay -> "Break the loop!"
             is DinnerRushPlay -> "Rush hour!"
             is PacketRushPlay -> "Route it!"
             is FirewallPlay -> "Block it!"

@@ -4,6 +4,7 @@ import id.harissabil.kompyouter.core.game.Gesture
 import id.harissabil.kompyouter.core.game.Level
 import id.harissabil.kompyouter.core.game.Outcome
 import id.harissabil.kompyouter.core.game.Tempo
+import id.harissabil.kompyouter.core.microgames.ActionBudget
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -21,7 +22,9 @@ class InterruptTest {
     fun answeringEveryRingWins() {
         listOf(slowest, Tempo.forCleared(16)).forEach { tempo ->
             Level.entries.forEach { level ->
-                assertEquals(Outcome.Won, Interrupt.outcome(Interrupt.start(6, tempo, level).answerAll()), "$level")
+                val round = Interrupt.start(6, tempo, level)
+                assertEquals(Outcome.Won, Interrupt.outcome(round.answerAll()), "$level")
+                ActionBudget.checkMicrogame(round.rings.size, "Interrupt! $level")
             }
         }
     }

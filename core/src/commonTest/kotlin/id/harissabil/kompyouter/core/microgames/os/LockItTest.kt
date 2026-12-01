@@ -5,6 +5,7 @@ import id.harissabil.kompyouter.core.game.Level
 import id.harissabil.kompyouter.core.game.Outcome
 import id.harissabil.kompyouter.core.game.ScenePoint
 import id.harissabil.kompyouter.core.game.Tempo
+import id.harissabil.kompyouter.core.microgames.ActionBudget
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -22,6 +23,7 @@ class LockItTest {
         Level.entries.forEach { level ->
             val round = LockIt.start(4, slowest, level)
             assertEquals(Outcome.Won, LockIt.outcome(round.tapAt(round.firstArrives)))
+            ActionBudget.checkMicrogame(1, "Lock It $level")
             assertEquals(Outcome.Won, LockIt.outcome(round.tapAt(round.secondArrives - 1)))
         }
     }

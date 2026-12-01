@@ -23,7 +23,7 @@ import id.harissabil.kompyouter.core.microgames.network.Flight
 import id.harissabil.kompyouter.core.microgames.network.Incoming
 import id.harissabil.kompyouter.core.microgames.network.Packet
 import id.harissabil.kompyouter.core.microgames.network.Visitor
-import id.harissabil.kompyouter.core.microgames.os.Order
+import id.harissabil.kompyouter.core.microgames.os.RushEvent
 import id.harissabil.kompyouter.core.microgames.silicon.Channel
 import id.harissabil.kompyouter.theme.GameType
 import id.harissabil.kompyouter.theme.Viewport
@@ -43,11 +43,11 @@ fun DrawScope.drawMicrogame(
         is ClockTickPlay -> drawClockTick(play.round, viewport.screen, measurer, type)
         is PixelMixPlay -> drawPixelMix(play.round, viewport.screen, measurer, type)
         is FullAdderPlay -> drawFullAdder(play.round, viewport, measurer, type)
-        is CoreJugglePlay -> drawCoreJuggle(play.round, viewport.screen, drag, effectsMillis, measurer, type)
+        is CoreJugglePlay -> drawCoreJuggle(play.round, viewport.screen, effectsMillis)
         is LockItPlay -> drawLockIt(play.round, viewport.screen, measurer, type)
         is InterruptPlay -> drawInterrupt(play.round, viewport.screen, effectsMillis)
         is UntanglePlay -> drawUntangle(play.round, viewport.screen, effectsMillis, measurer, type)
-        is DinnerRushPlay -> drawDinnerRush(play.round, viewport, drag, effectsMillis, measurer, type)
+        is DinnerRushPlay -> drawDinnerRush(play.round, viewport, effectsMillis, measurer, type)
         is PacketRushPlay -> drawPacketRush(play.round, viewport.screen, effectsMillis, reduceMotion)
         is FirewallPlay -> drawFirewall(play.round, viewport.screen, effectsMillis, reduceMotion)
         is LostPacketPlay -> drawLostPacket(play.round, viewport.screen, measurer, type)
@@ -84,7 +84,7 @@ fun MicrogamePlay<*>.tally(): Tally =
         }
 
         is CoreJugglePlay -> {
-            Tally(round.kitchen.orders.count { it is Order.Cooking }, 0)
+            Tally(round.kitchen.served.size, 0)
         }
 
         is LockItPlay -> {
@@ -109,11 +109,7 @@ fun MicrogamePlay<*>.tally(): Tally =
         }
 
         is DinnerRushPlay -> {
-            Tally(
-                round.kitchen.orders.count { it is Order.Cooking } + round.rings.count { it.answeredAt != null } +
-                    round.locks.count { it.lockedAt != null },
-                0,
-            )
+            Tally(round.kitchen.served.size + round.events.count { it is RushEvent.Handled }, 0)
         }
 
         is PacketRushPlay -> {

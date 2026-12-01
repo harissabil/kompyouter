@@ -2,10 +2,8 @@ package id.harissabil.kompyouter.core.microgames.os
 
 import id.harissabil.kompyouter.core.game.ScenePoint
 
-fun Kitchen.serveOldest(nowMillis: Long): Kitchen {
-    val free = layout.stoveXs.indices.firstOrNull { cookingOn(it, nowMillis) == null } ?: return this
-    if (waiting(nowMillis).isEmpty()) return this
-    val from = layout.slot(0)
-    val to = ScenePoint(layout.stoveXs[free], layout.stoveY)
-    return drop(from, to, nowMillis)
+fun Kitchen.hungriestSeat(nowMillis: Long): ScenePoint? {
+    if (layout.stoves.indices.none { cookingOn(it, nowMillis) == null }) return null
+    val hungriest = waiting.maxByOrNull { hunger(it, nowMillis) } ?: return null
+    return layout.seats[hungriest.seat]
 }

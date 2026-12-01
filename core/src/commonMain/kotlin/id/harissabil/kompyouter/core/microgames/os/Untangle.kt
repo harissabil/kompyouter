@@ -18,6 +18,7 @@ data class Diner(
     val label: Int,
     val center: ScenePoint,
     val tool: Tool,
+    val waitsFor: Int,
     val inLoop: Boolean,
 )
 
@@ -26,18 +27,25 @@ data class UntangleRound(
     val released: Diner?,
     override val durationMillis: Long,
     override val elapsedMillis: Long,
-) : Timed {
-    val loop: List<Diner>
-        get() = diners.filter { it.inLoop }
-}
+) : Timed
 
 object Untangle : Microgame<UntangleRound> {
     const val DINER_RADIUS = 56f
     private const val HIT_MARGIN = 20f
-    private val pairSeats = listOf(ScenePoint(420f, 400f), ScenePoint(700f, 400f))
-    private val trioSeats = listOf(ScenePoint(560f, 290f), ScenePoint(760f, 470f), ScenePoint(360f, 470f))
-    private val farDecoy = ScenePoint(1020f, 380f)
-    private val closeDecoy = ScenePoint(910f, 245f)
+    private val rings =
+        mapOf(
+            3 to listOf(ScenePoint(380f, 470f), ScenePoint(640f, 300f), ScenePoint(900f, 470f)),
+            4 to listOf(ScenePoint(180f, 300f), ScenePoint(640f, 300f), ScenePoint(900f, 470f), ScenePoint(380f, 470f)),
+            5 to
+                listOf(
+                    ScenePoint(180f, 300f),
+                    ScenePoint(640f, 290f),
+                    ScenePoint(1080f, 310f),
+                    ScenePoint(900f, 470f),
+                    ScenePoint(380f, 470f),
+                ),
+        )
+    private const val TOP_SEAT = 1
 
     override val id = MicrogameId.Untangle
     override val district = District.OsDiner
@@ -48,24 +56,25 @@ object Untangle : Microgame<UntangleRound> {
         level: Level,
     ): UntangleRound {
         val random = Random(seed)
-        val (seats, decoySeat) =
+        val (loopSize, chainSize) =
             when (level) {
-                Level.One -> pairSeats to farDecoy
-                Level.Two -> pairSeats to closeDecoy
-                Level.Three -> trioSeats to farDecoy
+                Level.One -> 2 to 1
+                Level.Two -> 2 to 2
+                Level.Three -> 3 to 2
             }
-        val count = seats.size + 1
+        val count = loopSize + chainSize
+        val ring = rings.getValue(count)
+        val walks =
+            (0 until count).flatMap { first ->
+                listOf(1, -1).map { step -> List(count) { (first + step * it).mod(count) } }
+            }
+        val chosenSeats = walks.filter { it[count - 2] != TOP_SEAT || loopSize < 3 }.random(random).map { ring[it] }
         val labels = (1..count).shuffled(random)
-        val tools = Tool.entries.shuffled(random)
-        val loop =
-            seats.mapIndexed {
-                index,
-                seat,
-                ->
-                Diner(labels[index], seat, tools[index % tools.size], inLoop = true)
-            }
-        val outside = listOf(Diner(labels.last(), decoySeat, tools.last(), inLoop = false))
-        return UntangleRound(loop + outside, released = null, tempo.microgameMillis, 0)
+        val tools = List(count) { Tool.entries.random(random) }
+        val waitsFor = List(count) { index -> if (index == count - 1) chainSize else index + 1 }
+        val diners =
+            List(count) { Diner(labels[it], chosenSeats[it], tools[it], waitsFor[it], inLoop = it >= chainSize) }
+        return UntangleRound(diners, released = null, tempo.microgameMillis, 0)
     }
 
     override fun tick(

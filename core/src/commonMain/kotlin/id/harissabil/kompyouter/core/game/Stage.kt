@@ -165,7 +165,10 @@ class Stage<P>(
         id: MicrogameId,
         boss: Boolean,
         nowMillis: Long,
-    ): Beat.Play<P> = Beat.Play(nowMillis, id, rules.start(id, roundSeed(run), run.tempo, run.level), boss)
+    ): Beat.Play<P> {
+        val tempo = if (boss && run.mode == RunMode.Story) Tempo.forCleared(0) else run.tempo
+        return Beat.Play(nowMillis, id, rules.start(id, roundSeed(run), tempo, run.level), boss)
+    }
 
     private fun nextMicrogame(run: Run<P>): MicrogameId {
         val choices = plan.pool.filter { it != run.played.lastOrNull() }
