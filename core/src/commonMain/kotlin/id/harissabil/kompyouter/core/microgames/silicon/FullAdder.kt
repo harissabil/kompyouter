@@ -13,42 +13,48 @@ import kotlin.math.abs
 import kotlin.math.roundToLong
 import kotlin.random.Random
 
-data class FullAdderRound(
+data class Addition(
     val top: Int,
     val bottom: Int,
+) {
+    val sum: Int
+        get() = top + bottom
+}
+
+data class FullAdderRound(
+    val sums: List<Addition>,
     val bits: Int,
-    val answer: List<Boolean?>,
+    val solved: Int,
+    val switches: List<Boolean>,
     override val durationMillis: Long,
     override val elapsedMillis: Long,
 ) : Timed {
-    val sum: Int
-        get() = top + bottom
+    val current: Addition
+        get() = sums[solved.coerceAtMost(sums.lastIndex)]
 
     fun bitOf(
         number: Int,
         column: Int,
     ): Boolean = number and (1 shl (bits - 1 - column)) != 0
 
-    fun correct(column: Int): Boolean = answer[column] == bitOf(sum, column)
+    fun correct(column: Int): Boolean = switches[column] == bitOf(current.sum, column)
 
-    fun carryInto(column: Int): Boolean {
-        val below = column + 1
-        if (below >= bits || !correct(below)) return false
-        val mask = (1 shl (bits - below)) - 1
-        return (top and mask) + (bottom and mask) > mask
+    fun carryOutOf(column: Int): Boolean {
+        val mask = (1 shl (bits - column)) - 1
+        return (current.top and mask) + (current.bottom and mask) > mask
     }
 
-    fun columnX(column: Int): Float = FullAdder.LAST_COLUMN_X - (bits - 1 - column) * FullAdder.COLUMNS_SPAN / bits
+    fun columnX(column: Int): Float = FullAdder.FIRST_COLUMN_X + column * FullAdder.COLUMN_STEP
 }
 
 object FullAdder : Microgame<FullAdderRound> {
-    const val LAST_COLUMN_X = 780f
-    const val COLUMNS_SPAN = 560f
-    const val TOP_Y = 260f
-    const val BOTTOM_Y = 380f
-    const val ANSWER_Y = 533f
-    const val CELL_HALF_WIDTH = 50f
-    const val CELL_HALF_HEIGHT = 54f
+    const val FIRST_COLUMN_X = 360f
+    const val COLUMN_STEP = 140f
+    const val TOP_Y = 250f
+    const val BOTTOM_Y = 360f
+    const val SWITCH_Y = 539f
+    const val SWITCH_HALF_WIDTH = 56f
+    const val SWITCH_HALF_HEIGHT = 80f
     private const val BASE_DURATION_MILLIS = 24_000f
     private const val DURATION_DROP_PER_SPEED = 9_000f
 
@@ -61,18 +67,18 @@ object FullAdder : Microgame<FullAdderRound> {
         level: Level,
     ): FullAdderRound {
         val random = Random(seed)
-        val bits = if (level == Level.Three) 5 else 4
+        val bits = if (tempo.speed > 1f) 4 else 3
+        val count = if (tempo.speed >= 1.75f) 2 else 1
         val limit = 1 shl bits
         val pairs =
-            (1 until limit).flatMap { top -> (1 until limit - top).map { top to it } }.filter { (top, bottom) ->
-                top and bottom != 0
-            }
-        val (top, bottom) = pairs.random(random)
+            (1 until limit)
+                .flatMap { top -> (1 until limit - top).map { Addition(top, it) } }
+                .filter { it.top and it.bottom != 0 }
         return FullAdderRound(
-            top = top,
-            bottom = bottom,
+            sums = pairs.shuffled(random).take(count),
             bits = bits,
-            answer = List(bits) { null },
+            solved = 0,
+            switches = List(bits) { false },
             durationMillis = (BASE_DURATION_MILLIS - (tempo.speed - 1f) * DURATION_DROP_PER_SPEED).roundToLong(),
             elapsedMillis = 0,
         )
@@ -89,20 +95,25 @@ object FullAdder : Microgame<FullAdderRound> {
     ): FullAdderRound {
         if (gesture !is Gesture.Tap || outcome(round) != null) return round
         val column = (0 until round.bits).firstOrNull { hits(round, it, gesture.at) } ?: return round
-        return round.copy(
-            answer = round.answer.mapIndexed { at, bit -> if (at == column) bit != true else bit },
-        )
+        val flipped = round.copy(switches = round.switches.mapIndexed { at, on -> if (at == column) !on else on })
+        if (!(0 until flipped.bits).all { flipped.correct(it) }) return flipped
+        val solved = flipped.solved + 1
+        return if (solved == flipped.sums.size) {
+            flipped.copy(solved = solved)
+        } else {
+            flipped.copy(solved = solved, switches = List(flipped.bits) { false })
+        }
     }
 
     private fun hits(
         round: FullAdderRound,
         column: Int,
         at: ScenePoint,
-    ): Boolean = abs(round.columnX(column) - at.x) < CELL_HALF_WIDTH && abs(ANSWER_Y - at.y) < CELL_HALF_HEIGHT
+    ): Boolean = abs(round.columnX(column) - at.x) < SWITCH_HALF_WIDTH && abs(SWITCH_Y - at.y) < SWITCH_HALF_HEIGHT
 
     override fun outcome(round: FullAdderRound): Outcome? =
         when {
-            (0 until round.bits).all { round.correct(it) } -> Outcome.Won
+            round.solved == round.sums.size -> Outcome.Won
             round.elapsedMillis >= round.durationMillis -> Outcome.Lost
             else -> null
         }

@@ -80,7 +80,7 @@ fun MicrogamePlay<*>.tally(): Tally =
         }
 
         is FullAdderPlay -> {
-            Tally((0 until round.bits).count(round::correct), 0)
+            Tally(round.solved * round.bits + (0 until round.bits).count(round::correct), 0)
         }
 
         is CoreJugglePlay -> {

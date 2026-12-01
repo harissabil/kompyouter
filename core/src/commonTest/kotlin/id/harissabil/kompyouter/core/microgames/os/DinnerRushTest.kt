@@ -8,6 +8,7 @@ import id.harissabil.kompyouter.core.game.Tempo
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 class DinnerRushTest {
     private val slowest = Tempo.forCleared(0)
@@ -85,6 +86,22 @@ class DinnerRushTest {
         assertEquals(null, early.locks.first().lockedAt)
         val open = DinnerRush.handle(DinnerRush.tick(round, lock.opensAt), Gesture.Tap(padlock))
         assertEquals(lock.opensAt, open.locks.first().lockedAt)
+    }
+
+    @Test
+    fun ringsAndLocksScaleWithTempoAndNeverOverlap() {
+        val counts =
+            listOf(Tempo.forCleared(0), Tempo.forCleared(8), Tempo.forCleared(16)).map { tempo ->
+                val round = DinnerRush.start(3, tempo, Level.Two)
+                val spans =
+                    round.rings.map { it.startsAt to it.endsAt } + round.locks.map { it.approachAt to it.closesAt }
+                spans.sortedBy { it.first }.zipWithNext().forEach { (earlier, later) ->
+                    assertTrue(earlier.second <= later.first)
+                }
+                assertTrue(spans.all { it.second < round.durationMillis })
+                round.rings.size to round.locks.size
+            }
+        assertEquals(listOf(1 to 1, 2 to 2, 3 to 3), counts)
     }
 
     @Test

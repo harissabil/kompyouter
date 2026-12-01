@@ -14,6 +14,7 @@ import kotlin.math.roundToLong
 import kotlin.random.Random
 
 data class LockWindow(
+    val approachAt: Long,
     val opensAt: Long,
     val closesAt: Long,
     val lockedAt: Long?,
@@ -45,8 +46,9 @@ object DinnerRush : Microgame<DinnerRushRound> {
     private const val STARVE_MILLIS = 3_800f
     private const val BELL_MILLIS = 2_000f
     private const val LOCK_OPEN_MILLIS = 1_800f
-    private val ringTimes = listOf(4_000f, 11_000f, 17_000f)
-    private val lockTimes = listOf(7_500f, 14_000f, 20_000f)
+    private const val WALK_IN_MILLIS = 1_200f
+    private const val FIRST_EVENT_MILLIS = 2_000L
+    private const val LAST_EVENT_MARGIN_MILLIS = 1_000L
 
     override val id = MicrogameId.DinnerRush
     override val district = District.OsDiner
@@ -62,15 +64,37 @@ object DinnerRush : Microgame<DinnerRushRound> {
         val plan = TicketPlan(2, 1_600f, BASE_DURATION_MILLIS - 2_000f, dots, 550f)
 
         fun scaled(millis: Float) = (millis / speed).roundToLong()
+        val duration = (BASE_DURATION_MILLIS - (speed - 1f) * DURATION_DROP_PER_SPEED).roundToLong()
+        val pairs = eventPairs(speed)
+        val slot = (duration - FIRST_EVENT_MILLIS - LAST_EVENT_MARGIN_MILLIS) / (pairs * 2)
+        val starts = List(pairs * 2) { FIRST_EVENT_MILLIS + it * slot }
         return DinnerRushRound(
             kitchen = Kitchen(layout, scaled(STARVE_MILLIS), scheduleTickets(plan, random, speed)),
             phone = phoneSpot,
-            rings = ringTimes.map { Ring(0, scaled(it), scaled(it + BELL_MILLIS), answeredAt = null) },
-            locks = lockTimes.map { LockWindow(scaled(it), scaled(it + LOCK_OPEN_MILLIS), lockedAt = null) },
-            durationMillis = (BASE_DURATION_MILLIS - (speed - 1f) * DURATION_DROP_PER_SPEED).roundToLong(),
+            rings =
+                starts
+                    .filterIndexed {
+                        index,
+                        _,
+                        ->
+                        index % 2 == 0
+                    }.map { Ring(0, it, it + scaled(BELL_MILLIS), answeredAt = null) },
+            locks =
+                starts.filterIndexed { index, _ -> index % 2 == 1 }.map {
+                    val opensAt = it + scaled(WALK_IN_MILLIS)
+                    LockWindow(it, opensAt, opensAt + scaled(LOCK_OPEN_MILLIS), lockedAt = null)
+                },
+            durationMillis = duration,
             elapsedMillis = 0,
         )
     }
+
+    fun eventPairs(speed: Float): Int =
+        when {
+            speed < 1.5f -> 1
+            speed < 2f -> 2
+            else -> 3
+        }
 
     override fun tick(
         round: DinnerRushRound,

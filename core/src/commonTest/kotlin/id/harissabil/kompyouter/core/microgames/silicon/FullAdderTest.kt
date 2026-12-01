@@ -14,62 +14,42 @@ import kotlin.test.assertTrue
 
 class FullAdderTest {
     private val slowest = Tempo.forCleared(0)
+    private val middle = Tempo.forCleared(8)
+    private val fastest = Tempo.forCleared(16)
 
-    private fun FullAdderRound.press(column: Int) =
-        FullAdder.handle(this, Gesture.Tap(ScenePoint(columnX(column), FullAdder.ANSWER_Y)))
+    private fun FullAdderRound.flip(column: Int) =
+        FullAdder.handle(this, Gesture.Tap(ScenePoint(columnX(column), FullAdder.SWITCH_Y)))
 
-    private fun FullAdderRound.set(
-        column: Int,
-        bit: Boolean,
-    ): FullAdderRound = generateSequence(press(column)) { it.press(column) }.first { it.answer[column] == bit }
-
-    private fun FullAdderRound.solved(): FullAdderRound =
-        (0 until bits).fold(this) { current, column -> current.set(column, bitOf(sum, column)) }
+    private fun FullAdderRound.solveCurrent(): FullAdderRound =
+        (0 until bits).fold(this) { round, column -> if (round.correct(column)) round else round.flip(column) }
 
     @Test
-    fun writingTheSumWins() {
-        assertEquals(Outcome.Won, FullAdder.outcome(FullAdder.start(4, slowest, Level.One).solved()))
-    }
-
-    @Test
-    fun aWrongBitDoesNotWin() {
+    fun flippingTheSwitchesToTheSumWins() {
         val round = FullAdder.start(4, slowest, Level.One)
-        val wrong =
-            (0 until round.bits).fold(round) { current, column ->
-                current.set(column, round.bitOf(round.sum, column) != (column == 0))
-            }
-        assertNull(FullAdder.outcome(wrong))
+        assertNull(FullAdder.outcome(round))
+        val solved = round.solveCurrent()
+        assertEquals(Outcome.Won, FullAdder.outcome(solved))
+        assertTrue((0 until solved.bits).all { solved.correct(it) })
     }
 
     @Test
-    fun aCarryShowsOnceTheColumnBelowIsRight() {
-        val round =
-            FullAdderRound(
-                top = 0b0110,
-                bottom = 0b0011,
-                bits = 4,
-                answer =
-                    List(4) {
-                        null
-                    },
-                durationMillis = 1,
-                elapsedMillis = 0,
-            )
-        assertFalse(round.carryInto(1))
-        val low = round.set(3, true).set(2, false)
-        assertTrue(low.carryInto(1))
-        assertFalse(low.carryInto(2))
+    fun atTheFastestTempoTwoSumsMustBeSolvedInARow() {
+        val round = FullAdder.start(4, fastest, Level.One)
+        assertEquals(2, round.sums.size)
+        val first = round.solveCurrent()
+        assertNull(FullAdder.outcome(first))
+        assertEquals(1, first.solved)
+        assertEquals(List(first.bits) { false }, first.switches)
+        assertEquals(Outcome.Won, FullAdder.outcome(first.solveCurrent()))
     }
 
     @Test
-    fun everySumFitsAndCarriesAtLeastOnce() {
-        Level.entries.forEach { level ->
-            (0L until 30L).forEach { seed ->
-                val round = FullAdder.start(seed, slowest, level)
-                assertTrue(round.sum < 1 shl round.bits)
-                assertTrue(round.top and round.bottom != 0)
+    fun sizeAndCountGrowWithTempo() {
+        val shapes =
+            listOf(slowest, middle, fastest).map { tempo ->
+                FullAdder.start(4, tempo, Level.One).let { it.bits to it.sums.size }
             }
-        }
+        assertEquals(listOf(3 to 1, 4 to 1, 4 to 2), shapes)
     }
 
     @Test
@@ -77,12 +57,43 @@ class FullAdderTest {
         val round = FullAdder.start(4, slowest, Level.One)
         assertEquals(Outcome.Lost, FullAdder.outcome(FullAdder.tick(round, round.durationMillis)))
         assertEquals(24_000, round.durationMillis)
-        assertEquals(15_000, FullAdder.start(4, Tempo.forCleared(16), Level.One).durationMillis)
+        assertEquals(15_000, FullAdder.start(4, fastest, Level.One).durationMillis)
+    }
+
+    @Test
+    fun carryLampsFollowTheAdditionFromRightToLeft() {
+        val round =
+            FullAdderRound(
+                sums = listOf(Addition(0b011, 0b011)),
+                bits = 3,
+                solved = 0,
+                switches = List(3) { false },
+                durationMillis = 1,
+                elapsedMillis = 0,
+            )
+        assertTrue(round.carryOutOf(2))
+        assertTrue(round.carryOutOf(1))
+        assertFalse(round.carryOutOf(0))
+        val ripple = round.copy(sums = listOf(Addition(0b001, 0b011)))
+        assertTrue(ripple.carryOutOf(1))
+    }
+
+    @Test
+    fun everySumFitsAndCarriesAtLeastOnce() {
+        listOf(slowest, middle, fastest).forEach { tempo ->
+            (0L until 30L).forEach { seed ->
+                val round = FullAdder.start(seed, tempo, Level.One)
+                round.sums.forEach { addition ->
+                    assertTrue(addition.sum < 1 shl round.bits)
+                    assertTrue(addition.top and addition.bottom != 0)
+                }
+            }
+        }
     }
 
     @Test
     fun sameSeedGivesTheSameRound() {
-        assertEquals(FullAdder.start(9, slowest, Level.Three), FullAdder.start(9, slowest, Level.Three))
-        assertNotEquals(FullAdder.start(9, slowest, Level.Three), FullAdder.start(12, slowest, Level.Three))
+        assertEquals(FullAdder.start(9, fastest, Level.One), FullAdder.start(9, fastest, Level.One))
+        assertNotEquals(FullAdder.start(9, fastest, Level.One), FullAdder.start(12, fastest, Level.One))
     }
 }

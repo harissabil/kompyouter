@@ -83,7 +83,7 @@ private fun DrawScope.drawWaitArrow(
             (middle - tableCenter).let { away -> away / hypot(away.x, away.y) * hypot(across.x, across.y) * ARROW_BEND }
         }
     val control = middle + outward
-    val trim = Untangle.DINER_RADIUS + 14f
+    val trim = Untangle.DINER_RADIUS + 36f
     val tail = start + (control - start) / hypot((control - start).x, (control - start).y) * trim
     val head = end + (control - end) / hypot((control - end).x, (control - end).y) * trim
     val path =

@@ -36,7 +36,8 @@ object Untangle : Microgame<UntangleRound> {
     private const val HIT_MARGIN = 20f
     private val pairSeats = listOf(ScenePoint(420f, 400f), ScenePoint(700f, 400f))
     private val trioSeats = listOf(ScenePoint(560f, 290f), ScenePoint(760f, 470f), ScenePoint(360f, 470f))
-    private val decoySeat = ScenePoint(1020f, 380f)
+    private val farDecoy = ScenePoint(1020f, 380f)
+    private val closeDecoy = ScenePoint(910f, 245f)
 
     override val id = MicrogameId.Untangle
     override val district = District.OsDiner
@@ -47,13 +48,13 @@ object Untangle : Microgame<UntangleRound> {
         level: Level,
     ): UntangleRound {
         val random = Random(seed)
-        val (seats, decoy) =
+        val (seats, decoySeat) =
             when (level) {
-                Level.One -> pairSeats to false
-                Level.Two -> pairSeats to true
-                Level.Three -> trioSeats to true
+                Level.One -> pairSeats to farDecoy
+                Level.Two -> pairSeats to closeDecoy
+                Level.Three -> trioSeats to farDecoy
             }
-        val count = seats.size + if (decoy) 1 else 0
+        val count = seats.size + 1
         val labels = (1..count).shuffled(random)
         val tools = Tool.entries.shuffled(random)
         val loop =
@@ -63,7 +64,7 @@ object Untangle : Microgame<UntangleRound> {
                 ->
                 Diner(labels[index], seat, tools[index % tools.size], inLoop = true)
             }
-        val outside = if (decoy) listOf(Diner(labels.last(), decoySeat, tools.last(), inLoop = false)) else emptyList()
+        val outside = listOf(Diner(labels.last(), decoySeat, tools.last(), inLoop = false))
         return UntangleRound(loop + outside, released = null, tempo.microgameMillis, 0)
     }
 

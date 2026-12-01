@@ -4,9 +4,11 @@ import id.harissabil.kompyouter.core.game.Gesture
 import id.harissabil.kompyouter.core.game.Level
 import id.harissabil.kompyouter.core.game.Outcome
 import id.harissabil.kompyouter.core.game.Tempo
+import kotlin.math.hypot
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 class UntangleTest {
     private val slowest = Tempo.forCleared(0)
@@ -29,12 +31,22 @@ class UntangleTest {
     }
 
     @Test
-    fun levelsGrowTheLoopAndAddADecoy() {
+    fun everyLevelHasADecoyAndLevelThreeHasALoopOfThree() {
         val shapes =
             Level.entries.map { level ->
                 Untangle.start(2, slowest, level).let { round -> round.loop.size to round.diners.count { !it.inLoop } }
             }
-        assertEquals(listOf(2 to 0, 2 to 1, 3 to 1), shapes)
+        assertEquals(listOf(2 to 1, 2 to 1, 3 to 1), shapes)
+    }
+
+    @Test
+    fun levelTwoPutsTheDecoyCloserToTheLoopThanLevelOne() {
+        fun gap(level: Level): Float {
+            val round = Untangle.start(2, slowest, level)
+            val decoy = round.diners.first { !it.inLoop }.center
+            return round.loop.minOf { hypot(it.center.x - decoy.x, it.center.y - decoy.y) }
+        }
+        assertTrue(gap(Level.Two) < gap(Level.One))
     }
 
     @Test

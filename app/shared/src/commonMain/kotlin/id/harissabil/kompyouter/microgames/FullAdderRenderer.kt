@@ -18,9 +18,14 @@ import id.harissabil.kompyouter.theme.Palette
 import id.harissabil.kompyouter.theme.Sticker
 import id.harissabil.kompyouter.theme.Viewport
 import id.harissabil.kompyouter.theme.drawSticker
-import id.harissabil.kompyouter.theme.inkRect
+import id.harissabil.kompyouter.theme.drawStickerFrom
+import id.harissabil.kompyouter.theme.inkCircle
 
-private val panel = Rect(140f, 190f, 1140f, 630f)
+private val panel = Rect(140f, 170f, 1140f, 640f)
+private const val CELL = 92f
+private const val LAMP_Y = 200f
+private const val LED_Y = 458f
+private const val TRACK_TOP = 484f
 
 fun DrawScope.drawFullAdder(
     round: FullAdderRound,
@@ -30,31 +35,35 @@ fun DrawScope.drawFullAdder(
 ) {
     drawSiliconBackdrop(viewport.screen)
     drawLedPanel(panel)
-    val firstX = round.columnX(0)
+    val addition = round.current
+    drawStickerFrom(
+        measurer,
+        Labels.Art.CARRY,
+        Sticker(type.terminal, 28f, Palette.BitsyYellow, outline = 0f, shadow = 0f),
+        Offset(215f, 188f),
+    )
     drawSticker(
         measurer,
         Labels.Art.PLUS,
         Sticker(type.display, 56f, Palette.Cream, outline = 0f, shadow = 0f),
-        Offset(firstX - 128f, FullAdder.BOTTOM_Y),
+        Offset(round.columnX(0) - 134f, FullAdder.BOTTOM_Y - 10f),
     )
     (0 until round.bits).forEach { column ->
         val x = round.columnX(column)
-        drawBitCell(Offset(x, FullAdder.TOP_Y), round.bitOf(round.top, column), measurer, type)
-        drawBitCell(Offset(x, FullAdder.BOTTOM_Y), round.bitOf(round.bottom, column), measurer, type)
-        drawAnswerCell(Offset(x, FullAdder.ANSWER_Y), round.answer[column], measurer, type)
-        if (round.carryInto(column)) {
-            drawLedText(measurer, Labels.Art.BIT_ONE, 40f, Palette.BitsyYellow, Offset(x + 38f, 208f), type)
-        }
+        drawBitCell(Offset(x, FullAdder.TOP_Y), round.bitOf(addition.top, column), measurer, type)
+        drawBitCell(Offset(x, FullAdder.BOTTOM_Y), round.bitOf(addition.bottom, column), measurer, type)
+        drawAnswerSwitch(x, round.switches[column])
+        if (column > 0) drawCarryLamp(Offset(x - FullAdder.COLUMN_STEP / 2, LAMP_Y), round.carryOutOf(column))
     }
     drawLine(
         Palette.WallCap,
-        Offset(firstX - 70f, 448f),
-        Offset(930f, 448f),
+        Offset(round.columnX(0) - 70f, 420f),
+        Offset(round.columnX(round.bits - 1) + 150f, 420f),
         strokeWidth = 8f,
         cap = StrokeCap.Round,
     )
     val won = FullAdder.outcome(round) == Outcome.Won
-    drawPanelFace(Offset(1010f, 260f), 0.83f, if (won) PanelFace.Calm else PanelFace.Alarm)
+    drawPanelFace(Offset(984f, 300f), 0.83f, if (won) PanelFace.Calm else PanelFace.Alarm)
     drawBossTag(viewport, measurer, type, Labels.microgame(MicrogameId.FullAdder))
 }
 
@@ -64,45 +73,39 @@ private fun DrawScope.drawBitCell(
     measurer: TextMeasurer,
     type: GameType,
 ) {
-    val topLeft = Offset(center.x - 50f, center.y - 50f)
-    drawRoundRect(Palette.ClockFace, topLeft, Size(100f, 100f), CornerRadius(16f))
-    drawRoundRect(Palette.Screw, topLeft, Size(100f, 100f), CornerRadius(16f), style = Stroke(5f))
+    val topLeft = Offset(center.x - CELL / 2, center.y - CELL / 2)
+    drawRoundRect(Palette.ClockFace, topLeft, Size(CELL, CELL), CornerRadius(16f))
+    drawRoundRect(Palette.Screw, topLeft, Size(CELL, CELL), CornerRadius(16f), style = Stroke(5f))
     drawLedText(
         measurer,
         if (on) Labels.Art.BIT_ONE else Labels.Art.BIT_ZERO,
-        96f,
+        88f,
         if (on) Palette.KompyLime else Palette.LampOff,
         center,
         type,
     )
 }
 
-private fun DrawScope.drawAnswerCell(
-    center: Offset,
-    bit: Boolean?,
-    measurer: TextMeasurer,
-    type: GameType,
+private fun DrawScope.drawAnswerSwitch(
+    x: Float,
+    on: Boolean,
 ) {
-    inkRect(
-        center.x - 52f,
-        center.y - 55f,
-        104f,
-        110f,
-        if (bit ==
-            null
-        ) {
-            Palette.SiliconBack
-        } else {
-            Palette.Case
-        },
-        7f,
-        radius = 18f,
+    inkCircle(x, LED_Y, 14f, if (on) Palette.KompyLime else Palette.SiliconBack, 5f, strokeColor = Palette.ClockFace)
+    drawRoundRect(Palette.ClockFace, Offset(x - 38f, TRACK_TOP), Size(76f, 110f), CornerRadius(38f))
+    inkCircle(x, if (on) TRACK_TOP + 30f else TRACK_TOP + 80f, 30f, if (on) Palette.Case else Palette.WallCap, 6f)
+}
+
+private fun DrawScope.drawCarryLamp(
+    center: Offset,
+    lit: Boolean,
+) {
+    if (lit) drawCircle(Palette.BitsyYellow, 24f, center, alpha = 0.25f)
+    inkCircle(
+        center.x,
+        center.y,
+        15f,
+        if (lit) Palette.BitsyYellow else Palette.SiliconBack,
+        5f,
+        strokeColor = Palette.ClockFace,
     )
-    val text =
-        when (bit) {
-            null -> Labels.Art.UNKNOWN_BIT
-            true -> Labels.Art.BIT_ONE
-            false -> Labels.Art.BIT_ZERO
-        }
-    drawLedText(measurer, text, 92f, if (bit == null) Palette.WallCap else Palette.Ink, center, type)
 }

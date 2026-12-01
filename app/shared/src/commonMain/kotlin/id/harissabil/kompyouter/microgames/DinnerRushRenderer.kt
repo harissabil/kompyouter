@@ -47,6 +47,7 @@ fun DrawScope.drawDinnerRush(
             type,
         )
     }
+    inkRect(CORNER.left, CORNER.top, CORNER.width, CORNER.height, Palette.DinerMintDot, 7f, radius = 22f)
     val ringing = round.rings.firstOrNull { it.ringing(now) }
     drawDevice(round.phone.device, Offset(round.phone.center.x, round.phone.center.y), ringing?.left(now), idle)
     drawLockCorner(round, now, measurer, type)
@@ -64,12 +65,12 @@ private fun DrawScope.drawLockCorner(
 ) {
     val pad = Offset(DinnerRush.lockPad.x, DinnerRush.lockPad.y)
     val open = round.locks.firstOrNull { it.open(now) }
-    val coming = round.locks.firstOrNull { it.lockedAt == null && now in it.opensAt - WALK_IN_MILLIS until it.closesAt }
+    val coming = round.locks.firstOrNull { it.lockedAt == null && now in it.approachAt until it.closesAt }
     val justLocked = round.locks.any { lock -> lock.lockedAt?.let { now - it < LOCK_GLOW_MILLIS } == true }
     coming?.let { lock ->
-        val walked = ((now - (lock.opensAt - WALK_IN_MILLIS)).toFloat() / WALK_IN_MILLIS).coerceIn(0f, 1f)
+        val walked = ((now - lock.approachAt).toFloat() / (lock.opensAt - lock.approachAt)).coerceIn(0f, 1f)
         drawMiniThread(pad + Offset(-lerp(160f, 96f, walked), 0f), Palette.PaxBlue, facingRight = true)
-        val second = ((now - (lock.closesAt - WALK_IN_MILLIS)).toFloat() / WALK_IN_MILLIS).coerceIn(0f, 1f)
+        val second = ((now - lock.approachAt).toFloat() / (lock.closesAt - lock.approachAt)).coerceIn(0f, 1f)
         drawMiniThread(pad + Offset(lerp(190f, 96f, second), 0f), Palette.SchedOrange, facingRight = false)
     }
     inkRect(pad.x - 56f, pad.y - 26f, 112f, 80f, Palette.Case, 7f, radius = 12f)
@@ -112,4 +113,4 @@ private fun DrawScope.drawMiniThread(
 }
 
 private const val LOCK_GLOW_MILLIS = 600L
-private const val WALK_IN_MILLIS = 1_200L
+private val CORNER = Rect(990f, 196f, 1230f, 600f)
