@@ -62,7 +62,22 @@ enum class PanelArt {
     BooksShelved,
     BookmarkFragment,
     KernelKey,
+    KernelStairs,
+    GlitchNest,
+    GlitchRising,
+    GlitchPatched,
+    JarCracks,
+    YouFliesHome,
+    YouStill,
+    KompyLooksOut,
+    KompyComplete,
+    PinkPixel,
 }
+
+data class KernelBreak(
+    val glitch: String,
+    val kompy: String,
+)
 
 data class Panel(
     val layout: Layout,
@@ -505,6 +520,95 @@ object Script {
                     lastLife = "One error remaining.",
                     stageClear = "Every line, correct.",
                 ),
+        )
+
+    val kernelIntro =
+        listOf(
+            Panel(
+                Layout.Wide,
+                PanelArt.KernelStairs,
+                listOf(Line(Speaker.Kompy, "Kernel. Deepest part of the system. Nobody comes down here.")),
+                inset = Speaker.Kompy,
+            ),
+            Panel(
+                Layout.Wide,
+                PanelArt.GlitchNest,
+                listOf(Line(Speaker.Kompy, "MY YOU! In a JAR!")),
+                inset = Speaker.Kompy,
+            ),
+            Panel(
+                Layout.Close,
+                PanelArt.GlitchRising,
+                listOf(
+                    Line(Speaker.Glitch, "you fixed my mess. rude_"),
+                    Line(Speaker.Glitch, "let's see you fix all of it at once_"),
+                ),
+            ),
+        )
+
+    val kernelBreaks =
+        listOf(
+            KernelBreak("which way is up_", "Hang in there!"),
+            KernelBreak("pink is the new everything_", "Don't panic! I'm panicking enough for both of us!"),
+            KernelBreak("press me. or me. or me_", "Almost there!"),
+            KernelBreak("cleanup on every aisle_", "Last one! Last one!"),
+        )
+
+    val kernelEnd =
+        listOf(
+            Panel(Layout.Close, PanelArt.GlitchPatched, listOf(Line(Speaker.Glitch, "ok. ok. patched. fine_"))),
+            Panel(Layout.Caption, PanelArt.JarCracks, emptyList()),
+        )
+
+    val ending =
+        listOf(
+            Panel(Layout.Two, PanelArt.YouFliesHome, listOf(Line(Speaker.Kompy, "Welcome home, YOU!"))),
+            Panel(Layout.Close, PanelArt.YouStill, listOf(Line(Speaker.Kompy, "...YOU? Why aren't you moving?"))),
+            Panel(
+                Layout.Impact,
+                PanelArt.KompyLooksOut,
+                listOf(
+                    Line(Speaker.Kompy, "Oh."),
+                    Line(Speaker.Kompy, "A cursor can't move by itself. Somebody has to hold it."),
+                ),
+            ),
+            Panel(
+                Layout.Wide,
+                PanelArt.KompyComplete,
+                listOf(Line(Speaker.Kompy, "It was YOU. Out there. The whole time.")),
+            ),
+            Panel(Layout.Caption, PanelArt.PinkPixel, listOf(Line(Speaker.Glitch, "good game_"))),
+        )
+
+    const val ENDING_CLIMAX_PANEL = 2
+
+    val credits =
+        listOf(
+            "C:\\> credits.exe",
+            "",
+            "KOMPYOUTER",
+            "",
+            "design, code, art ........ Muhammad Haris Sabil Al Karim",
+            "made with ................ Kotlin Multiplatform",
+            "                           Compose Multiplatform",
+            "                           Ktor",
+            "fonts .................... Lilita One, Baloo 2, VT323 (SIL OFL)",
+            "audio .................... synthesized in code",
+            "inspired by .............. the microgame format of",
+            "                           Nintendo's WarioWare series",
+            "                           and CS Unplugged",
+            "",
+            "cast",
+            "  Kompy .................. the monitor",
+            "  YOU .................... you",
+            "  Bitsy .................. one bit",
+            "  Sched .................. the scheduler",
+            "  Pax .................... the router",
+            "  Gary ................... the garbage collector",
+            "  Inter .................. the interpreter",
+            "  Glitch ................. itself",
+            "",
+            "thanks for playing_",
         )
 
     val prologue =

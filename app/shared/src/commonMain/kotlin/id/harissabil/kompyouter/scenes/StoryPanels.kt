@@ -92,7 +92,7 @@ private val mapTiles =
         District.CodeLibrary to Offset(830f, 380f),
     )
 
-private fun DrawScope.drawCity(
+internal fun DrawScope.drawCity(
     screen: Rect,
     lightsOn: Boolean,
 ) {
@@ -119,7 +119,7 @@ private fun DrawScope.drawCity(
     }
 }
 
-private fun DrawScope.drawClock(
+internal fun DrawScope.drawClock(
     measurer: TextMeasurer,
     type: GameType,
 ) {

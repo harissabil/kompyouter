@@ -118,6 +118,7 @@ object Labels {
         const val LAUGH = "ha"
         const val LIBRARY = "LIBRARY"
         const val QUESTION = "?"
+        const val DOTS = ". . ."
         const val EXCLAIM = "!"
         const val SAMPLE_CALL = "println(\"hi\""
         val sampleNames = listOf("a", "b")
@@ -220,6 +221,19 @@ object Labels {
             loop: Int,
             loops: Int,
         ): String = "$name  $loop/$loops"
+    }
+
+    object Kernel {
+        const val NAME = "Kernel Panic"
+        const val COMPLETE = "Komp·you·ter. Complete."
+        val fakeButtons = listOf("PRESS ME", "no, me")
+
+        fun progress(
+            phase: Int,
+            phases: Int,
+        ): String = "$NAME  $phase/$phases"
+
+        fun retryPhase(phase: Int): String = "Retry phase $phase"
     }
 
     object System {
