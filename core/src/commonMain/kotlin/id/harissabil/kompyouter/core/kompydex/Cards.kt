@@ -20,6 +20,12 @@ enum class Diagram {
     NumberedGap,
     NameToAddress,
     CrowdedRoad,
+    MainPointers,
+    CrossedOutBoxes,
+    TwoShelves,
+    CompactedRow,
+    FrameStack,
+    OverflowingBox,
 }
 
 sealed interface CardDetail {
@@ -238,6 +244,68 @@ object Cards {
                 "That's... a LOT of packets.",
             ),
             CardDetail.Item(49, "Docks fragment", "Arrived by express. Right address, for once."),
+            CardDetail.Concept(
+                18,
+                "Memory and references",
+                "A program keeps its data in memory, and variables **point** to it. One piece of data can be pointed to by many variables.",
+                "two contacts in your phone can share the same photo.",
+                Diagram.MainPointers,
+                "Sweep.",
+            ),
+            CardDetail.Concept(
+                19,
+                "Garbage collection",
+                "The **garbage collector** follows every pointer starting from the program's variables. Anything it can't reach is garbage and its memory is reused.",
+                "Kotlin, Java, Python and JavaScript all clean up memory automatically.",
+                Diagram.CrossedOutBoxes,
+                "Sweep (second clear).",
+            ),
+            CardDetail.Concept(
+                20,
+                "Caching",
+                "Main memory is slow compared to the processor, so the processor keeps recently used data in a small, fast **cache** right next to it. Programs reuse the same data a lot, so the cache usually has it.",
+                "your browser also caches images so pages you revisit load faster.",
+                Diagram.TwoShelves,
+                "Cache Catch.",
+            ),
+            CardDetail.Concept(
+                21,
+                "Fragmentation",
+                "After lots of saving and deleting, free space ends up split into small gaps. A big file needs one long space, so data is moved together to make room.",
+                "old hard drives were \"defragmented\" to speed them up.",
+                Diagram.CompactedRow,
+                "Defrag.",
+            ),
+            CardDetail.Concept(
+                22,
+                "The call stack",
+                "Each function call puts a **frame** on top of the stack; returning takes the top one off. The last call in is always the first out.",
+                "a program that calls itself forever hits a **stack overflow** and crashes.",
+                Diagram.FrameStack,
+                "Stack Tower.",
+            ),
+            CardDetail.Concept(
+                23,
+                "Memory leaks",
+                "A leak is memory a program keeps but never uses again. It grows until the program slows down or runs out of memory.",
+                "the reason restarting an app that has run for days often makes it faster.",
+                Diagram.OverflowingBox,
+                "Boss: Memory Leak.",
+            ),
+            CardDetail.Character(
+                38,
+                "Gary",
+                "garbage collector",
+                "Cleans up after everyone. Tells everyone about it.",
+                "The first garbage collector was written for the Lisp language around 1959.",
+            ),
+            CardDetail.Boss(
+                44,
+                "Memory Leak",
+                "A **memory leak** is memory that's never freed. Leaks pile up until a program slows down or crashes.",
+                "It's leaking faster than I can sweep.",
+            ),
+            CardDetail.Item(50, "Memory fragment", "Found in the junk. Gary says it's \"probably yours\"."),
         ).associateBy { it.number }
 
     val whatJustHappened: Map<MicrogameId, String> =
@@ -272,5 +340,15 @@ object Cards {
                 "You did a **DNS** lookup. Every time you type a website name, a computer looks up the number address behind it.",
             MicrogameId.TrafficJam to
                 "The internet does this all day: routing good traffic and filtering bad traffic, at the same time.",
+            MicrogameId.Sweep to
+                "You were a **garbage collector**. Kotlin and Java programs clean memory this way: anything the program can't reach from its variables can be thrown away.",
+            MicrogameId.CacheCatch to
+                "That was a **cache**. Fetching from main memory is slow, so the processor keeps the things it uses most right next to it.",
+            MicrogameId.Defrag to
+                "You fixed **fragmentation**. Free space split into small gaps is useless for big things, so systems move data together to make room.",
+            MicrogameId.StackTower to
+                "That was the **call stack**. The last function called is always the first to return, which is why it's a stack.",
+            MicrogameId.MemoryLeak to
+                "A **memory leak** is memory that's never freed. Leaks pile up until a program slows down or crashes.",
         )
 }

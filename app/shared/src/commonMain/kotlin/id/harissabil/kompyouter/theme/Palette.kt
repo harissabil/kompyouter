@@ -106,4 +106,13 @@ object Palette {
     val DocksWater = Color(0xFF1B2A5C)
     val DocksShore = Color(0xFF23367A)
     val DocksBelt = Color(0xFF5A5F73)
+    val Chalkboard = Color(0xFF2B2D36)
+    val ChalkLine = Color(0xFF2F313B)
+    val ChalkDash = Color(0xFF5A5D6A)
+    val GaryLid = Color(0xFFA48BFF)
+    val CacheHit = Color(0xFFBFF2C0)
+    val GaryStripe = Color(0xFF6A4FD0)
+    val WarehouseFloor = Color(0xFF3A3D48)
+    val WarehouseRay = Color(0xFF33363F)
+    val LibraryDoor = Color(0xFF5C3A26)
 }

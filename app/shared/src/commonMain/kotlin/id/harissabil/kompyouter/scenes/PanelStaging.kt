@@ -165,11 +165,53 @@ fun bubbleSpots(art: PanelArt): List<BubbleSpot> =
         PanelArt.PinkFootprints -> {
             listOf(spot(60f, 100f, 540f, 34f, TailSpot.Down(220f)))
         }
+
+        PanelArt.BuriedWarehouse -> {
+            listOf(spot(620f, 90f, 470f, 36f, TailSpot.Down(40f)))
+        }
+
+        PanelArt.GaryClimbsOut -> {
+            listOf(
+                spot(760f, 110f, 430f, 34f, TailSpot.Left(60f)),
+                spot(760f, 330f, 430f, 34f, TailSpot.Left(50f)),
+            )
+        }
+
+        PanelArt.GlitchFakeArrows -> {
+            listOf(spot(820f, 470f, 420f, 40f, TailSpot.None))
+        }
+
+        PanelArt.BigBroom -> {
+            listOf(
+                spot(330f, 60f, 480f, 32f, TailSpot.Down(60f)),
+                spot(520f, 230f, 500f, 30f, TailSpot.Down(30f)),
+            )
+        }
+
+        PanelArt.GaryGlares -> {
+            listOf(spot(240f, 540f, 340f, 30f, TailSpot.Left(20f)), spot(860f, 170f, 330f, 40f, TailSpot.Left(50f)))
+        }
+
+        PanelArt.SpotlessWarehouse -> {
+            listOf(spot(640f, 140f, 320f, 40f, TailSpot.Down(220f)))
+        }
+
+        PanelArt.FragmentSlide -> {
+            listOf(spot(340f, 70f, 440f, 32f, TailSpot.Down(60f)), spot(240f, 540f, 460f, 28f, TailSpot.Left(20f)))
+        }
+
+        PanelArt.GaryArmsFolded -> {
+            listOf(spot(860f, 240f, 300f, 44f, TailSpot.Left(40f)))
+        }
+
+        PanelArt.BroomAtLibrary -> {
+            listOf(spot(60f, 80f, 560f, 30f, TailSpot.Down(260f)))
+        }
     }
 
 fun insetFace(art: PanelArt): KompyFace =
     when (art) {
-        PanelArt.YouBuilt, PanelArt.ChipShard, PanelArt.NapkinFragment -> KompyFace.Happy
+        PanelArt.YouBuilt, PanelArt.ChipShard, PanelArt.NapkinFragment, PanelArt.FragmentSlide -> KompyFace.Happy
 
         PanelArt.NameTagTicket -> KompyFace.Shocked
 
@@ -181,7 +223,9 @@ fun insetFace(art: PanelArt): KompyFace =
         PanelArt.DinerSwamped, PanelArt.JammedRail, PanelArt.MilkshakeBooth, PanelArt.TuesdayTrays,
         PanelArt.StovesSizzling, PanelArt.AlmostSat, PanelArt.DocksNight,
         PanelArt.ScribbledLabel, PanelArt.GlitchPostman, PanelArt.PaxOffersBoard, PanelArt.MailInLines,
-        PanelArt.FragmentToss, PanelArt.PinkFootprints,
+        PanelArt.FragmentToss, PanelArt.PinkFootprints, PanelArt.BuriedWarehouse, PanelArt.GaryClimbsOut,
+        PanelArt.GlitchFakeArrows, PanelArt.BigBroom, PanelArt.GaryGlares, PanelArt.SpotlessWarehouse,
+        PanelArt.GaryArmsFolded, PanelArt.BroomAtLibrary,
         -> KompyFace.Smirk
     }
 
@@ -225,5 +269,14 @@ fun DrawScope.drawPanelArt(
         PanelArt.MailInLines -> drawMailInLines(screen, bounce, measurer, type)
         PanelArt.FragmentToss -> drawFragmentToss(screen, bounce)
         PanelArt.PinkFootprints -> drawFootprints(screen, bounce, measurer, type)
+        PanelArt.BuriedWarehouse -> drawBuriedWarehouse(screen, bounce)
+        PanelArt.GaryClimbsOut -> drawGaryClimbsOut(screen, bounce)
+        PanelArt.GlitchFakeArrows -> drawGlitchFakeArrows(screen, idle, measurer, type)
+        PanelArt.BigBroom -> drawBigBroom(screen, bounce)
+        PanelArt.GaryGlares -> drawGaryGlares(screen, bounce)
+        PanelArt.SpotlessWarehouse -> drawSpotlessWarehouse(screen, bounce)
+        PanelArt.FragmentSlide -> drawFragmentSlide(screen, bounce)
+        PanelArt.GaryArmsFolded -> drawGaryArmsFolded(screen, bounce)
+        PanelArt.BroomAtLibrary -> drawBroomAtLibrary(screen, idle, bounce, measurer, type)
     }
 }

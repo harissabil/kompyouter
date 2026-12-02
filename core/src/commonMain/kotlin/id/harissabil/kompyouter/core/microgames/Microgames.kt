@@ -10,6 +10,16 @@ import id.harissabil.kompyouter.core.game.Outcome
 import id.harissabil.kompyouter.core.game.Rules
 import id.harissabil.kompyouter.core.game.Tempo
 import id.harissabil.kompyouter.core.game.Timed
+import id.harissabil.kompyouter.core.microgames.memory.CacheCatch
+import id.harissabil.kompyouter.core.microgames.memory.CacheCatchRound
+import id.harissabil.kompyouter.core.microgames.memory.Defrag
+import id.harissabil.kompyouter.core.microgames.memory.DefragRound
+import id.harissabil.kompyouter.core.microgames.memory.MemoryLeak
+import id.harissabil.kompyouter.core.microgames.memory.MemoryLeakRound
+import id.harissabil.kompyouter.core.microgames.memory.StackTower
+import id.harissabil.kompyouter.core.microgames.memory.StackTowerRound
+import id.harissabil.kompyouter.core.microgames.memory.Sweep
+import id.harissabil.kompyouter.core.microgames.memory.SweepRound
 import id.harissabil.kompyouter.core.microgames.network.Firewall
 import id.harissabil.kompyouter.core.microgames.network.FirewallRound
 import id.harissabil.kompyouter.core.microgames.network.LostPacket
@@ -181,6 +191,46 @@ data class TrafficJamPlay(
     override fun next(round: TrafficJamRound) = TrafficJamPlay(round)
 }
 
+data class SweepPlay(
+    override val round: SweepRound,
+) : MicrogamePlay<SweepRound>() {
+    override val microgame = Sweep
+
+    override fun next(round: SweepRound) = SweepPlay(round)
+}
+
+data class CacheCatchPlay(
+    override val round: CacheCatchRound,
+) : MicrogamePlay<CacheCatchRound>() {
+    override val microgame = CacheCatch
+
+    override fun next(round: CacheCatchRound) = CacheCatchPlay(round)
+}
+
+data class DefragPlay(
+    override val round: DefragRound,
+) : MicrogamePlay<DefragRound>() {
+    override val microgame = Defrag
+
+    override fun next(round: DefragRound) = DefragPlay(round)
+}
+
+data class StackTowerPlay(
+    override val round: StackTowerRound,
+) : MicrogamePlay<StackTowerRound>() {
+    override val microgame = StackTower
+
+    override fun next(round: StackTowerRound) = StackTowerPlay(round)
+}
+
+data class MemoryLeakPlay(
+    override val round: MemoryLeakRound,
+) : MicrogamePlay<MemoryLeakRound>() {
+    override val microgame = MemoryLeak
+
+    override fun next(round: MemoryLeakRound) = MemoryLeakPlay(round)
+}
+
 object Microgames : Rules<MicrogamePlay<*>> {
     val siliconStreet =
         DistrictPlan(
@@ -203,11 +253,19 @@ object Microgames : Rules<MicrogamePlay<*>> {
             boss = MicrogameId.TrafficJam,
         )
 
+    val memoryLane =
+        DistrictPlan(
+            district = District.MemoryLane,
+            pool = listOf(MicrogameId.Sweep, MicrogameId.CacheCatch, MicrogameId.Defrag, MicrogameId.StackTower),
+            boss = MicrogameId.MemoryLeak,
+        )
+
     val plans: Map<District, DistrictPlan> =
         mapOf(
             District.SiliconStreet to siliconStreet,
             District.OsDiner to osDiner,
             District.NetworkDocks to networkDocks,
+            District.MemoryLane to memoryLane,
         )
 
     override fun start(
@@ -232,6 +290,11 @@ object Microgames : Rules<MicrogamePlay<*>> {
             MicrogameId.LostPacket -> LostPacketPlay(LostPacket.start(seed, tempo, level))
             MicrogameId.NameLookup -> NameLookupPlay(NameLookup.start(seed, tempo, level))
             MicrogameId.TrafficJam -> TrafficJamPlay(TrafficJam.start(seed, tempo, level))
+            MicrogameId.Sweep -> SweepPlay(Sweep.start(seed, tempo, level))
+            MicrogameId.CacheCatch -> CacheCatchPlay(CacheCatch.start(seed, tempo, level))
+            MicrogameId.Defrag -> DefragPlay(Defrag.start(seed, tempo, level))
+            MicrogameId.StackTower -> StackTowerPlay(StackTower.start(seed, tempo, level))
+            MicrogameId.MemoryLeak -> MemoryLeakPlay(MemoryLeak.start(seed, tempo, level))
         }
 
     override fun tick(

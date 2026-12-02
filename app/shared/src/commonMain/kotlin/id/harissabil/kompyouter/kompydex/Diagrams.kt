@@ -1,5 +1,6 @@
 package id.harissabil.kompyouter.kompydex
 
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -11,8 +12,10 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.font.FontWeight
 import id.harissabil.kompyouter.core.game.MicrogameId
 import id.harissabil.kompyouter.core.kompydex.Diagram
+import id.harissabil.kompyouter.core.microgames.memory.Heap
 import id.harissabil.kompyouter.core.microgames.network.Mark
 import id.harissabil.kompyouter.core.story.Labels
 import id.harissabil.kompyouter.microgames.drawLetter
@@ -27,6 +30,7 @@ import id.harissabil.kompyouter.theme.inkLine
 import id.harissabil.kompyouter.theme.inkOval
 import id.harissabil.kompyouter.theme.inkPath
 import id.harissabil.kompyouter.theme.inkRect
+import id.harissabil.kompyouter.theme.inkStroke
 import id.harissabil.kompyouter.theme.svgPath
 
 private const val DIAGRAM_WIDTH = 240f
@@ -50,6 +54,14 @@ private val waitArcs = svgPath("M92 40 Q120 18 148 40 M148 70 Q120 92 92 70")
 private val waitHeads = svgPath("M138 34 L148 40 L140 50 M102 76 L92 70 L100 60")
 private val serveArrow = svgPath("M200 54 V38 M192 46 L200 38 L208 46")
 private val risingEdges = listOf(40f, 120f, 200f)
+private val pointerArrows = svgPath("M72 50 L136 30 M72 60 L136 80 M164 42 V66")
+private val pointerHeads = svgPath("M126 28 L136 30 L128 38 M126 76 L136 80 L128 86 M158 58 L164 66 L170 58")
+private val chainArrows = svgPath("M72 55 H98")
+private val chainHeads = svgPath("M90 49 L98 55 L90 61")
+private val crossOut = svgPath("M180 43 L212 67 M212 43 L180 67")
+private val compactArrow = svgPath("M120 40 V66 M112 58 L120 66 L128 58")
+private val spill = svgPath("M64 46 Q120 30 176 46")
+private val gapRow = listOf(true, false, true, true, false, true)
 
 fun diagramFor(microgame: MicrogameId): Diagram =
     when (microgame) {
@@ -68,6 +80,11 @@ fun diagramFor(microgame: MicrogameId): Diagram =
         MicrogameId.LostPacket -> Diagram.NumberedGap
         MicrogameId.NameLookup -> Diagram.NameToAddress
         MicrogameId.TrafficJam -> Diagram.CrowdedRoad
+        MicrogameId.Sweep -> Diagram.CrossedOutBoxes
+        MicrogameId.CacheCatch -> Diagram.TwoShelves
+        MicrogameId.Defrag -> Diagram.CompactedRow
+        MicrogameId.StackTower -> Diagram.FrameStack
+        MicrogameId.MemoryLeak -> Diagram.OverflowingBox
     }
 
 fun DrawScope.drawDiagram(
@@ -101,6 +118,12 @@ private fun backing(diagram: Diagram): Color =
         Diagram.CrowdedRoad,
         -> {
             Palette.PaxBlue
+        }
+
+        Diagram.MainPointers, Diagram.CrossedOutBoxes, Diagram.TwoShelves, Diagram.CompactedRow, Diagram.FrameStack,
+        Diagram.OverflowingBox,
+        -> {
+            Palette.Chalkboard
         }
     }
 
@@ -193,6 +216,71 @@ private fun DrawScope.drawDiagramContent(
             inkPath(interruptBolt, Palette.BitsyYellow, Ink.THIN)
             inkRect(160f, 40f, 64f, 52f, Palette.Pot, Ink.THIN, radius = 6f)
             inkRect(176f, 54f, 32f, 24f, Palette.RailGrey, 3f, radius = 3f)
+        }
+
+        Diagram.MainPointers -> {
+            drawMainBox(measurer, type)
+            drawChalkSquare(150f, 30f)
+            drawChalkSquare(150f, 80f)
+            inkLine(pointerArrows, 4f, Palette.White)
+            inkLine(pointerHeads, 4f, Palette.White)
+        }
+
+        Diagram.CrossedOutBoxes -> {
+            drawMainBox(measurer, type)
+            drawChalkSquare(120f, 55f)
+            inkLine(chainArrows, 4f, Palette.White)
+            inkLine(chainHeads, 4f, Palette.White)
+            drawRoundRect(
+                Palette.ChalkDash,
+                Offset(180f, 43f),
+                Size(32f, 24f),
+                CornerRadius(4f),
+                style = inkStroke(3f, floatArrayOf(5f, 4f)),
+            )
+            inkLine(crossOut, 4f, Palette.GlitchPink)
+        }
+
+        Diagram.TwoShelves -> {
+            inkRect(10f, 36f, 40f, 40f, Palette.LampOff, Ink.THIN, radius = 6f)
+            inkRect(60f, 36f, 44f, 40f, Palette.CacheHit, Ink.THIN, radius = 6f)
+            inkRect(128f, 12f, 102f, 86f, Palette.Chalkboard, Ink.THIN, radius = 6f)
+            listOf(40f, 68f).forEach { y ->
+                drawLine(Palette.White, Offset(134f, y), Offset(224f, y), strokeWidth = 3f)
+            }
+            listOf(138f, 164f, 190f).forEach { x ->
+                inkRect(x, 18f, 20f, 20f, Palette.RailGrey, 3f, radius = 3f)
+                inkRect(x, 46f, 20f, 20f, Palette.RailGrey, 3f, radius = 3f)
+            }
+            inkRect(70f, 46f, 24f, 20f, Palette.RailGrey, 3f, radius = 3f)
+        }
+
+        Diagram.CompactedRow -> {
+            gapRow.forEachIndexed { index, filled ->
+                if (filled) inkRect(48f + index * 24f, 12f, 22f, 22f, Palette.PaxBlue, 3f, radius = 4f)
+            }
+            repeat(
+                gapRow.count { it },
+            ) { index -> inkRect(48f + index * 24f, 74f, 22f, 22f, Palette.PaxBlue, 3f, radius = 4f) }
+            inkLine(compactArrow, 4f, Palette.White)
+        }
+
+        Diagram.FrameStack -> {
+            repeat(4) { level ->
+                val top = 84f - level * 22f
+                inkRect(70f, top, 100f, 18f, if (level == 3) Palette.KompyLime else Palette.Case, 3f, radius = 4f)
+            }
+        }
+
+        Diagram.OverflowingBox -> {
+            inkRect(70f, 52f, 100f, 50f, Palette.Case, Ink.THIN, radius = 6f)
+            listOf(
+                Triple(84f, 30f, Palette.BitsyYellow),
+                Triple(112f, 22f, Palette.GlitchCyan),
+                Triple(140f, 32f, Palette.GlitchPink),
+                Triple(176f, 70f, Palette.BitsyYellow),
+            ).forEach { (x, y, color) -> inkRect(x, y, 22f, 22f, color, 3f, radius = 4f) }
+            inkLine(spill, 3f, Palette.White, floatArrayOf(4f, 6f))
         }
 
         Diagram.WaitingLoop -> {
@@ -293,4 +381,30 @@ private fun DrawScope.drawDiagramCustomer(
     inkCircle(center.x, center.y, 16f, face, Ink.THIN)
     drawCircle(Palette.Ink, 2.5f, center + Offset(-5f, -2f))
     drawCircle(Palette.Ink, 2.5f, center + Offset(5f, -2f))
+}
+
+private fun DrawScope.drawMainBox(
+    measurer: TextMeasurer,
+    type: GameType,
+) {
+    inkRect(12f, 40f, 58f, 30f, Palette.Case, Ink.HAIRLINE, radius = 6f)
+    drawSticker(
+        measurer,
+        Heap.ROOT_NAME,
+        Sticker(type.body, 18f, Palette.Ink, outline = 0f, shadow = 0f, weight = FontWeight.ExtraBold),
+        Offset(41f, 56f),
+    )
+}
+
+private fun DrawScope.drawChalkSquare(
+    centerX: Float,
+    centerY: Float,
+) {
+    drawRoundRect(
+        Palette.White,
+        Offset(centerX - 16f, centerY - 12f),
+        Size(32f, 24f),
+        CornerRadius(4f),
+        style = inkStroke(3f),
+    )
 }

@@ -65,6 +65,11 @@ enum class MicrogameId {
     LostPacket,
     NameLookup,
     TrafficJam,
+    Sweep,
+    CacheCatch,
+    Defrag,
+    StackTower,
+    MemoryLeak,
 }
 
 enum class District { SiliconStreet, OsDiner, NetworkDocks, MemoryLane, CodeLibrary }

@@ -3,7 +3,7 @@ package id.harissabil.kompyouter.core.story
 import id.harissabil.kompyouter.core.game.District
 import kotlin.random.Random
 
-enum class Speaker { Kompy, Bitsy, Sched, Pax, Glitch }
+enum class Speaker { Kompy, Bitsy, Sched, Pax, Gary, Glitch }
 
 data class Line(
     val speaker: Speaker,
@@ -46,6 +46,15 @@ enum class PanelArt {
     MailInLines,
     FragmentToss,
     PinkFootprints,
+    BuriedWarehouse,
+    GaryClimbsOut,
+    GlitchFakeArrows,
+    BigBroom,
+    GaryGlares,
+    SpotlessWarehouse,
+    FragmentSlide,
+    GaryArmsFolded,
+    BroomAtLibrary,
 }
 
 data class Panel(
@@ -96,6 +105,7 @@ object Script {
             Speaker.Bitsy -> "Bitsy"
             Speaker.Sched -> "Sched"
             Speaker.Pax -> "Pax"
+            Speaker.Gary -> "Gary"
             Speaker.Glitch -> "Glitch"
         }
 
@@ -336,6 +346,84 @@ object Script {
                 ),
         )
 
+    val memoryLane =
+        DistrictScript(
+            host = Speaker.Gary,
+            introCard =
+                IntroCard(
+                    name = "Gary",
+                    tag = "Memory Lane · garbage collector",
+                    bio = "Cleans up after everyone. Tells everyone about it.",
+                ),
+            intro =
+                listOf(
+                    Panel(
+                        Layout.Wide,
+                        PanelArt.BuriedWarehouse,
+                        listOf(Line(Speaker.Gary, "Who. Left. All. This. Here.")),
+                    ),
+                    Panel(
+                        Layout.Close,
+                        PanelArt.GaryClimbsOut,
+                        listOf(
+                            Line(Speaker.Gary, "Half of this is junk. Half is in use."),
+                            Line(Speaker.Gary, "Someone mixed them up on purpose."),
+                        ),
+                    ),
+                    Panel(
+                        Layout.Close,
+                        PanelArt.GlitchFakeArrows,
+                        listOf(Line(Speaker.Glitch, "everything is important. trust me_")),
+                    ),
+                    Panel(
+                        Layout.Two,
+                        PanelArt.BigBroom,
+                        listOf(
+                            Line(Speaker.Gary, "Rule one: if main can't reach it, it's junk."),
+                            Line(Speaker.Gary, "Sweep something in use and we crash. Then I'm angry."),
+                        ),
+                    ),
+                    Panel(
+                        Layout.Close,
+                        PanelArt.GaryGlares,
+                        listOf(Line(Speaker.Kompy, "He's always angry."), Line(Speaker.Gary, "I heard that.")),
+                        inset = Speaker.Kompy,
+                    ),
+                ),
+            bossIntro =
+                listOf(
+                    Line(Speaker.Gary, "It's leaking faster than I can sweep."),
+                    Line(Speaker.Glitch, "drip drip_"),
+                ),
+            outro =
+                listOf(
+                    Panel(Layout.Wide, PanelArt.SpotlessWarehouse, listOf(Line(Speaker.Gary, "Hm. Not bad."))),
+                    Panel(
+                        Layout.Two,
+                        PanelArt.FragmentSlide,
+                        listOf(
+                            Line(Speaker.Gary, "Found this in the junk. Probably yours."),
+                            Line(Speaker.Kompy, "That's Gary for \"thank you.\""),
+                        ),
+                        inset = Speaker.Kompy,
+                    ),
+                    Panel(Layout.Close, PanelArt.GaryArmsFolded, listOf(Line(Speaker.Gary, "It is not."))),
+                    Panel(
+                        Layout.Wide,
+                        PanelArt.BroomAtLibrary,
+                        listOf(Line(Speaker.Gary, "Your bug went into the Code Library. Wipe your feet.")),
+                    ),
+                ),
+            lines =
+                HostLines(
+                    win = listOf("Hm.", "Fine.", "That'll do."),
+                    loss = listOf("Ugh.", "Crashed it.", "I'm not cleaning that."),
+                    speedUp = "Oh, now it gets busy.",
+                    lastLife = "Careful. I mean it.",
+                    stageClear = "Clean. Clean enough.",
+                ),
+        )
+
     val prologue =
         listOf(
             Panel(
@@ -423,6 +511,7 @@ object Script {
             District.SiliconStreet to siliconStreet,
             District.OsDiner to osDiner,
             District.NetworkDocks to networkDocks,
+            District.MemoryLane to memoryLane,
         )
 
     fun pick(

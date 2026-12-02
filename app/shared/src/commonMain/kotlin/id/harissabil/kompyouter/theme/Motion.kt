@@ -48,6 +48,9 @@ object Motion {
     const val PADLOCK_BOUNCE_UNITS = 5f
     const val PADLOCK_BOUNCE_MILLIS = 360
     const val PADLOCK_POP_MILLIS = 240L
+    const val ERASER_MILLIS = 900L
+    const val ERASER_RUB_MILLIS = 60f
+    const val DRIP_MILLIS = 300
     const val BLINK_MILLIS = 120
     const val DOT_DRIFT_PER_SECOND = 12f
     const val LOGO_WOBBLE_PERIOD_MILLIS = 2000

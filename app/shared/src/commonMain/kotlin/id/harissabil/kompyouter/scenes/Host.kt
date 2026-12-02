@@ -10,6 +10,8 @@ import androidx.compose.ui.text.TextMeasurer
 import id.harissabil.kompyouter.art.BITSY_FOOT_Y
 import id.harissabil.kompyouter.art.BITSY_WIDTH
 import id.harissabil.kompyouter.art.BitsyMood
+import id.harissabil.kompyouter.art.GARY_WIDTH
+import id.harissabil.kompyouter.art.GaryMood
 import id.harissabil.kompyouter.art.PAX_WIDTH
 import id.harissabil.kompyouter.art.PaxFace
 import id.harissabil.kompyouter.art.SCHED_FOOT_Y
@@ -17,6 +19,8 @@ import id.harissabil.kompyouter.art.SCHED_WIDTH
 import id.harissabil.kompyouter.art.SchedMood
 import id.harissabil.kompyouter.art.drawBitsy
 import id.harissabil.kompyouter.art.drawBitsyIcon
+import id.harissabil.kompyouter.art.drawGaryAt
+import id.harissabil.kompyouter.art.drawGaryIcon
 import id.harissabil.kompyouter.art.drawPaxHero
 import id.harissabil.kompyouter.art.drawPaxIcon
 import id.harissabil.kompyouter.art.drawPaxMapBadge
@@ -38,7 +42,7 @@ import id.harissabil.kompyouter.theme.inkRect
 import id.harissabil.kompyouter.theme.inkStroke
 import id.harissabil.kompyouter.theme.svgPath
 
-enum class Host { Bitsy, Sched, Pax }
+enum class Host { Bitsy, Sched, Pax, Gary }
 
 enum class HostMood { Ready, Happy, Panicked, Speedy }
 
@@ -51,7 +55,12 @@ data class HostColors(
 )
 
 private val hosts =
-    mapOf(District.SiliconStreet to Host.Bitsy, District.OsDiner to Host.Sched, District.NetworkDocks to Host.Pax)
+    mapOf(
+        District.SiliconStreet to Host.Bitsy,
+        District.OsDiner to Host.Sched,
+        District.NetworkDocks to Host.Pax,
+        District.MemoryLane to Host.Gary,
+    )
 
 fun hostOf(district: District): Host = hosts.getValue(district)
 
@@ -61,6 +70,7 @@ val Host.speaker: Speaker
             Host.Bitsy -> Speaker.Bitsy
             Host.Sched -> Speaker.Sched
             Host.Pax -> Speaker.Pax
+            Host.Gary -> Speaker.Gary
         }
 
 val Host.colors: HostColors
@@ -93,6 +103,16 @@ val Host.colors: HostColors
                     Palette.PaxBlueDeep,
                     Palette.BitsyYellow,
                     Palette.YellowDot,
+                )
+            }
+
+            Host.Gary -> {
+                HostColors(
+                    Palette.GaryLid,
+                    Palette.GaryPurple,
+                    Palette.GaryStripe,
+                    Palette.Cream,
+                    Palette.CaseShade,
                 )
             }
         }
@@ -128,6 +148,13 @@ private fun bitsyMood(mood: HostMood): BitsyMood =
         HostMood.Speedy -> BitsyMood.Grin
     }
 
+private fun garyMood(mood: HostMood): GaryMood =
+    when (mood) {
+        HostMood.Ready, HostMood.Speedy -> GaryMood.Grumpy
+        HostMood.Happy -> GaryMood.Smile
+        HostMood.Panicked -> GaryMood.StillInUse
+    }
+
 private fun paxFace(mood: HostMood): PaxFace =
     when (mood) {
         HostMood.Ready, HostMood.Speedy -> PaxFace.Speedy
@@ -160,6 +187,15 @@ fun DrawScope.drawHostStage(
             }
         }
 
+        Host.Gary -> {
+            val unit = size / PAX_WIDTH
+            val feet = Offset(topLeft.x + size / 2, topLeft.y + 330f * unit)
+            val garyScale = size * 0.74f / GARY_WIDTH
+            rotate(wobbleDegrees, feet) {
+                scale(2f - squash, squash, feet) { drawGaryAt(feet, garyScale, garyMood(mood), blink, broom = true) }
+            }
+        }
+
         Host.Bitsy -> {
             val unit = size / PAX_WIDTH
             val feet = Offset(topLeft.x + size / 2, topLeft.y + 330f * unit)
@@ -184,6 +220,7 @@ fun DrawScope.drawHostIcon(
         Host.Bitsy -> drawBitsyIcon(center)
         Host.Sched -> drawSchedIcon(center)
         Host.Pax -> drawPaxIcon(center)
+        Host.Gary -> drawGaryIcon(center)
     }
 }
 
@@ -206,6 +243,14 @@ fun DrawScope.drawLifeIcon(
                 inkRect(9f, 0f, 46f, 46f, host.colors.backDeep, 5f, radius = 23f, dashes = floatArrayOf(4f, 10f))
             } else {
                 drawPlate(Offset(32f, 23f), 23f, Palette.White, 5f)
+            }
+        }
+
+        Host.Gary -> {
+            if (lost) {
+                inkRect(12f, 4f, 40f, 40f, host.colors.backDeep, 5f, radius = 8f, dashes = floatArrayOf(4f, 10f))
+            } else {
+                inkRect(12f, 4f, 40f, 40f, Palette.GaryLid, 5f, radius = 8f)
             }
         }
 
@@ -247,6 +292,13 @@ fun DrawScope.drawHostFlyer(
             drawPlate(center, 38f, if (index % 2 == 0) Palette.White else Palette.Cream, Ink.REGULAR)
         }
 
+        Host.Gary -> {
+            val junk = listOf(Palette.BitsyYellow, Palette.GlitchCyan, Palette.GlitchPink)
+            rotate(if (index % 2 == 0) -14f else 12f, center) {
+                inkRect(center.x - 30f, center.y - 30f, 60f, 60f, junk[index % junk.size], Ink.REGULAR, 10f)
+            }
+        }
+
         Host.Bitsy -> {
             drawSticker(
                 measurer,
@@ -276,6 +328,10 @@ fun DrawScope.drawHostBossFace(
         Host.Sched -> {
             drawSchedFeetAt(Offset(130f, 300f), 0.95f, SchedMood.Starving, false)
         }
+
+        Host.Gary -> {
+            drawGaryAt(Offset(130f, 300f), 0.95f, GaryMood.StillInUse, false, broom = false)
+        }
     }
 }
 
@@ -296,6 +352,14 @@ fun DrawScope.drawHostHero(
         Host.Sched -> {
             val feet = topLeft + Offset(230f, 520f)
             rotate(tiltDegrees + waveDegrees * 0.2f, feet) { drawSchedFeetAt(feet, 1.5f, SchedMood.Happy, blink) }
+        }
+
+        Host.Gary -> {
+            val feet = topLeft + Offset(230f, 520f)
+            rotate(
+                tiltDegrees + waveDegrees * 0.2f,
+                feet,
+            ) { drawGaryAt(feet, 1.5f, GaryMood.Smile, blink, broom = true) }
         }
 
         Host.Bitsy -> {
@@ -326,6 +390,11 @@ fun DrawScope.drawHostPortrait(
             drawSchedFeetAt(topLeft + Offset(52f, 100f), 0.26f, SchedMood.OnIt, blink)
         }
 
+        Host.Gary -> {
+            inkCircle(topLeft.x + 52f, topLeft.y + 52f, 46f, Palette.GaryLid, 7f)
+            drawGaryAt(topLeft + Offset(52f, 96f), 0.27f, GaryMood.Grumpy, blink, broom = false)
+        }
+
         Host.Bitsy -> {
             inkCircle(topLeft.x + 52f, topLeft.y + 52f, 46f, Palette.KompyLime, 7f)
             translate(topLeft.x + 52f - 120f * 0.3f, topLeft.y + 18f) {
@@ -351,6 +420,11 @@ fun DrawScope.drawHostBadge(
             drawSchedFeetAt(center + Offset(0f, 36f), 0.21f, SchedMood.OnIt, false)
         }
 
+        Host.Gary -> {
+            inkCircle(center.x, center.y, 40f, Palette.Cream, 7f)
+            drawGaryAt(center + Offset(0f, 34f), 0.22f, GaryMood.Grumpy, false, broom = false)
+        }
+
         Host.Bitsy -> {
             inkCircle(center.x, center.y, 40f, Palette.Cream, 7f)
             translate(center.x - 120f * 0.24f, center.y - 34f) {
@@ -369,6 +443,10 @@ fun DrawScope.drawHostCardDecor(
     when (host) {
         Host.Pax -> {
             drawLetter()
+        }
+
+        Host.Gary -> {
+            rotate(-16f, Offset(102f, 102f)) { inkRect(66f, 66f, 72f, 72f, Palette.BitsyYellow, 7f, radius = 12f) }
         }
 
         Host.Sched -> {

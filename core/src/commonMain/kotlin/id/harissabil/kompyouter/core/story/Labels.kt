@@ -3,8 +3,10 @@ package id.harissabil.kompyouter.core.story
 import id.harissabil.kompyouter.core.game.District
 import id.harissabil.kompyouter.core.game.MicrogameId
 import id.harissabil.kompyouter.core.microgames.BitFlipPlay
+import id.harissabil.kompyouter.core.microgames.CacheCatchPlay
 import id.harissabil.kompyouter.core.microgames.ClockTickPlay
 import id.harissabil.kompyouter.core.microgames.CoreJugglePlay
+import id.harissabil.kompyouter.core.microgames.DefragPlay
 import id.harissabil.kompyouter.core.microgames.DinnerRushPlay
 import id.harissabil.kompyouter.core.microgames.FirewallPlay
 import id.harissabil.kompyouter.core.microgames.FullAdderPlay
@@ -12,10 +14,13 @@ import id.harissabil.kompyouter.core.microgames.GateKeeperPlay
 import id.harissabil.kompyouter.core.microgames.InterruptPlay
 import id.harissabil.kompyouter.core.microgames.LockItPlay
 import id.harissabil.kompyouter.core.microgames.LostPacketPlay
+import id.harissabil.kompyouter.core.microgames.MemoryLeakPlay
 import id.harissabil.kompyouter.core.microgames.MicrogamePlay
 import id.harissabil.kompyouter.core.microgames.NameLookupPlay
 import id.harissabil.kompyouter.core.microgames.PacketRushPlay
 import id.harissabil.kompyouter.core.microgames.PixelMixPlay
+import id.harissabil.kompyouter.core.microgames.StackTowerPlay
+import id.harissabil.kompyouter.core.microgames.SweepPlay
 import id.harissabil.kompyouter.core.microgames.TrafficJamPlay
 import id.harissabil.kompyouter.core.microgames.UntanglePlay
 import id.harissabil.kompyouter.core.microgames.silicon.Channel
@@ -106,6 +111,7 @@ object Labels {
         const val GATE_OR = "OR"
         const val GATE_NOT = "NOT"
         const val LAUGH = "ha"
+        const val LIBRARY = "LIBRARY"
         const val SIGN_OPEN = "OPEN"
         const val SIGN_OPEN_FLIPPED = "0PEN"
         const val SIGN_OPEN_GLITCHED = "O9EN"
@@ -159,6 +165,30 @@ object Labels {
         const val WHAT_JUST_HAPPENED = "What just happened?"
     }
 
+    object Memory {
+        const val START = "start"
+        const val CPU = "CPU"
+        const val WILL_ASK_FOR = "will ask for"
+        const val TAP_TO_KEEP = "memory: tap to keep"
+        const val RETURN_ORDER = "return order"
+        const val FULL = "FULL"
+        val callOrder = listOf("1st", "2nd")
+
+        fun cacheSlots(slots: Int): String = "cache: $slots slots"
+
+        fun hitsNeeded(
+            target: Int,
+            total: Int,
+        ): String = "need $target of $total"
+
+        fun hitCount(
+            hits: Int,
+            target: Int,
+        ): String = "$hits of $target"
+
+        fun newFileNeeds(blocks: Int): String = "new file needs $blocks blocks in a row"
+    }
+
     object System {
         const val ROTATE_DEVICE = "Turn your device sideways"
     }
@@ -189,6 +219,11 @@ object Labels {
             is LostPacketPlay -> "Resend!"
             is NameLookupPlay -> "Look it up!"
             is TrafficJamPlay -> "Clear the jam!"
+            is SweepPlay -> "Sweep!"
+            is CacheCatchPlay -> "Keep it close!"
+            is DefragPlay -> "Defrag!"
+            is StackTowerPlay -> "Return!"
+            is MemoryLeakPlay -> "Plug the leak!"
         }
 
     fun microgame(microgame: MicrogameId): String =
@@ -208,5 +243,10 @@ object Labels {
             MicrogameId.LostPacket -> "Lost Packet"
             MicrogameId.NameLookup -> "Name Lookup"
             MicrogameId.TrafficJam -> "Traffic Jam"
+            MicrogameId.Sweep -> "Sweep"
+            MicrogameId.CacheCatch -> "Cache Catch"
+            MicrogameId.Defrag -> "Defrag"
+            MicrogameId.StackTower -> "Stack Tower"
+            MicrogameId.MemoryLeak -> "Memory Leak"
         }
 }

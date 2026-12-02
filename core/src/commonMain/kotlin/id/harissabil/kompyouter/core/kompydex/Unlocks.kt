@@ -22,9 +22,26 @@ object Unlocks {
             MicrogameId.LostPacket to listOf(1 to 15),
             MicrogameId.NameLookup to listOf(1 to 16),
             MicrogameId.TrafficJam to listOf(1 to 17, 1 to 43),
+            MicrogameId.Sweep to listOf(1 to 18, 2 to 19),
+            MicrogameId.CacheCatch to listOf(1 to 20),
+            MicrogameId.Defrag to listOf(1 to 21),
+            MicrogameId.StackTower to listOf(1 to 22),
+            MicrogameId.MemoryLeak to listOf(1 to 23, 1 to 44),
         )
-    private val fragments = mapOf(District.SiliconStreet to 47, District.OsDiner to 48, District.NetworkDocks to 49)
-    private val hosts = mapOf(District.SiliconStreet to 35, District.OsDiner to 36, District.NetworkDocks to 37)
+    private val fragments =
+        mapOf(
+            District.SiliconStreet to 47,
+            District.OsDiner to 48,
+            District.NetworkDocks to 49,
+            District.MemoryLane to 50,
+        )
+    private val hosts =
+        mapOf(
+            District.SiliconStreet to 35,
+            District.OsDiner to 36,
+            District.NetworkDocks to 37,
+            District.MemoryLane to 38,
+        )
 
     fun earned(save: SaveData): Set<Int> =
         buildSet {

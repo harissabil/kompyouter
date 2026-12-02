@@ -3,8 +3,10 @@ package id.harissabil.kompyouter.microgames
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.text.TextMeasurer
 import id.harissabil.kompyouter.core.microgames.BitFlipPlay
+import id.harissabil.kompyouter.core.microgames.CacheCatchPlay
 import id.harissabil.kompyouter.core.microgames.ClockTickPlay
 import id.harissabil.kompyouter.core.microgames.CoreJugglePlay
+import id.harissabil.kompyouter.core.microgames.DefragPlay
 import id.harissabil.kompyouter.core.microgames.DinnerRushPlay
 import id.harissabil.kompyouter.core.microgames.FirewallPlay
 import id.harissabil.kompyouter.core.microgames.FullAdderPlay
@@ -12,10 +14,13 @@ import id.harissabil.kompyouter.core.microgames.GateKeeperPlay
 import id.harissabil.kompyouter.core.microgames.InterruptPlay
 import id.harissabil.kompyouter.core.microgames.LockItPlay
 import id.harissabil.kompyouter.core.microgames.LostPacketPlay
+import id.harissabil.kompyouter.core.microgames.MemoryLeakPlay
 import id.harissabil.kompyouter.core.microgames.MicrogamePlay
 import id.harissabil.kompyouter.core.microgames.NameLookupPlay
 import id.harissabil.kompyouter.core.microgames.PacketRushPlay
 import id.harissabil.kompyouter.core.microgames.PixelMixPlay
+import id.harissabil.kompyouter.core.microgames.StackTowerPlay
+import id.harissabil.kompyouter.core.microgames.SweepPlay
 import id.harissabil.kompyouter.core.microgames.TrafficJamPlay
 import id.harissabil.kompyouter.core.microgames.UntanglePlay
 import id.harissabil.kompyouter.core.microgames.network.Cargo
@@ -53,6 +58,11 @@ fun DrawScope.drawMicrogame(
         is LostPacketPlay -> drawLostPacket(play.round, viewport.screen, measurer, type)
         is NameLookupPlay -> drawNameLookup(play.round, viewport.screen, drag, measurer, type)
         is TrafficJamPlay -> drawTrafficJam(play.round, viewport, effectsMillis, measurer, type, reduceMotion)
+        is SweepPlay -> drawSweep(play.round, viewport.screen, effectsMillis, measurer, type)
+        is CacheCatchPlay -> drawCacheCatch(play.round, viewport.screen, measurer, type)
+        is DefragPlay -> drawDefrag(play.round, viewport.screen, measurer, type)
+        is StackTowerPlay -> drawStackTower(play.round, viewport.screen, effectsMillis, measurer, type)
+        is MemoryLeakPlay -> drawMemoryLeak(play.round, viewport, effectsMillis, measurer, type)
     }
 }
 
@@ -136,6 +146,27 @@ fun MicrogamePlay<*>.tally(): Tally =
 
         is TrafficJamPlay -> {
             Tally(round.packets.count(::jamSuccess), round.wrong)
+        }
+
+        is SweepPlay -> {
+            Tally(round.swept.size, if (round.crashed == null) 0 else 1)
+        }
+
+        is CacheCatchPlay -> {
+            val answered = round.requests.take(round.answered(round.elapsedMillis))
+            Tally(round.cached.size + answered.count { it in round.cached }, answered.count { it !in round.cached })
+        }
+
+        is DefragPlay -> {
+            Tally(round.files.count { round.slideStart(it) == it.start }, 0)
+        }
+
+        is StackTowerPlay -> {
+            Tally(round.returned.size, if (round.wrong == null) 0 else 1)
+        }
+
+        is MemoryLeakPlay -> {
+            Tally(round.swept, if (round.crashed == null) 0 else 1)
         }
     }
 

@@ -481,6 +481,7 @@ private fun stageTrack(
             Host.Bitsy -> Track.Silicon to Track.SiliconBoss
             Host.Sched -> Track.Diner to Track.DinerBoss
             Host.Pax -> Track.Docks to Track.DocksBoss
+            Host.Gary -> Track.Memory to Track.MemoryBoss
         }
     return when (beat) {
         is Beat.BossIntro -> boss
