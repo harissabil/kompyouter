@@ -45,7 +45,7 @@ object SameList : Microgame<SameListRound> {
     const val OPTION_MIDDLE_Y = 440f
     const val OPTION_HALF_WIDTH = 145f
     const val OPTION_HALF_HEIGHT = 48f
-    private val fruit = listOf(Icon.Apple, Icon.Banana, Icon.Cherry)
+    private val fruit = listOf(Icon.Apple, Icon.Banana, Icon.Grapes)
 
     fun optionStep(count: Int): Float = if (count == 2) 150f else 120f
 

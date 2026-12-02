@@ -48,7 +48,8 @@ private val starShape = svgPath("M0 -23 L7 -5 L26 -7 L11 5 L20 23 L0 12 L-20 23 
 private val bananaShape = svgPath("M-16 -14 Q-20 10 0 16 Q18 20 22 6 Q6 10 -2 2 Q-8 -6 -8 -16 Z")
 private val appleStem = svgPath("M0 -12 Q2 -20 6 -22")
 private val appleLeaf = svgPath("M2 -16 Q12 -24 16 -14 Q8 -10 2 -16 Z")
-private val cherryStems = svgPath("M-8 6 Q-4 -12 6 -20 M8 4 Q8 -10 6 -20")
+private val grapeStem = svgPath("M0 -12 Q2 -20 8 -22")
+private val grapes = listOf(-8f to -6f, 6f to -6f, -1f to -4f, -8f to 6f, 6f to 6f, -1f to 8f, -1f to 18f)
 private val leftBooks =
     listOf(
         Rect(30f, 490f, 64f, 640f) to Palette.InterTeal,
@@ -100,10 +101,9 @@ fun DrawScope.drawCodeIcon(
                     inkPath(bananaShape, Palette.BitsyYellow, 4f)
                 }
 
-                Icon.Cherry -> {
-                    inkLine(cherryStems, 4f, Palette.Board)
-                    inkCircle(-8f, 8f, 9f, Palette.GlitchPink, 4f)
-                    inkCircle(8f, 6f, 9f, Palette.GlitchPink, 4f)
+                Icon.Grapes -> {
+                    inkLine(grapeStem, 4f, Palette.Board)
+                    grapes.forEach { (x, y) -> inkCircle(x, y, 7f, Palette.GaryPurple, 3f) }
                 }
 
                 Icon.Star -> {

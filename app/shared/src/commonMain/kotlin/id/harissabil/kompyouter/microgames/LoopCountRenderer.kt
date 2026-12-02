@@ -12,6 +12,7 @@ import id.harissabil.kompyouter.core.microgames.library.LoopCount
 import id.harissabil.kompyouter.core.microgames.library.LoopCountRound
 import id.harissabil.kompyouter.core.story.Labels
 import id.harissabil.kompyouter.theme.GameType
+import id.harissabil.kompyouter.theme.Motion
 import id.harissabil.kompyouter.theme.Palette
 import id.harissabil.kompyouter.theme.Sticker
 import id.harissabil.kompyouter.theme.drawSticker
@@ -23,6 +24,7 @@ private const val STAR_STEP = 44f
 fun DrawScope.drawLoopCount(
     round: LoopCountRound,
     screen: Rect,
+    idle: Long,
     measurer: TextMeasurer,
     type: GameType,
 ) {
@@ -40,7 +42,8 @@ fun DrawScope.drawLoopCount(
             Offset(outputBar.left + 152f, outputBar.center.y),
         )
     } else {
-        repeat(round.answer) { star ->
+        val printed = ((idle - round.elapsedMillis) / Motion.STAR_PRINT_MILLIS + 1).toInt().coerceIn(0, round.answer)
+        repeat(printed) { star ->
             drawCodeIcon(Icon.Star, Offset(outputBar.left + 168f + star * STAR_STEP, outputBar.center.y), 34f)
         }
     }

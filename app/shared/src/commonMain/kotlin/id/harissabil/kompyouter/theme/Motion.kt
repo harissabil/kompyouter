@@ -52,6 +52,7 @@ object Motion {
     const val ERASER_RUB_MILLIS = 60f
     const val DRIP_MILLIS = 300
     const val FILE_WIGGLE_MILLIS = 360L
+    const val STAR_PRINT_MILLIS = 100L
     const val FILE_WIGGLE_PERIOD = 28f
     const val FILE_WIGGLE_UNITS = 10f
     const val BLINK_MILLIS = 120

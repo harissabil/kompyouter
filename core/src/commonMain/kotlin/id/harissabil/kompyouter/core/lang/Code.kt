@@ -1,6 +1,6 @@
 package id.harissabil.kompyouter.core.lang
 
-enum class Icon { Apple, Banana, Cherry, Star }
+enum class Icon { Apple, Banana, Grapes, Star }
 
 sealed interface Item {
     data class Picture(

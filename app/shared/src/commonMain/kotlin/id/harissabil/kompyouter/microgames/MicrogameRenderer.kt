@@ -70,7 +70,7 @@ fun DrawScope.drawMicrogame(
         is MemoryLeakPlay -> drawMemoryLeak(play.round, viewport, effectsMillis, measurer, type)
         is SameListPlay -> drawSameList(play.round, viewport.screen, measurer, type)
         is FindTheBugPlay -> drawFindTheBug(play.round, viewport.screen, measurer, type)
-        is LoopCountPlay -> drawLoopCount(play.round, viewport.screen, measurer, type)
+        is LoopCountPlay -> drawLoopCount(play.round, viewport.screen, effectsMillis, measurer, type)
         is MissingPiecePlay -> drawMissingPiece(play.round, viewport.screen, measurer, type)
         is InfiniteLoopPlay -> drawInfiniteLoop(play.round, viewport, effectsMillis, measurer, type)
     }
