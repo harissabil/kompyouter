@@ -5,6 +5,7 @@ import id.harissabil.kompyouter.core.game.Level
 import id.harissabil.kompyouter.core.game.Outcome
 import id.harissabil.kompyouter.core.game.Tempo
 import id.harissabil.kompyouter.core.microgames.ActionBudget
+import kotlin.math.roundToLong
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -13,7 +14,7 @@ import kotlin.test.assertTrue
 
 class CoreJuggleTest {
     private val slowest = Tempo.forCleared(0)
-    private val fastest = Tempo.forCleared(16)
+    private val tempos = (0..16 step Tempo.CLEARS_PER_SPEED_UP).map(Tempo::forCleared)
 
     private data class Played(
         val round: CoreJuggleRound,
@@ -40,13 +41,32 @@ class CoreJuggleTest {
     }
 
     @Test
-    fun servingTheHungriestFirstKeepsEveryoneFedWithinTheActionBudget() {
-        listOf(slowest, fastest).forEach { tempo ->
+    fun perfectPlayAlwaysWinsAtEveryLevelAndTempoWithinTheActionBudget() {
+        tempos.forEach { tempo ->
             Level.entries.forEach { level ->
-                (0L until 10L).forEach { seed ->
+                (0L until 30L).forEach { seed ->
                     val played = play(CoreJuggle.start(seed, tempo, level), serve = true)
-                    assertEquals(Outcome.Won, CoreJuggle.outcome(played.round), "$level $seed")
-                    ActionBudget.checkMicrogame(played.actions, "Core Juggle $level")
+                    assertEquals(Outcome.Won, CoreJuggle.outcome(played.round), "$level ${tempo.speed} $seed")
+                    ActionBudget.checkMicrogame(played.actions, level, "Core Juggle")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun withPerfectPlayAStoveIsFreeTwoSecondsBeforeAnyRingEmpties() {
+        tempos.forEach { tempo ->
+            Level.entries.forEach { level ->
+                (0L until 30L).forEach { seed ->
+                    val kitchen = play(CoreJuggle.start(seed, tempo, level), serve = true).round.kitchen
+                    val margin = (CoreJuggle.FAIR_MARGIN_MILLIS / tempo.speed).roundToLong()
+                    kitchen.served.forEach { serving ->
+                        val waited = serving.startedAt - serving.customer.arrivesAt
+                        assertTrue(
+                            waited <= kitchen.hungerMillis - margin,
+                            "$level ${tempo.speed} $seed waited $waited",
+                        )
+                    }
                 }
             }
         }
@@ -103,7 +123,7 @@ class CoreJuggleTest {
                 Triple(round.kitchen.layout.stoves.size, customers.size, customers.any { it.dish == Dish.Big })
             }
         assertEquals(listOf(Triple(2, 3, false), Triple(3, 4, false), Triple(3, 4, true)), shapes)
-        assertEquals(4_000, CoreJuggle.start(5, slowest, Level.One).kitchen.hungerMillis)
+        assertEquals(4_500, CoreJuggle.start(5, slowest, Level.One).kitchen.hungerMillis)
     }
 
     @Test

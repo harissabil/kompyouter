@@ -39,9 +39,6 @@ data class LockItRound(
 
     val windowOpen: Boolean
         get() = lockedAt == null && elapsedMillis >= firstArrives - LockIt.GRACE_MILLIS && elapsedMillis < secondArrives
-
-    fun windowLeft(): Float =
-        ((secondArrives - elapsedMillis).toFloat() / (secondArrives - firstArrives)).coerceIn(0f, 1f)
 }
 
 fun onLock(
@@ -57,7 +54,7 @@ object LockIt : Microgame<LockItRound> {
     const val WALK_DISTANCE = 360f
     const val GRACE_MILLIS = 120L
     const val LOCK_HALF_WIDTH = 100f
-    const val LOCK_REACH_UP = 90f
+    const val LOCK_REACH_UP = 120f
     const val LOCK_REACH_DOWN = 200f
     val padlock = ScenePoint(BOX_X, 256f)
     private const val WALK_MILLIS = 1_600f

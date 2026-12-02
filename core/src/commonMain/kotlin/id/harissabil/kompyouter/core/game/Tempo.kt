@@ -24,7 +24,23 @@ value class Tempo private constructor(
         const val BASE_MICROGAME_MILLIS = 8_000L
         const val CLEARS_PER_SPEED_UP = 4
 
+        private const val ENDLESS_FIRST_STEP = 2
+        private const val ENDLESS_TOP_STEP = 4
+        private const val ENDLESS_BOSS_TOP_STEP = 3
+
+        val Slowest = Tempo(1)
+
         fun forCleared(cleared: Int): Tempo = Tempo(1 + cleared / CLEARS_PER_SPEED_UP)
+
+        fun forEndless(cleared: Int): Tempo =
+            Tempo(
+                minOf(
+                    ENDLESS_TOP_STEP,
+                    ENDLESS_FIRST_STEP + cleared / CLEARS_PER_SPEED_UP,
+                ),
+            )
+
+        fun forEndlessBoss(runTempo: Tempo): Tempo = Tempo(minOf(ENDLESS_BOSS_TOP_STEP, runTempo.step))
     }
 }
 

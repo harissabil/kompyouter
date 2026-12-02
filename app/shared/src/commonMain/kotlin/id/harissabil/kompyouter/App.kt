@@ -42,6 +42,7 @@ import id.harissabil.kompyouter.core.story.Panel
 import id.harissabil.kompyouter.core.story.Script
 import id.harissabil.kompyouter.progress.GameSave
 import id.harissabil.kompyouter.progress.LocalGameSave
+import id.harissabil.kompyouter.progress.MemorySaveStore
 import id.harissabil.kompyouter.progress.rememberSaveStore
 import id.harissabil.kompyouter.scenes.CutsceneScene
 import id.harissabil.kompyouter.scenes.GuidedBitFlipScene
@@ -169,7 +170,7 @@ fun App(
     start: StartPoint? = null,
 ) {
     val inputMode = remember { InputMode() }
-    val saveStore = rememberSaveStore()
+    val saveStore = if (start == null) rememberSaveStore() else remember { MemorySaveStore() }
     val save = remember(saveStore) { GameSave(saveStore) }
     val audioOut = rememberAudioOut()
     val player =
@@ -208,9 +209,8 @@ fun App(
                     }
                 }
                 val back = Transition.Stripe(Palette.KompyLime)
-                val stageFor = { district: District ->
+                val stageFor = { district: District, mode: RunMode ->
                     runs += 1
-                    val mode = if (save.data.value.cleared(district)) RunMode.Endless else RunMode.Story
                     Scene.Stage(district, mode, runs, checkpoint = null)
                 }
                 LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.hideApp(true) }
@@ -258,9 +258,9 @@ fun App(
 
                         Scene.Map -> {
                             MapScene(
-                                onPlay = { district, hostColor ->
+                                onPlay = { district, mode, hostColor ->
                                     val met = district in save.data.value.hostsMet
-                                    val next = if (met) stageFor(district) else Scene.IntroCard(district)
+                                    val next = if (met) stageFor(district, mode) else Scene.IntroCard(district)
                                     go(next, Transition.Stripe(hostColor, Motion.DISTRICT_WIPE_MILLIS))
                                 },
                                 onBack = { go(Scene.Menu, back) },
@@ -274,7 +274,7 @@ fun App(
                                 host = hostOf(current.district),
                                 onNext = {
                                     save.update { it.meetHost(current.district) }
-                                    go(Scene.Cutscene(script.intro, stageFor(current.district)), back)
+                                    go(Scene.Cutscene(script.intro, stageFor(current.district, RunMode.Story)), back)
                                 },
                             )
                         }
@@ -314,7 +314,9 @@ fun App(
                             val summary = current.summary
                             ResultsScene(
                                 summary = summary,
-                                onReplay = { go(Scene.Recap(summary.played, stageFor(summary.district)), back) },
+                                onReplay = {
+                                    go(Scene.Recap(summary.played, stageFor(summary.district, summary.mode)), back)
+                                },
                                 onCity = { go(Scene.Recap(summary.played, Scene.Map), back) },
                             )
                         }

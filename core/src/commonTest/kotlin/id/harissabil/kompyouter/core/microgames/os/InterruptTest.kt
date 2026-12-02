@@ -24,7 +24,7 @@ class InterruptTest {
             Level.entries.forEach { level ->
                 val round = Interrupt.start(6, tempo, level)
                 assertEquals(Outcome.Won, Interrupt.outcome(round.answerAll()), "$level")
-                ActionBudget.checkMicrogame(round.rings.size, "Interrupt! $level")
+                ActionBudget.checkMicrogame(round.rings.size, level, "Interrupt!")
             }
         }
     }

@@ -1,16 +1,24 @@
 package id.harissabil.kompyouter.core.microgames
 
+import id.harissabil.kompyouter.core.game.Level
 import kotlin.test.assertTrue
 
 object ActionBudget {
-    const val MICROGAME_MAX_ACTIONS = 4
     const val BOSS_MILLIS_PER_ACTION = 1_500L
+
+    fun maxActions(level: Level): Int =
+        when (level) {
+            Level.One -> 3
+            Level.Two -> 4
+            Level.Three -> 6
+        }
 
     fun checkMicrogame(
         actions: Int,
+        level: Level,
         what: String,
     ) {
-        assertTrue(actions in 1..MICROGAME_MAX_ACTIONS, "$what needed $actions actions")
+        assertTrue(actions in 1..maxActions(level), "$what $level needed $actions actions")
     }
 
     fun checkBoss(

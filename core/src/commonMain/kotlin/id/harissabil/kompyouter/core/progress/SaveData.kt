@@ -2,6 +2,7 @@ package id.harissabil.kompyouter.core.progress
 
 import id.harissabil.kompyouter.core.game.District
 import id.harissabil.kompyouter.core.game.MicrogameId
+import id.harissabil.kompyouter.core.game.RunMode
 import id.harissabil.kompyouter.core.kompydex.Unlocks
 import kotlinx.serialization.Serializable
 
@@ -20,12 +21,18 @@ data class SaveData(
 ) {
     fun recordRunEnd(
         district: District,
+        mode: RunMode,
         cleared: Int,
         wins: List<MicrogameId>,
         stageCleared: Boolean,
     ): SaveData {
         val counted = wins.fold(clears) { counts, id -> counts + (id to (counts[id] ?: 0) + 1) }
-        val recorded = recordDistrictRun(district, cleared).copy(clears = counted)
+        val scored =
+            when (mode) {
+                RunMode.Story -> this
+                RunMode.Endless -> recordDistrictRun(district, cleared)
+            }
+        val recorded = scored.copy(clears = counted)
         val progress = recorded.districts[district] ?: DistrictProgress()
         val marked =
             if (stageCleared) {

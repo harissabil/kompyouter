@@ -174,7 +174,7 @@ private fun StageSceneContent(
         val run = state.run
         val stageCleared = run.beat is Beat.StageClear
         val before = save.data.value
-        save.update { it.recordRunEnd(district, run.cleared, run.wins, stageCleared) }
+        save.update { it.recordRunEnd(district, run.mode, run.cleared, run.wins, stageCleared) }
         val after = save.data.value
         val previousBest = before.districts[district]?.bestRuns?.firstOrNull() ?: 0
         delay(END_HOLD_MILLIS)
@@ -186,7 +186,7 @@ private fun StageSceneContent(
                 played = run.played,
                 stageCleared = stageCleared,
                 newCards = (after.kompydex - before.kompydex).sorted(),
-                newBest = run.cleared > previousBest,
+                newBest = run.mode == RunMode.Endless && run.cleared > previousBest,
                 seed = run.seed,
             ),
         )

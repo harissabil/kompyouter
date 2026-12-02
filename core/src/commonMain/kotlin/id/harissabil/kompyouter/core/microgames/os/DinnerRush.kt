@@ -121,7 +121,8 @@ object DinnerRush : Microgame<DinnerRushRound> {
                 served = emptyList(),
                 refusedAt = null,
             )
-        return DinnerRushRound(kitchen.seatArrivals(0), speed, events, DURATION_MILLIS, 0)
+        val fair = kitchen.fairlySpaced(scaled(CoreJuggle.FAIR_MARGIN_MILLIS))
+        return DinnerRushRound(fair.seatArrivals(0), speed, events, DURATION_MILLIS, 0)
     }
 
     override fun tick(

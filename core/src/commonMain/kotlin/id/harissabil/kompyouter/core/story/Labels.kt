@@ -44,6 +44,7 @@ object Labels {
         const val BEST_RUNS = "Best runs"
         const val NO_RUN = "-"
         const val PLAY = "Play"
+        const val ENDLESS = "Endless"
         val places = listOf("1st", "2nd", "3rd")
 
         fun backOnline(

@@ -4,6 +4,7 @@ import id.harissabil.kompyouter.core.game.Gesture
 import id.harissabil.kompyouter.core.game.Level
 import id.harissabil.kompyouter.core.game.Outcome
 import id.harissabil.kompyouter.core.game.Tempo
+import id.harissabil.kompyouter.core.microgames.ActionBudget
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -30,6 +31,24 @@ class BitFlipTest {
             val solved = round.solve()
             assertEquals(round.target, solved.total)
             assertEquals(Outcome.Won, BitFlip.outcome(solved))
+        }
+    }
+
+    @Test
+    fun everyRoundFitsTheActionBudget() {
+        Level.entries.forEach { level ->
+            (0L until 50L).forEach { seed ->
+                val round = BitFlip.start(seed, slowest, level)
+                ActionBudget.checkMicrogame(
+                    generateSequence(round) { current ->
+                        current.hint?.let {
+                            current.flip(it)
+                        }
+                    }.count() - 1,
+                    level,
+                    "Bit Flip",
+                )
+            }
         }
     }
 

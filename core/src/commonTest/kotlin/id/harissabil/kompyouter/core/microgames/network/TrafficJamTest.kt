@@ -5,6 +5,7 @@ import id.harissabil.kompyouter.core.game.Level
 import id.harissabil.kompyouter.core.game.Outcome
 import id.harissabil.kompyouter.core.game.ScenePoint
 import id.harissabil.kompyouter.core.game.Tempo
+import id.harissabil.kompyouter.core.microgames.ActionBudget
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -42,6 +43,13 @@ class TrafficJamTest {
         assertEquals(Outcome.Won, TrafficJam.outcome(finished))
         assertEquals(0, finished.wrong)
         assertTrue(finished.packets.any { it is Packet.Blocked })
+        val actions = finished.packets.count { it is Packet.Delivered || it is Packet.Blocked }
+        ActionBudget.checkBoss(actions, finished.durationMillis, "Traffic Jam")
+    }
+
+    @Test
+    fun theSlowestJamSendsAboutSixteenPackets() {
+        assertEquals(16, TrafficJam.start(2, slowest, Level.One).packets.size)
     }
 
     @Test

@@ -5,6 +5,7 @@ import id.harissabil.kompyouter.core.game.Level
 import id.harissabil.kompyouter.core.game.Outcome
 import id.harissabil.kompyouter.core.game.Tempo
 import id.harissabil.kompyouter.core.microgames.ActionBudget
+import kotlin.math.roundToLong
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -13,6 +14,7 @@ import kotlin.test.assertTrue
 class DinnerRushTest {
     private val slowest = Tempo.forCleared(0)
     private val fastest = Tempo.forCleared(16)
+    private val tempos = (0..16 step Tempo.CLEARS_PER_SPEED_UP).map(Tempo::forCleared)
 
     private data class Played(
         val round: DinnerRushRound,
@@ -53,18 +55,31 @@ class DinnerRushTest {
     }
 
     @Test
-    fun theRushIsSurvivableWithinTheBossActionBudget() {
-        (0L until 10L).forEach { seed ->
-            val played = play(DinnerRush.start(seed, slowest, Level.Two), answer = true)
-            assertEquals(Outcome.Won, DinnerRush.outcome(played.round), "$seed")
-            ActionBudget.checkBoss(played.actions, played.round.durationMillis, "Dinner Rush seed $seed")
-            assertTrue(played.round.events.all { it is RushEvent.Handled }, "every event happened, seed $seed")
+    fun perfectPlaySurvivesEveryTempoWithinTheBossActionBudget() {
+        tempos.forEach { tempo ->
+            (0L until 20L).forEach { seed ->
+                val played = play(DinnerRush.start(seed, tempo, Level.Two), answer = true)
+                assertEquals(Outcome.Won, DinnerRush.outcome(played.round), "${tempo.speed} $seed")
+                assertTrue(played.round.events.all { it is RushEvent.Handled }, "every event happened, seed $seed")
+            }
         }
-        (0L until 5L).forEach { seed ->
-            assertEquals(
-                Outcome.Won,
-                DinnerRush.outcome(play(DinnerRush.start(seed, fastest, Level.Two), answer = true).round),
-            )
+        (0L until 20L).forEach { seed ->
+            val played = play(DinnerRush.start(seed, slowest, Level.Two), answer = true)
+            ActionBudget.checkBoss(played.actions, played.round.durationMillis, "Dinner Rush seed $seed")
+        }
+    }
+
+    @Test
+    fun withPerfectPlayAStoveIsFreeTwoSecondsBeforeAnyRingEmpties() {
+        tempos.forEach { tempo ->
+            (0L until 20L).forEach { seed ->
+                val kitchen = play(DinnerRush.start(seed, tempo, Level.Two), answer = true).round.kitchen
+                val margin = (CoreJuggle.FAIR_MARGIN_MILLIS / tempo.speed).roundToLong()
+                kitchen.served.forEach { serving ->
+                    val waited = serving.startedAt - serving.customer.arrivesAt
+                    assertTrue(waited <= kitchen.hungerMillis - margin, "${tempo.speed} $seed waited $waited")
+                }
+            }
         }
     }
 

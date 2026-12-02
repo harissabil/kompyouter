@@ -43,8 +43,8 @@ object PacketRush : Microgame<PacketRushRound> {
             }
         val packetCount =
             when (level) {
-                Level.One -> 4
-                Level.Two -> 5
+                Level.One -> 3
+                Level.Two -> 4
                 Level.Three -> 6
             }
         val marks = Mark.entries.shuffled(random).take(centers.size)

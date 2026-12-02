@@ -2,6 +2,7 @@ package id.harissabil.kompyouter.core.microgames.os
 
 import id.harissabil.kompyouter.core.game.ScenePoint
 import kotlin.math.hypot
+import kotlin.math.max
 
 enum class Dish { Small, Big }
 
@@ -43,6 +44,18 @@ data class Kitchen(
             Dish.Small -> smallCookMillis
             Dish.Big -> bigCookMillis
         }
+
+    fun fairlySpaced(marginMillis: Long): Kitchen {
+        val stoveFreeAt = MutableList(layout.stoves.size) { 0L }
+        val spaced =
+            arriving.sortedBy { it.arrivesAt }.map { customer ->
+                val stove = stoveFreeAt.indices.minBy { stoveFreeAt[it] }
+                val arrivesAt = max(customer.arrivesAt, stoveFreeAt[stove] - (hungerMillis - marginMillis))
+                stoveFreeAt[stove] = max(arrivesAt, stoveFreeAt[stove]) + cookMillis(customer.dish)
+                customer.copy(arrivesAt = arrivesAt)
+            }
+        return copy(arriving = spaced)
+    }
 
     fun cookingOn(
         stove: Int,

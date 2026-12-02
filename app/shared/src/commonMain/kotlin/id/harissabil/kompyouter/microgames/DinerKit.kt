@@ -1,14 +1,17 @@
 package id.harissabil.kompyouter.microgames
 
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import id.harissabil.kompyouter.core.microgames.os.Device
 import id.harissabil.kompyouter.core.microgames.os.Dish
@@ -35,7 +38,10 @@ private val ringArcs = svgPath("M-70 -50 q-14 20 0 40 M-86 -64 q-22 34 0 68 M70 
 private val phoneHandset = svgPath("M-40 -18 Q-40 -40 0 -40 Q40 -40 40 -18 L26 -12 Q0 -24 -26 -12 Z")
 private val keyRows = svgPath("M-34 -10 H34 M-34 4 H34 M-20 16 H20")
 private val mouseSeam = svgPath("M0 -36 V-6 M-26 -6 H26")
-private val shackle = svgPath("M-30 0 V-22 a30 30 0 0 1 60 0 V0")
+private val closedShackle = svgPath("M-46 -45 V-105 a46 46 0 0 1 92 0 V-45")
+private val openShackle = svgPath("M-46 -25 V-145 a46 46 0 0 1 92 0 V-109")
+private val keyholeStem = svgPath("M-7 -7 H7 L4 27 H-4 Z")
+private const val SHACKLE_TURN_DEGREES = -14f
 private val steam = svgPath("M-26 -34 q10 -16 0 -30 M0 -38 q10 -16 0 -30 M26 -34 q10 -16 0 -30")
 private val freeGlow = svgPath("M-40 -2 q40 -24 80 0")
 private val calmMouth = svgPath("M-12 16 H12")
@@ -223,32 +229,27 @@ fun DrawScope.drawDevice(
 
 fun DrawScope.drawPadlock(
     center: Offset,
-    closed: Boolean,
+    size: Float,
+    open: Boolean,
     fill: Color,
 ) {
     translate(center.x, center.y) {
-        translate(0f, if (closed) 0f else -18f) {
-            drawPath(shackle, Palette.Ink, style = Stroke(12f))
-            drawPath(shackle, Palette.RailGrey, style = Stroke(5f))
+        scale(size, Offset.Zero) {
+            if (open) {
+                rotate(SHACKLE_TURN_DEGREES, Offset(-46f, -65f)) { drawShackle(openShackle) }
+            } else {
+                drawShackle(closedShackle)
+            }
+            drawRoundRect(Palette.Ink, Offset(-80f, -57f), Size(160f, 130f), CornerRadius(26f))
+            inkRect(-80f, -65f, 160f, 130f, fill, 9f, radius = 26f)
+            drawCircle(Palette.Ink, 14f, Offset(0f, -13f))
+            drawPath(keyholeStem, Palette.Ink)
+            if (open) drawOval(Palette.Ink, Offset(29f, -70f), Size(34f, 14f))
         }
-        inkRect(-46f, -4f, 92f, 70f, fill, 8f, radius = 12f)
-        drawCircle(Palette.Ink, 9f, Offset(0f, 26f))
-        drawRect(Palette.Ink, Offset(-4f, 28f), Size(8f, 20f))
     }
 }
 
-fun DrawScope.drawCountdownRing(
-    center: Offset,
-    left: Float,
-) {
-    drawCircle(Palette.White, 70f, center, alpha = 0.8f, style = Stroke(10f))
-    drawArc(
-        Palette.GlitchPink,
-        -90f,
-        360f * left,
-        false,
-        center - Offset(70f, 70f),
-        Size(140f, 140f),
-        style = Stroke(10f, cap = StrokeCap.Round),
-    )
+private fun DrawScope.drawShackle(shackle: Path) {
+    drawPath(shackle, Palette.Ink, style = Stroke(32f, cap = StrokeCap.Round))
+    drawPath(shackle, Palette.Stud, style = Stroke(15f, cap = StrokeCap.Round))
 }

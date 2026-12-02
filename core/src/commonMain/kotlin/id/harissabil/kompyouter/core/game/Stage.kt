@@ -60,13 +60,21 @@ data class Run<P>(
     val beat: Beat<P>,
 ) {
     val tempo: Tempo
-        get() = Tempo.forCleared(cleared)
+        get() = tempoAt(cleared)
 
     val level: Level
         get() = Level.forCleared(cleared)
 
-    val bossDue: Boolean
-        get() = mode == RunMode.Story && cleared >= Stage.CLEARS_BEFORE_BOSS
+    fun tempoAt(cleared: Int): Tempo =
+        when (mode) {
+            RunMode.Story -> Tempo.forCleared(cleared)
+            RunMode.Endless -> Tempo.forEndless(cleared)
+        }
+
+    fun bossDue(boss: MicrogameId): Boolean {
+        val bossWins = wins.count { it == boss }
+        return cleared - bossWins >= Stage.CLEARS_BEFORE_BOSS * (bossWins + 1)
+    }
 
     val ended: Boolean
         get() = beat is Beat.StageClear || beat is Beat.GameOver
@@ -136,10 +144,21 @@ class Stage<P>(
 
             is Beat.Result -> {
                 when {
-                    beatMillis < RESULT_MILLIS -> run
-                    run.lives == 0 -> run.copy(beat = Beat.GameOver(nowMillis))
-                    beat.boss && beat.outcome == Outcome.Won -> run.copy(beat = Beat.StageClear(nowMillis))
-                    else -> run.copy(beat = between(run, beat.outcome, nowMillis))
+                    beatMillis < RESULT_MILLIS -> {
+                        run
+                    }
+
+                    run.lives == 0 -> {
+                        run.copy(beat = Beat.GameOver(nowMillis))
+                    }
+
+                    beat.boss && beat.outcome == Outcome.Won && run.mode == RunMode.Story -> {
+                        run.copy(beat = Beat.StageClear(nowMillis))
+                    }
+
+                    else -> {
+                        run.copy(beat = between(run, beat.outcome, nowMillis))
+                    }
                 }
             }
 
@@ -166,7 +185,12 @@ class Stage<P>(
         boss: Boolean,
         nowMillis: Long,
     ): Beat.Play<P> {
-        val tempo = if (boss && run.mode == RunMode.Story) Tempo.forCleared(0) else run.tempo
+        val tempo =
+            when {
+                !boss -> run.tempo
+                run.mode == RunMode.Story -> Tempo.Slowest
+                else -> Tempo.forEndlessBoss(run.tempo)
+            }
         return Beat.Play(nowMillis, id, rules.start(id, roundSeed(run), tempo, run.level), boss)
     }
 
@@ -183,7 +207,12 @@ class Stage<P>(
         val play = rules.tick(beat.play, nowMillis - beat.startedAtMillis)
         val outcome = rules.outcome(play) ?: return run.copy(beat = beat.copy(play = play))
         return run.copy(
-            lives = if (outcome == Outcome.Lost) run.lives - 1 else run.lives,
+            lives =
+                when {
+                    outcome == Outcome.Lost -> run.lives - 1
+                    beat.boss -> minOf(run.lives + 1, STARTING_LIVES)
+                    else -> run.lives
+                },
             cleared = if (outcome == Outcome.Won) run.cleared + 1 else run.cleared,
             played = run.played + beat.id,
             wins = if (outcome == Outcome.Won) run.wins + beat.id else run.wins,
@@ -198,8 +227,8 @@ class Stage<P>(
     ): Beat.Between {
         val announcement =
             when {
-                run.bossDue -> Announcement.Boss
-                outcome == Outcome.Won && run.cleared % Tempo.CLEARS_PER_SPEED_UP == 0 -> Announcement.SpeedUp
+                run.bossDue(plan.boss) -> Announcement.Boss
+                outcome == Outcome.Won && run.tempo != run.tempoAt(run.cleared - 1) -> Announcement.SpeedUp
                 else -> Announcement.None
             }
         val reaction = if (outcome == Outcome.Won) Reaction.Happy else Reaction.Panicked

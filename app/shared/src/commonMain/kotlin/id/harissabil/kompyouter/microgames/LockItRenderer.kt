@@ -15,8 +15,10 @@ import id.harissabil.kompyouter.core.microgames.os.LockItRound
 import id.harissabil.kompyouter.core.microgames.os.Side
 import id.harissabil.kompyouter.core.story.Labels
 import id.harissabil.kompyouter.theme.GameType
+import id.harissabil.kompyouter.theme.Motion
 import id.harissabil.kompyouter.theme.Palette
 import id.harissabil.kompyouter.theme.Sticker
+import id.harissabil.kompyouter.theme.bob
 import id.harissabil.kompyouter.theme.drawSticker
 import id.harissabil.kompyouter.theme.inkLine
 import id.harissabil.kompyouter.theme.inkOval
@@ -24,6 +26,8 @@ import id.harissabil.kompyouter.theme.inkRect
 import id.harissabil.kompyouter.theme.svgPath
 
 private const val THREAD_Y = 370f
+private const val PADLOCK_Y = 261f
+private const val PADLOCK_SIZE = 0.575f
 private val smile = svgPath("M-10 18 Q0 26 10 18")
 private val reachLeft = svgPath("M30 10 L70 -4")
 private val reachRight = svgPath("M-30 10 L-70 -4")
@@ -31,6 +35,7 @@ private val reachRight = svgPath("M-30 10 L-70 -4")
 fun DrawScope.drawLockIt(
     round: LockItRound,
     screen: Rect,
+    idle: Long,
     measurer: TextMeasurer,
     type: GameType,
 ) {
@@ -53,8 +58,6 @@ fun DrawScope.drawLockIt(
             Offset(0f, 28f),
         )
     }
-    val padlock = Offset(LockIt.padlock.x, LockIt.padlock.y)
-    if (round.windowOpen) drawCountdownRing(padlock + Offset(0f, 4f), round.windowLeft())
     val fill =
         when {
             outcome == Outcome.Won -> Palette.KompyLime
@@ -62,7 +65,15 @@ fun DrawScope.drawLockIt(
             round.windowOpen -> Palette.BitsyYellow
             else -> Palette.RailGrey
         }
-    drawPadlock(Offset(LockIt.BOX_X, 230f), closed = round.lockedAt != null, fill = fill)
+    val bounce =
+        if (round.windowOpen &&
+            outcome == null
+        ) {
+            bob(idle, Motion.PADLOCK_BOUNCE_UNITS, Motion.PADLOCK_BOUNCE_MILLIS)
+        } else {
+            0f
+        }
+    drawPadlock(Offset(LockIt.BOX_X, PADLOCK_Y + bounce), PADLOCK_SIZE, open = outcome != Outcome.Won, fill = fill)
     drawThread(Side.Left, round, Palette.PaxBlue, measurer, type)
     drawThread(Side.Right, round, Palette.SchedOrange, measurer, type)
 }

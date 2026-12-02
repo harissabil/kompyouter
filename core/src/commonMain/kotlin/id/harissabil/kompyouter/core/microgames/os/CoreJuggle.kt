@@ -23,9 +23,10 @@ object CoreJuggle : Microgame<CoreJuggleRound> {
     private val twoStoves = listOf(480f, 800f).map { ScenePoint(it, Kitchen.STOVE_Y) }
     private val threeStoves = listOf(320f, 640f, 960f).map { ScenePoint(it, Kitchen.STOVE_Y) }
     private val arrivals = listOf(0f, 300f, 900f, 1_500f)
-    const val HUNGER_MILLIS = 4_000f
-    const val SMALL_COOK_MILLIS = 2_200f
-    const val BIG_COOK_MILLIS = 3_400f
+    const val HUNGER_MILLIS = 4_500f
+    const val SMALL_COOK_MILLIS = 1_500f
+    const val BIG_COOK_MILLIS = 2_500f
+    const val FAIR_MARGIN_MILLIS = 2_000f
 
     override val id = MicrogameId.CoreJuggle
     override val district = District.OsDiner
@@ -69,7 +70,8 @@ object CoreJuggle : Microgame<CoreJuggleRound> {
                 served = emptyList(),
                 refusedAt = null,
             )
-        return CoreJuggleRound(kitchen.seatArrivals(0), tempo.microgameMillis, 0)
+        val fair = kitchen.fairlySpaced(scaled(FAIR_MARGIN_MILLIS))
+        return CoreJuggleRound(fair.seatArrivals(0), tempo.microgameMillis, 0)
     }
 
     override fun tick(

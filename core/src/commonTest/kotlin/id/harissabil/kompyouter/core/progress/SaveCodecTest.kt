@@ -2,6 +2,7 @@ package id.harissabil.kompyouter.core.progress
 
 import id.harissabil.kompyouter.core.game.District
 import id.harissabil.kompyouter.core.game.MicrogameId
+import id.harissabil.kompyouter.core.game.RunMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -59,6 +60,7 @@ class SaveCodecTest {
         val first =
             met.recordRunEnd(
                 docks,
+                RunMode.Story,
                 5,
                 listOf(MicrogameId.PacketRush, MicrogameId.Firewall),
                 stageCleared = false,
@@ -68,6 +70,7 @@ class SaveCodecTest {
         val second =
             first.recordRunEnd(
                 docks,
+                RunMode.Story,
                 13,
                 listOf(MicrogameId.PacketRush, MicrogameId.TrafficJam),
                 stageCleared = true,
@@ -75,7 +78,16 @@ class SaveCodecTest {
         assertEquals(setOf(37, 12, 13, 14, 17, 43, 49), second.kompydex)
         assertEquals(2, second.clears[MicrogameId.PacketRush])
         assertEquals(true, second.cleared(docks))
-        assertEquals(listOf(13, 5), second.districts.getValue(docks).bestRuns)
+        assertEquals(emptyList(), second.districts.getValue(docks).bestRuns)
+    }
+
+    @Test
+    fun onlyEndlessRunsCountAsBestRuns() {
+        val docks = District.NetworkDocks
+        val story = SaveData().recordRunEnd(docks, RunMode.Story, 12, emptyList(), stageCleared = true)
+        val endless = story.recordRunEnd(docks, RunMode.Endless, 20, emptyList(), stageCleared = false)
+        assertEquals(emptyList(), story.districts.getValue(docks).bestRuns)
+        assertEquals(listOf(20), endless.districts.getValue(docks).bestRuns)
     }
 
     @Test

@@ -2,6 +2,7 @@ package id.harissabil.kompyouter.core.game
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
@@ -147,11 +148,52 @@ class StageTest {
     }
 
     @Test
-    fun endlessRunsNeverMeetTheBoss() {
+    fun endlessStartsAtOnePointTwoFiveAndNeverGoesAboveOnePointSevenFive() {
         var run = stage.start(seed = 1, mode = RunMode.Endless, nowMillis = 0)
-        repeat(20) { run = run.playRound(win) }
-        assertTrue(MicrogameId.TrafficJam !in run.played)
+        assertEquals(
+            1.25f,
+            run
+                .playing()
+                .play.tempo.speed,
+        )
+        repeat(40) {
+            run = run.playRound(win)
+            assertTrue(
+                run
+                    .playing()
+                    .play.tempo.speed <= 1.75f,
+            )
+        }
+        assertEquals(1.75f, run.tempo.speed)
+    }
+
+    @Test
+    fun theEndlessBossReturnsAfterEveryTwelveWinsAndGivesBackALife() {
+        var run = stage.start(seed = 1, mode = RunMode.Endless, nowMillis = 0)
+        run = run.playRound(lose)
+        repeat(12) { run = run.playRound(win) }
+        assertEquals(Announcement.Boss, (run.beat as Beat.Between).announcement)
+        val boss = run.playing()
+        assertTrue(boss.boss)
+        assertEquals(1.5f, boss.play.tempo.speed)
+        run = run.playRound(win)
+        assertEquals(4, run.lives)
         assertNotEquals(Announcement.Boss, (run.beat as Beat.Between).announcement)
+        assertTrue(!run.ended)
+        repeat(11) {
+            run = run.playRound(win)
+            assertFalse(run.playing().boss)
+        }
+        run = run.playRound(win)
+        assertEquals(Announcement.Boss, (run.beat as Beat.Between).announcement)
+        assertEquals(2, run.played.count { it == MicrogameId.TrafficJam } + 1)
+    }
+
+    @Test
+    fun theEndlessBossNeverGivesMoreThanFourLives() {
+        var run = stage.start(seed = 1, mode = RunMode.Endless, nowMillis = 0)
+        repeat(13) { run = run.playRound(win) }
+        assertEquals(4, run.lives)
     }
 
     @Test

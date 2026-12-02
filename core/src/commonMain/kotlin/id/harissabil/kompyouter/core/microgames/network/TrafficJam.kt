@@ -36,7 +36,7 @@ object TrafficJam : Microgame<TrafficJamRound> {
     const val WRONG_LIMIT = 3
     private const val BASE_DURATION_MILLIS = 25_000f
     private const val DURATION_DROP_PER_SPEED = 10_000f
-    private const val SPAWN_INTERVAL_MILLIS = 1_000f
+    private const val SPAWN_INTERVAL_MILLIS = 1_560f
     private const val SPIKY_CHANCE = 0.3f
 
     override val id = MicrogameId.TrafficJam

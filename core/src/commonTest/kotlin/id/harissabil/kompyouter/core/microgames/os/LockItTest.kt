@@ -23,7 +23,7 @@ class LockItTest {
         Level.entries.forEach { level ->
             val round = LockIt.start(4, slowest, level)
             assertEquals(Outcome.Won, LockIt.outcome(round.tapAt(round.firstArrives)))
-            ActionBudget.checkMicrogame(1, "Lock It $level")
+            ActionBudget.checkMicrogame(1, level, "Lock It")
             assertEquals(Outcome.Won, LockIt.outcome(round.tapAt(round.secondArrives - 1)))
         }
     }
@@ -49,7 +49,6 @@ class LockItTest {
         val round = LockIt.start(4, slowest, Level.Two)
         assertEquals(false, LockIt.tick(round, round.firstArrives - LockIt.GRACE_MILLIS - 1).windowOpen)
         assertEquals(true, LockIt.tick(round, round.firstArrives).windowOpen)
-        assertEquals(1f, LockIt.tick(round, round.firstArrives).windowLeft())
         assertEquals(false, LockIt.tick(round, round.secondArrives).windowOpen)
     }
 

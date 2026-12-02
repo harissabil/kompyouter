@@ -48,15 +48,18 @@ object BitFlip : Microgame<BitFlipRound> {
         level: Level,
     ): BitFlipRound {
         val random = Random(seed)
-        val bits =
+        val (bits, maxFlips) =
             when (level) {
-                Level.One -> 4
-                Level.Two -> 5
-                Level.Three -> 6
+                Level.One -> 4 to 3
+                Level.Two -> 5 to 4
+                Level.Three -> 6 to 6
             }
         val start = if (level == Level.Three) List(bits) { random.nextBoolean() } else List(bits) { false }
         val startTotal = start.indices.sumOf { if (start[it]) 1 shl (bits - 1 - it) else 0 }
-        val target = ((1 until (1 shl bits)) - startTotal).random(random)
+        val target =
+            (1 until (1 shl bits))
+                .filter { it != startTotal && (it xor startTotal).countOneBits() <= maxFlips }
+                .random(random)
         return BitFlipRound(target, start, fused = true, durationMillis = tempo.microgameMillis, elapsedMillis = 0)
     }
 

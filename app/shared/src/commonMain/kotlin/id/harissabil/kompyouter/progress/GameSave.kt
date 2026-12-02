@@ -18,6 +18,16 @@ interface SaveStore {
 @Composable
 expect fun rememberSaveStore(): SaveStore
 
+class MemorySaveStore : SaveStore {
+    private var text: String? = null
+
+    override fun read(): String? = text
+
+    override fun write(text: String) {
+        this.text = text
+    }
+}
+
 class GameSave(
     private val store: SaveStore,
 ) {

@@ -5,6 +5,7 @@ import id.harissabil.kompyouter.core.game.Level
 import id.harissabil.kompyouter.core.game.Outcome
 import id.harissabil.kompyouter.core.game.ScenePoint
 import id.harissabil.kompyouter.core.game.Tempo
+import id.harissabil.kompyouter.core.microgames.ActionBudget
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -20,6 +21,20 @@ class PixelMixTest {
         Channel.entries.fold(this) { round, channel ->
             generateSequence(round) { it.press(channel) }.first { it.pixel[channel] == target[channel] }
         }
+
+    private fun PixelMixRound.pressesToSolve(): Int =
+        Channel.entries.sumOf { channel ->
+            generateSequence(this) { it.press(channel) }.indexOfFirst { it.pixel[channel] == target[channel] }
+        }
+
+    @Test
+    fun everyRoundFitsTheActionBudget() {
+        Level.entries.forEach { level ->
+            (0L until 50L).forEach { seed ->
+                ActionBudget.checkMicrogame(PixelMix.start(seed, slowest, level).pressesToSolve(), level, "Pixel Mix")
+            }
+        }
+    }
 
     @Test
     fun matchingEveryChannelWins() {

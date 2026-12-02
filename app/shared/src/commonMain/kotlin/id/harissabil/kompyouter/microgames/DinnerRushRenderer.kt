@@ -15,9 +15,11 @@ import id.harissabil.kompyouter.core.microgames.os.RushEvent
 import id.harissabil.kompyouter.core.microgames.os.RushEventKind
 import id.harissabil.kompyouter.core.story.Labels
 import id.harissabil.kompyouter.theme.GameType
+import id.harissabil.kompyouter.theme.Motion
 import id.harissabil.kompyouter.theme.Palette
 import id.harissabil.kompyouter.theme.Sticker
 import id.harissabil.kompyouter.theme.Viewport
+import id.harissabil.kompyouter.theme.bob
 import id.harissabil.kompyouter.theme.drawSticker
 import id.harissabil.kompyouter.theme.inkLine
 import id.harissabil.kompyouter.theme.inkOval
@@ -26,6 +28,8 @@ import id.harissabil.kompyouter.theme.svgPath
 
 private const val LOCK_GLOW_MILLIS = 600L
 private const val THREAD_Y = 230f
+private const val PADLOCK_Y = 142f
+private const val PADLOCK_SIZE = 0.425f
 private val register = Offset(1140f, 220f)
 private val threadSmile = svgPath("M-10 18 Q0 26 10 18")
 private val threadReach = svgPath("M30 10 L70 -4")
@@ -43,7 +47,7 @@ fun DrawScope.drawDinnerRush(
     val running = round.running
     val ringing = running?.takeIf { it.kind == RushEventKind.Phone }
     drawDevice(Device.Phone, Offset(DinnerRush.phone.x, DinnerRush.phone.y), ringing?.left(now), idle)
-    drawRegister(round, running?.takeIf { it.kind == RushEventKind.Thread }, now, measurer, type)
+    drawRegister(round, running?.takeIf { it.kind == RushEventKind.Thread }, now, idle, measurer, type)
     drawKitchen(round.kitchen, now, idle)
     drawBossTag(viewport, measurer, type, Labels.microgame(MicrogameId.DinnerRush))
 }
@@ -52,6 +56,7 @@ private fun DrawScope.drawRegister(
     round: DinnerRushRound,
     walking: RushEvent.Running?,
     now: Long,
+    idle: Long,
     measurer: TextMeasurer,
     type: GameType,
 ) {
@@ -62,19 +67,37 @@ private fun DrawScope.drawRegister(
         Sticker(type.terminal, 34f, Palette.Ink, outline = 0f, shadow = 0f),
         register,
     )
-    val justLocked =
-        round.events.any {
-            it is RushEvent.Handled && it.kind == RushEventKind.Thread &&
-                now - it.handledAt < LOCK_GLOW_MILLIS
-        }
-    val padlock = Offset(DinnerRush.padlock.x, DinnerRush.padlock.y)
+    val locked =
+        round.events
+            .filterIsInstance<RushEvent.Handled>()
+            .lastOrNull { it.kind == RushEventKind.Thread && now - it.handledAt < LOCK_GLOW_MILLIS }
+    val reached = walking != null && now >= walking.endsAt
     val fill =
         when {
-            justLocked -> Palette.KompyLime
+            reached -> Palette.GlitchPink
+            locked != null -> Palette.KompyLime
             walking != null -> Palette.BitsyYellow
             else -> Palette.RailGrey
         }
-    scale(0.74f, padlock) { drawPadlock(padlock, closed = walking == null, fill = fill) }
+    val pop =
+        locked?.let {
+            1f +
+                0.25f * (1f - ((now - it.handledAt).toFloat() / Motion.PADLOCK_POP_MILLIS).coerceIn(0f, 1f))
+        }
+    val bounce =
+        if (walking != null &&
+            !reached
+        ) {
+            bob(idle, Motion.PADLOCK_BOUNCE_UNITS, Motion.PADLOCK_BOUNCE_MILLIS)
+        } else {
+            0f
+        }
+    drawPadlock(
+        Offset(DinnerRush.padlock.x, PADLOCK_Y + bounce),
+        PADLOCK_SIZE * (pop ?: 1f),
+        open = locked == null,
+        fill = fill,
+    )
     walking?.let { event ->
         val x = lerp(DinnerRush.THREAD_FROM_X, DinnerRush.THREAD_TO_X, 1f - event.left(now))
         translate(x, THREAD_Y) {

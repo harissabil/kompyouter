@@ -35,6 +35,7 @@ import id.harissabil.kompyouter.theme.drawSticker
 import id.harissabil.kompyouter.theme.inkCircle
 import id.harissabil.kompyouter.theme.inkLine
 import id.harissabil.kompyouter.theme.inkRect
+import id.harissabil.kompyouter.theme.inkStroke
 import id.harissabil.kompyouter.theme.svgPath
 
 enum class Host { Bitsy, Sched, Pax }
@@ -202,10 +203,9 @@ fun DrawScope.drawLifeIcon(
 
         Host.Sched -> {
             if (lost) {
-                inkRect(14f, 0f, 36f, 46f, host.colors.backDeep, 5f, radius = 6f, dashes = floatArrayOf(4f, 10f))
+                inkRect(9f, 0f, 46f, 46f, host.colors.backDeep, 5f, radius = 23f, dashes = floatArrayOf(4f, 10f))
             } else {
-                inkRect(14f, 0f, 36f, 46f, Palette.White, 5f, radius = 6f)
-                inkLine(ticketLines, 4f)
+                drawPlate(Offset(32f, 23f), 23f, Palette.White, 5f)
             }
         }
 
@@ -221,6 +221,16 @@ fun DrawScope.drawLifeIcon(
     }
 }
 
+private fun DrawScope.drawPlate(
+    center: Offset,
+    radius: Float,
+    fill: Color,
+    strokeWidth: Float,
+) {
+    inkCircle(center.x, center.y, radius, fill, strokeWidth)
+    drawCircle(Palette.Ink, radius * 0.58f, center, style = inkStroke(strokeWidth * 0.6f))
+}
+
 fun DrawScope.drawHostFlyer(
     host: Host,
     index: Int,
@@ -234,22 +244,7 @@ fun DrawScope.drawHostFlyer(
         }
 
         Host.Sched -> {
-            inkRect(
-                center.x - 30f,
-                center.y - 38f,
-                60f,
-                76f,
-                if (index % 2 ==
-                    0
-                ) {
-                    Palette.White
-                } else {
-                    Palette.TicketWorried
-                },
-                Ink.REGULAR,
-                8f,
-            )
-            translate(center.x - 32f, center.y - 30f) { inkLine(ticketLines, 4f) }
+            drawPlate(center, 38f, if (index % 2 == 0) Palette.White else Palette.Cream, Ink.REGULAR)
         }
 
         Host.Bitsy -> {

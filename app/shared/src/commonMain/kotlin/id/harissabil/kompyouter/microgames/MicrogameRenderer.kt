@@ -44,7 +44,7 @@ fun DrawScope.drawMicrogame(
         is PixelMixPlay -> drawPixelMix(play.round, viewport.screen, measurer, type)
         is FullAdderPlay -> drawFullAdder(play.round, viewport, measurer, type)
         is CoreJugglePlay -> drawCoreJuggle(play.round, viewport.screen, effectsMillis)
-        is LockItPlay -> drawLockIt(play.round, viewport.screen, measurer, type)
+        is LockItPlay -> drawLockIt(play.round, viewport.screen, effectsMillis, measurer, type)
         is InterruptPlay -> drawInterrupt(play.round, viewport.screen, effectsMillis)
         is UntanglePlay -> drawUntangle(play.round, viewport.screen, effectsMillis, measurer, type)
         is DinnerRushPlay -> drawDinnerRush(play.round, viewport, effectsMillis, measurer, type)

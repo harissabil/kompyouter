@@ -5,6 +5,7 @@ import id.harissabil.kompyouter.core.game.Level
 import id.harissabil.kompyouter.core.game.Outcome
 import id.harissabil.kompyouter.core.game.ScenePoint
 import id.harissabil.kompyouter.core.game.Tempo
+import id.harissabil.kompyouter.core.microgames.ActionBudget
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -50,7 +51,7 @@ class PacketRushTest {
                 }
             }
         assertEquals(Outcome.Won, PacketRush.outcome(finished))
-        assertEquals(4, finished.packets.filterIsInstance<Packet.Delivered>().size)
+        assertEquals(3, finished.packets.filterIsInstance<Packet.Delivered>().size)
     }
 
     @Test
@@ -123,9 +124,10 @@ class PacketRushTest {
         val sizes =
             Level.entries.map { level ->
                 val round = PacketRush.start(seed = 7, tempo = slowest, level = level)
+                ActionBudget.checkMicrogame(round.packets.size, level, "Packet Rush")
                 round.houses.size to round.packets.size
             }
-        assertEquals(listOf(3 to 4, 3 to 5, 4 to 6), sizes)
+        assertEquals(listOf(3 to 3, 3 to 4, 4 to 6), sizes)
     }
 
     @Test

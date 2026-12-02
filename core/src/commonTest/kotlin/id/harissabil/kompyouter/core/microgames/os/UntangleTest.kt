@@ -30,7 +30,7 @@ class UntangleTest {
         Level.entries.forEach { level ->
             val round = Untangle.start(2, slowest, level)
             round.diners.filter { it.inLoop }.forEach { assertEquals(Outcome.Won, Untangle.outcome(round.tap(it))) }
-            ActionBudget.checkMicrogame(1, "Untangle $level")
+            ActionBudget.checkMicrogame(1, level, "Untangle")
         }
     }
 

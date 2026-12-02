@@ -36,6 +36,7 @@ import id.harissabil.kompyouter.art.drawPaxMapBadge
 import id.harissabil.kompyouter.art.drawPaxPortrait
 import id.harissabil.kompyouter.art.drawYouArrow
 import id.harissabil.kompyouter.core.game.District
+import id.harissabil.kompyouter.core.game.RunMode
 import id.harissabil.kompyouter.core.microgames.Microgames
 import id.harissabil.kompyouter.core.progress.SaveData
 import id.harissabil.kompyouter.core.story.CityMap
@@ -83,6 +84,7 @@ private val plaza = Offset(430f, 380f)
 private val plazaSmile = svgPath("M414 392 Q430 402 446 392")
 private val plazaClosedEyes = svgPath("M403 372 H417 M443 372 H457")
 private val playBounds = Rect(922f, 614f, 1248f, 686f)
+private val endlessBounds = Rect(922f, 542f, 1248f, 598f)
 private val runRows = listOf(364f, 420f, 476f)
 
 private class DistrictLook(
@@ -146,7 +148,7 @@ private fun look(district: District): DistrictLook =
 
 @Composable
 fun MapScene(
-    onPlay: (District, Color) -> Unit,
+    onPlay: (District, RunMode, Color) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -156,7 +158,7 @@ fun MapScene(
 @Composable
 private fun MapSceneContent(
     viewport: Viewport,
-    onPlay: (District, Color) -> Unit,
+    onPlay: (District, RunMode, Color) -> Unit,
     onBack: () -> Unit,
 ) {
     val measurer = rememberTextMeasurer()
@@ -181,7 +183,7 @@ private fun MapSceneContent(
     val idleMillis = if (reduceMotion) 0L else timeMillis
     val host = hostOf(state.selected)
     val open = District.entries.filter { CityMap.state(it, save, built) == DistrictState.Open }
-    val play = {
+    val play = { mode: RunMode ->
         if (!zoom.isRunning) {
             scope.launch {
                 if (!reduceMotion) {
@@ -190,7 +192,7 @@ private fun MapSceneContent(
                         tween(Motion.DISTRICT_ZOOM_MILLIS, easing = FastOutLinearInEasing),
                     )
                 }
-                onPlay(state.selected, host.colors.back)
+                onPlay(state.selected, mode, host.colors.back)
             }
         }
     }
@@ -253,10 +255,7 @@ private fun MapSceneContent(
                     open.forEach { district ->
                         val badge = look(district).trace.last()
                         drawHostBadge(hostOf(district), badge, measurer, type)
-                        if (save.districts[district]
-                                ?.bestRuns
-                                .isNullOrEmpty()
-                        ) {
+                        if (district !in save.hostsMet) {
                             drawNewPill(measurer, type, badge)
                         }
                     }
@@ -276,10 +275,20 @@ private fun MapSceneContent(
             fill = Palette.KompyLime,
             bounds = playBounds,
             viewport = viewport,
-            onClick = play,
+            onClick = { play(RunMode.Story) },
             primary = true,
             focusRequester = playFocus,
         )
+        if (save.cleared(state.selected)) {
+            StickerButton(
+                label = Labels.Map.ENDLESS,
+                labelSticker = Sticker(type.display, 30f, Palette.Ink, outline = 0f, shadow = 0f),
+                fill = Palette.Cream,
+                bounds = endlessBounds,
+                viewport = viewport,
+                onClick = { play(RunMode.Endless) },
+            )
+        }
     }
 }
 
