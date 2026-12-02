@@ -91,6 +91,7 @@ object CoreJuggle : Microgame<CoreJuggleRound> {
         when {
             round.kitchen.stormedOff(round.elapsedMillis) -> Outcome.Lost
             round.elapsedMillis >= round.durationMillis -> Outcome.Won
+            round.kitchen.emptied(round.elapsedMillis) -> Outcome.Won
             else -> null
         }
 }

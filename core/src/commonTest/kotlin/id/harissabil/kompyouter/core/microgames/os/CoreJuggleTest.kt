@@ -54,6 +54,19 @@ class CoreJuggleTest {
     }
 
     @Test
+    fun theShiftEndsOnceEveryCustomerIsFed() {
+        tempos.forEach { tempo ->
+            Level.entries.forEach { level ->
+                (0L until 30L).forEach { seed ->
+                    val round = play(CoreJuggle.start(seed, tempo, level), serve = true).round
+                    assertTrue(round.elapsedMillis < round.durationMillis, "$level ${tempo.speed} $seed")
+                    assertTrue(round.kitchen.emptied(round.elapsedMillis))
+                }
+            }
+        }
+    }
+
+    @Test
     fun withPerfectPlayAStoveIsFreeTwoSecondsBeforeAnyRingEmpties() {
         tempos.forEach { tempo ->
             Level.entries.forEach { level ->
