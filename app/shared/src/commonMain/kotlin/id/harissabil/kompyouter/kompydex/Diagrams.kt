@@ -73,6 +73,8 @@ private val loopHead = svgPath("M100 10 L110 18 L100 26")
 private val endlessRing = svgPath("M120 22 A34 34 0 1 1 86 56")
 private val endlessHead = svgPath("M80 44 L86 56 L98 48")
 private val readArrow = svgPath("M92 55 H124 M116 47 L124 55 L116 63")
+private val crashEyes = svgPath("M98 38 L108 48 M108 38 L98 48 M132 38 L142 48 M142 38 L132 48")
+private val crashMouth = svgPath("M104 74 Q120 62 136 74")
 
 fun diagramFor(microgame: MicrogameId): Diagram =
     when (microgame) {
@@ -146,6 +148,10 @@ private fun backing(diagram: Diagram): Color =
         Diagram.EndlessLoop, Diagram.BookToOutput,
         -> {
             Palette.Paper
+        }
+
+        Diagram.KernelRings, Diagram.CrashScreen -> {
+            Palette.KernelDark
         }
     }
 
@@ -377,6 +383,19 @@ private fun DrawScope.drawDiagramContent(
             inkLine(readArrow, 4f)
             drawRoundRect(Palette.Ink, Offset(132f, 40f), Size(96f, 30f), CornerRadius(6f))
             listOf(150f, 172f, 194f).forEach { x -> drawCodeIcon(Icon.Star, Offset(x, 55f), 18f) }
+        }
+
+        Diagram.KernelRings -> {
+            listOf(48f, 34f).forEach { radius ->
+                drawCircle(Palette.GlitchPink, radius, Offset(120f, 55f), style = Stroke(5f))
+            }
+            inkCircle(120f, 55f, 18f, Palette.KompyLime, Ink.THIN)
+        }
+
+        Diagram.CrashScreen -> {
+            inkRect(70f, 14f, 100f, 76f, Palette.CrashBlue, Ink.THIN, radius = 8f)
+            inkLine(crashEyes, 4f, Palette.White)
+            inkLine(crashMouth, 4f, Palette.White)
         }
 
         Diagram.WaitingLoop -> {

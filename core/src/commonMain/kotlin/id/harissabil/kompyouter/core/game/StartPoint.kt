@@ -20,6 +20,14 @@ sealed interface StartPoint {
     data class Outro(
         val district: District,
     ) : StartPoint
+
+    data class Kernel(
+        val phase: Int?,
+    ) : StartPoint
+
+    data object Ending : StartPoint
+
+    data object Credits : StartPoint
 }
 
 object StartPoints {
@@ -45,11 +53,19 @@ object StartPoints {
                 when (parts[0]) {
                     "prologue" -> StartPoint.Prologue
                     "tutorial" -> StartPoint.Tutorial
+                    "kernel" -> StartPoint.Kernel(phase = null)
+                    "ending" -> StartPoint.Ending
+                    "credits" -> StartPoint.Credits
                     else -> null
                 }
             }
 
             2 -> {
+                if (parts[0] == "kernel") {
+                    return parts[1].toIntOrNull()?.takeIf { it in 1..KernelPanic.phases.size }?.let {
+                        StartPoint.Kernel(it - 1)
+                    }
+                }
                 val district = districts[parts[0]] ?: return null
                 checkpoints[parts[1]]?.invoke(district)
             }

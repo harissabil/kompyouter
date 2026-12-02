@@ -279,7 +279,7 @@ internal fun DrawScope.drawKompyLooksOut(
     screen: Rect,
     idle: Long,
 ) {
-    drawRect(Palette.White, screen.topLeft, screen.size)
+    drawBurst(screen, Offset(640f, 380f), Palette.White, Palette.Cream)
     val shiver = if (idle == 0L) 0f else sin(idle / 70.0).toFloat() * 2f
     drawKompyAt(Offset(640f + shiver, 760f), 2.362f, Offset(150f, 282f), KompyFace.Shocked)
     translate(1040f, 520f) {

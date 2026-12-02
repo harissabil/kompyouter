@@ -76,7 +76,11 @@ data class Kitchen(
         val (due, later) = arriving.partition { it.arrivesAt <= nowMillis }
         val seated =
             due.fold(waiting) { taken, customer ->
-                val free = layout.seats.indices.first { seat -> taken.none { it.seat == seat } }
+                val seats = layout.seats.size
+                val free =
+                    (0 until seats)
+                        .map { (customer.id + it) % seats }
+                        .first { seat -> taken.none { it.seat == seat } }
                 taken + Seated(customer, free)
             }
         return copy(arriving = later, waiting = seated)

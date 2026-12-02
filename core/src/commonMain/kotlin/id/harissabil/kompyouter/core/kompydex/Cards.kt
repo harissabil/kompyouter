@@ -33,6 +33,8 @@ enum class Diagram {
     MissingBracket,
     EndlessLoop,
     BookToOutput,
+    KernelRings,
+    CrashScreen,
 }
 
 sealed interface CardDetail {
@@ -383,6 +385,36 @@ object Cards {
                 "This loop has no way out. The shelves are shaking.",
             ),
             CardDetail.Item(51, "Library fragment", "Was used as a bookmark. Inter is not sorry."),
+            CardDetail.Concept(
+                31,
+                "The kernel",
+                "The **kernel** is the core of the operating system. It's the only part allowed to talk to the hardware directly.",
+                "Linux is a kernel; Android is built on it.",
+                Diagram.KernelRings,
+                "reaching the Kernel.",
+            ),
+            CardDetail.Concept(
+                32,
+                "Kernel panic",
+                "A kernel panic happens when the core of the system hits an error it can't safely recover from, so it stops everything. Stopping is safer than continuing with broken data.",
+                "Windows shows a blue screen; Linux and macOS call it a kernel panic.",
+                Diagram.CrashScreen,
+                "Boss: Kernel Panic.",
+            ),
+            CardDetail.Character(
+                40,
+                "Glitch",
+                "bug",
+                "Nobody wrote it. Nobody can delete it. Yet.",
+                "\"Glitch\" means a short, unexpected fault. Glitch thinks that describes it perfectly.",
+            ),
+            CardDetail.Boss(
+                46,
+                "Kernel Panic",
+                "A **kernel panic** is a real crash. When the core of the system hits an error it can't recover from, it stops everything.",
+                "let's see you fix all of it at once_",
+            ),
+            CardDetail.Item(52, "Kernel key", "Five fragments, one key. Opens the deepest part of the system."),
         ).associateBy { it.number }
 
     val whatJustHappened: Map<MicrogameId, String> =

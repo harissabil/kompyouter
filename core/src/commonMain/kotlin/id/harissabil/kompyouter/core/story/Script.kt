@@ -12,7 +12,7 @@ data class Line(
 
 enum class Layout { Wide, Close, Two, Impact, Caption }
 
-enum class StoryCue { CrashSting }
+enum class StoryCue { CrashSting, MusicClimax }
 
 enum class PanelArt {
     CityAsleep,
@@ -571,6 +571,7 @@ object Script {
                     Line(Speaker.Kompy, "Oh."),
                     Line(Speaker.Kompy, "A cursor can't move by itself. Somebody has to hold it."),
                 ),
+                cue = StoryCue.MusicClimax,
             ),
             Panel(
                 Layout.Wide,
@@ -579,8 +580,6 @@ object Script {
             ),
             Panel(Layout.Caption, PanelArt.PinkPixel, listOf(Line(Speaker.Glitch, "good game_"))),
         )
-
-    const val ENDING_CLIMAX_PANEL = 2
 
     val credits =
         listOf(

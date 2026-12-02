@@ -119,6 +119,7 @@ object Labels {
         const val LIBRARY = "LIBRARY"
         const val QUESTION = "?"
         const val DOTS = ". . ."
+        const val CORRUPT = "#"
         const val EXCLAIM = "!"
         const val SAMPLE_CALL = "println(\"hi\""
         val sampleNames = listOf("a", "b")

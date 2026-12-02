@@ -17,6 +17,8 @@ data class SaveData(
     val clears: Map<MicrogameId, Int> = emptyMap(),
     val hostsMet: Set<District> = emptySet(),
     val storyStarted: Boolean = false,
+    val kernelReached: Boolean = false,
+    val kernelCleared: Boolean = false,
     val settings: Settings = Settings(),
 ) {
     fun recordRunEnd(
@@ -46,6 +48,10 @@ data class SaveData(
     }
 
     fun startStory(): SaveData = copy(storyStarted = true)
+
+    fun reachKernel(): SaveData = copy(kernelReached = true).withUnlocks()
+
+    fun clearKernel(): SaveData = copy(kernelReached = true, kernelCleared = true).withUnlocks()
 
     fun meetHost(district: District): SaveData = copy(hostsMet = hostsMet + district).withUnlocks()
 

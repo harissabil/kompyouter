@@ -130,4 +130,27 @@ class DinnerRushTest {
         assertEquals(DinnerRush.start(9, slowest, Level.Two), DinnerRush.start(9, slowest, Level.Two))
         assertNotEquals(DinnerRush.start(9, slowest, Level.Two), DinnerRush.start(12, slowest, Level.Two))
     }
+
+    @Test
+    fun customersSpreadAcrossEverySeat() {
+        val start = DinnerRush.start(5, slowest, Level.One).kitchen
+        val empty = start.copy(arriving = start.waiting.map { it.customer } + start.arriving, waiting = emptyList())
+        val seats = empty.layout.seats.size
+        val together = empty.copy(arriving = empty.arriving.take(seats).map { it.copy(arrivesAt = 0) }).seatArrivals(0)
+        assertEquals(
+            empty.layout.seats.indices
+                .toSet(),
+            together.waiting.map { it.seat }.toSet(),
+        )
+        val oneAtATime =
+            empty.arriving.take(3).map { customer ->
+                empty
+                    .copy(arriving = listOf(customer))
+                    .seatArrivals(customer.arrivesAt)
+                    .waiting
+                    .single()
+                    .seat
+            }
+        assertEquals(3, oneAtATime.toSet().size)
+    }
 }

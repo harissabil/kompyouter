@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.util.lerp
+import id.harissabil.kompyouter.audio.ENDING_CLIMAX_STEP
 import id.harissabil.kompyouter.audio.LocalSoundPlayer
 import id.harissabil.kompyouter.audio.SoundId
 import id.harissabil.kompyouter.core.story.CutscenePlayer
@@ -112,6 +113,7 @@ private fun CutsceneContent(
     LaunchedEffect(state.panel) {
         when (panels[state.panel].cue) {
             StoryCue.CrashSting -> sounds.play(SoundId.CrashSting)
+            StoryCue.MusicClimax -> sounds.skipMusicTo(ENDING_CLIMAX_STEP)
             null -> Unit
         }
     }

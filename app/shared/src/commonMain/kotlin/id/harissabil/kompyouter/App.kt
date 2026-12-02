@@ -44,9 +44,11 @@ import id.harissabil.kompyouter.progress.GameSave
 import id.harissabil.kompyouter.progress.LocalGameSave
 import id.harissabil.kompyouter.progress.MemorySaveStore
 import id.harissabil.kompyouter.progress.rememberSaveStore
+import id.harissabil.kompyouter.scenes.CreditsScene
 import id.harissabil.kompyouter.scenes.CutsceneScene
 import id.harissabil.kompyouter.scenes.GuidedBitFlipScene
 import id.harissabil.kompyouter.scenes.IntroCardScene
+import id.harissabil.kompyouter.scenes.KernelScene
 import id.harissabil.kompyouter.scenes.MapScene
 import id.harissabil.kompyouter.scenes.MenuScene
 import id.harissabil.kompyouter.scenes.RecapScene
@@ -87,7 +89,16 @@ private sealed interface Scene {
         val then: Scene,
         val pageOffset: Int = 0,
         val pageCount: Int = panels.size,
+        val track: Track = Track.Map,
     ) : Scene
+
+    data class Kernel(
+        val replay: Boolean,
+        val startPhase: Int?,
+        val runKey: Int,
+    ) : Scene
+
+    data object Credits : Scene
 
     data class Guided(
         val then: Scene,
@@ -118,6 +129,10 @@ private fun tutorial(): Scene {
 
 private fun storyOpening(): Scene = Scene.Cutscene(Script.prologue, tutorial())
 
+private fun ending(): Scene = Scene.Cutscene(Script.ending, Scene.Credits, track = Track.Ending)
+
+private fun kernelEnd(): Scene = Scene.Cutscene(Script.kernelEnd, ending(), track = Track.Kernel)
+
 private fun openingAt(start: StartPoint): Scene? =
     when (start) {
         StartPoint.Prologue -> {
@@ -141,6 +156,19 @@ private fun openingAt(start: StartPoint): Scene? =
 
         is StartPoint.Outro -> {
             Script.districts[start.district]?.let { Scene.Cutscene(it.outro, Scene.Map) }
+        }
+
+        is StartPoint.Kernel -> {
+            val kernel = Scene.Kernel(replay = false, startPhase = start.phase, runKey = 0)
+            if (start.phase == null) Scene.Cutscene(Script.kernelIntro, kernel) else kernel
+        }
+
+        StartPoint.Ending -> {
+            ending()
+        }
+
+        StartPoint.Credits -> {
+            Scene.Credits
         }
     }
 
@@ -215,18 +243,24 @@ fun App(
                 }
                 LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.hideApp(true) }
                 LifecycleEventEffect(Lifecycle.Event.ON_START) { player.hideApp(false) }
-                when (scene) {
+                when (val playing = scene) {
                     Scene.Title -> {
                         PlayMusic(Track.Title)
                     }
 
-                    is Scene.Stage -> {
+                    is Scene.Stage, is Scene.Kernel -> {
                         Unit
                     }
 
-                    Scene.Menu, Scene.Map, is Scene.IntroCard, is Scene.Cutscene, is Scene.Guided, is Scene.Results,
-                    is Scene.Recap,
-                    -> {
+                    is Scene.Cutscene -> {
+                        PlayMusic(playing.track)
+                    }
+
+                    Scene.Credits -> {
+                        PlayMusic(Track.Credits)
+                    }
+
+                    Scene.Menu, Scene.Map, is Scene.IntroCard, is Scene.Guided, is Scene.Results, is Scene.Recap -> {
                         PlayMusic(
                             Track.Map,
                         )
@@ -262,6 +296,13 @@ fun App(
                                     val met = district in save.data.value.hostsMet
                                     val next = if (met) stageFor(district, mode) else Scene.IntroCard(district)
                                     go(next, Transition.Stripe(hostColor, Motion.DISTRICT_WIPE_MILLIS))
+                                },
+                                onKernel = {
+                                    val replay = save.data.value.kernelCleared
+                                    save.update { it.reachKernel() }
+                                    runs += 1
+                                    val kernel = Scene.Kernel(replay, startPhase = null, runKey = runs)
+                                    go(if (replay) kernel else Scene.Cutscene(Script.kernelIntro, kernel), back)
                                 },
                                 onBack = { go(Scene.Menu, back) },
                             )
@@ -323,6 +364,23 @@ fun App(
 
                         is Scene.Recap -> {
                             RecapScene(played = current.played, onDone = { go(current.then, back) })
+                        }
+
+                        is Scene.Kernel -> {
+                            KernelScene(
+                                replay = current.replay,
+                                startPhase = current.startPhase,
+                                runKey = current.runKey,
+                                onDefeated = {
+                                    save.update { it.clearKernel() }
+                                    go(if (current.replay) Scene.Map else kernelEnd(), Transition.Cut)
+                                },
+                                onQuit = { go(Scene.Map, back) },
+                            )
+                        }
+
+                        Scene.Credits -> {
+                            CreditsScene(onDone = { go(Scene.Map, back) })
                         }
                     }
                 }

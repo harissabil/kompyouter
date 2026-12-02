@@ -39,7 +39,7 @@ object Unlocks {
             District.OsDiner to listOf(48),
             District.NetworkDocks to listOf(49),
             District.MemoryLane to listOf(50),
-            District.CodeLibrary to listOf(51, 30),
+            District.CodeLibrary to listOf(51, 30, 52),
         )
     private val hosts =
         mapOf(
@@ -49,6 +49,9 @@ object Unlocks {
             District.MemoryLane to 38,
             District.CodeLibrary to 39,
         )
+
+    private val kernelReachedCards = listOf(31, 40)
+    private val kernelClearedCards = listOf(32, 46)
 
     fun earned(save: SaveData): Set<Int> =
         buildSet {
@@ -62,5 +65,7 @@ object Unlocks {
                 .flatten()
                 .forEach(::add)
             hosts.filterKeys { it in save.hostsMet }.values.forEach(::add)
+            if (save.kernelReached) addAll(kernelReachedCards)
+            if (save.kernelCleared) addAll(kernelClearedCards)
         }
 }

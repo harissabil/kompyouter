@@ -3,6 +3,7 @@ package id.harissabil.kompyouter.microgames
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
@@ -28,6 +29,7 @@ import id.harissabil.kompyouter.theme.svgPath
 
 private const val FUSE_BAR_HEIGHT = 70f
 private const val FUSE_START = 90f
+private const val COMMAND_Y = 228f
 private const val FUSE_END_MARGIN = 30f
 private val fuseY = FUSE_BAR_HEIGHT / 2
 private val spark = svgPath("M0 -26 L7 -8 L26 -10 L11 2 L20 20 L0 9 L-20 20 L-11 2 L-26 -10 L-7 -8 Z")
@@ -48,9 +50,11 @@ fun DrawScope.drawMicrogameFrame(
     measurer: TextMeasurer,
     type: GameType,
     reduceMotion: Boolean,
+    commandFill: Color = Palette.White,
+    commandY: Float = COMMAND_Y,
     drawHostIcon: DrawScope.(Offset) -> Unit,
 ) {
-    if (frame.result == null) drawCommand(frame, viewport.screen, measurer, type, reduceMotion)
+    if (frame.result == null) drawCommand(frame, viewport.screen, measurer, type, reduceMotion, commandFill, commandY)
     val warning = frame.result == null && frame.fuseMillisLeft < Motion.FUSE_WARNING_MILLIS && !reduceMotion
     val sparkScale = if (warning) lerp(1.6f, 1f, frame.fuseMillisLeft.toFloat() / Motion.FUSE_WARNING_MILLIS) else 1f
     drawFuse(frame.fuseLeft, sparkScale, viewport.screen, viewport.safe, drawHostIcon)
@@ -63,6 +67,8 @@ private fun DrawScope.drawCommand(
     measurer: TextMeasurer,
     type: GameType,
     reduceMotion: Boolean,
+    fill: Color,
+    centerY: Float,
 ) {
     val leaving = progress(frame.beatMillis - Stage.COMMAND_MILLIS, Motion.SHRINK_MILLIS)
     if (leaving >= 1f) return
@@ -78,8 +84,8 @@ private fun DrawScope.drawCommand(
     drawSticker(
         measurer = measurer,
         text = frame.command,
-        sticker = Sticker(type.display, fontSize = 150f, fill = Palette.White, outline = 22f, shadow = 12f),
-        center = Offset(STAGE_WIDTH / 2, 228f),
+        sticker = Sticker(type.display, fontSize = 150f, fill = fill, outline = 22f, shadow = 12f),
+        center = Offset(STAGE_WIDTH / 2, centerY),
         rotationDegrees = -4f,
         scale = scale,
         alpha = alpha,

@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextMeasurer
@@ -84,6 +85,8 @@ private val plaza = Offset(430f, 380f)
 private val plazaSmile = svgPath("M414 392 Q430 402 446 392")
 private val plazaClosedEyes = svgPath("M403 372 H417 M443 372 H457")
 private val playBounds = Rect(922f, 614f, 1248f, 686f)
+private val plazaBounds = Rect(350f, 330f, 510f, 434f)
+private const val PLAZA_RADIUS = 22f
 private val endlessBounds = Rect(922f, 542f, 1248f, 598f)
 private val runRows = listOf(364f, 420f, 476f)
 
@@ -91,6 +94,7 @@ private class DistrictLook(
     val tile: Rect,
     val trace: List<Offset>,
     val fill: Color,
+    val badge: Offset = trace.last(),
 )
 
 private val built = Microgames.plans.keys
@@ -108,40 +112,45 @@ private fun look(district: District): DistrictLook =
         District.SiliconStreet -> {
             DistrictLook(
                 Rect(96f, 96f, 286f, 206f),
-                listOf(plaza, Offset(430f, 300f), Offset(336f, 300f), Offset(336f, 196f)),
+                listOf(plaza, Offset(430f, 300f), Offset(190f, 300f), Offset(190f, 206f)),
                 Palette.BitsyYellow,
+                badge = Offset(336f, 196f),
             )
         }
 
         District.OsDiner -> {
             DistrictLook(
                 Rect(596f, 76f, 786f, 186f),
-                listOf(plaza, Offset(430f, 300f), Offset(548f, 300f), Offset(548f, 196f)),
+                listOf(plaza, Offset(430f, 300f), Offset(690f, 300f), Offset(690f, 186f)),
                 Palette.SchedOrange,
+                badge = Offset(548f, 196f),
             )
         }
 
         District.NetworkDocks -> {
             DistrictLook(
                 Rect(76f, 590f, 276f, 694f),
-                listOf(plaza, Offset(300f, 380f), Offset(300f, 560f), Offset(200f, 560f)),
+                listOf(plaza, Offset(300f, 380f), Offset(300f, 560f), Offset(200f, 560f), Offset(200f, 590f)),
                 Palette.PaxBlue,
+                badge = Offset(200f, 560f),
             )
         }
 
         District.MemoryLane -> {
             DistrictLook(
                 Rect(610f, 450f, 800f, 554f),
-                listOf(plaza, Offset(700f, 380f), Offset(700f, 440f)),
+                listOf(plaza, Offset(700f, 380f), Offset(700f, 450f)),
                 Palette.GaryPurple,
+                badge = Offset(700f, 440f),
             )
         }
 
         District.CodeLibrary -> {
             DistrictLook(
                 Rect(520f, 620f, 720f, 710f),
-                listOf(plaza, Offset(430f, 610f), Offset(620f, 610f)),
+                listOf(plaza, Offset(430f, 610f), Offset(620f, 610f), Offset(620f, 620f)),
                 Palette.InterTeal,
+                badge = Offset(620f, 610f),
             )
         }
     }
@@ -149,16 +158,18 @@ private fun look(district: District): DistrictLook =
 @Composable
 fun MapScene(
     onPlay: (District, RunMode, Color) -> Unit,
+    onKernel: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    StageBox(modifier) { viewport -> MapSceneContent(viewport, onPlay, onBack) }
+    StageBox(modifier) { viewport -> MapSceneContent(viewport, onPlay, onKernel, onBack) }
 }
 
 @Composable
 private fun MapSceneContent(
     viewport: Viewport,
     onPlay: (District, RunMode, Color) -> Unit,
+    onKernel: () -> Unit,
     onBack: () -> Unit,
 ) {
     val measurer = rememberTextMeasurer()
@@ -204,7 +215,7 @@ private fun MapSceneContent(
             .arrowKeyFocus()
             .youCursor(viewport) {
                 open.firstOrNull()?.let { district ->
-                    val badge = look(district).trace.last()
+                    val badge = look(district).badge
                     drawYouArrow(
                         Offset(
                             badge.x + 32f,
@@ -250,10 +261,21 @@ private fun MapSceneContent(
                     drawDistrictTile(district, districtState, measurer, type)
                 }
             }
+            if (District.entries.all(save::cleared)) {
+                StickerTile(
+                    bounds = plazaBounds,
+                    radius = PLAZA_RADIUS,
+                    viewport = viewport,
+                    onClick = onKernel,
+                    primary = true,
+                ) {
+                    drawPlaza(idleMillis, Palette.GlitchPink)
+                }
+            }
             Canvas(Modifier.fillMaxSize()) {
                 withStage(viewport) {
                     open.forEach { district ->
-                        val badge = look(district).trace.last()
+                        val badge = look(district).badge
                         drawHostBadge(hostOf(district), badge, measurer, type)
                         if (district !in save.hostsMet) {
                             drawNewPill(measurer, type, badge)
@@ -310,7 +332,7 @@ private fun DrawScope.drawCity(
                 DistrictState.Corrupted -> inkLine(path, 14f, Palette.TraceDead, dashes = floatArrayOf(16f, 14f + 14f))
             }
         }
-        drawPlaza(idleMillis)
+        if (!District.entries.all(save::cleared)) drawPlaza(idleMillis, Palette.Case)
     }
 }
 
@@ -320,8 +342,19 @@ private fun tracePath(points: List<Offset>): Path =
         points.drop(1).forEach { lineTo(it.x, it.y) }
     }
 
-private fun DrawScope.drawPlaza(idleMillis: Long) {
-    inkRect(350f, 330f, 160f, 104f, Palette.Case, Ink.BOLD, radius = 22f)
+private fun DrawScope.drawPlaza(
+    idleMillis: Long,
+    case: Color,
+) {
+    inkRect(
+        plazaBounds.left,
+        plazaBounds.top,
+        plazaBounds.width,
+        plazaBounds.height,
+        case,
+        Ink.BOLD,
+        radius = PLAZA_RADIUS,
+    )
     inkRect(368f, 344f, 124f, 66f, Palette.KompyLime, 7f, radius = 12f)
     if (idleMillis > 0 && blinking(idleMillis, seed = 3)) {
         inkLine(plazaClosedEyes, Ink.REGULAR)
