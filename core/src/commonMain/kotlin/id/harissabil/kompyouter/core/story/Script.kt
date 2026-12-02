@@ -573,6 +573,7 @@ object Script {
             after =
                 listOf(
                     "Real microgames have a fuse. When it burns out, you lose a life.",
+                    "Funny. I built you, but who's steering you?",
                     "Ready? Of course you're ready. I built you.",
                 ),
         )

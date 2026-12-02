@@ -22,10 +22,10 @@ class GuidedBitFlipTest {
             step = step.flip(step.round.hint ?: error("no hint before the win")).showing()
         }
         val afterTap = Gesture.Tap(ScenePoint(10f, 10f))
-        step = GuidedBitFlip.tap(step, afterTap).showing()
-        assertEquals(lines.after[0], step.line)
-        step = GuidedBitFlip.tap(step, afterTap).showing()
-        assertEquals(lines.after[1], step.line)
+        lines.after.forEach { line ->
+            step = GuidedBitFlip.tap(step, afterTap).showing()
+            assertEquals(line, step.line)
+        }
         assertIs<GuidedStep.Done>(GuidedBitFlip.tap(step, afterTap))
     }
 
