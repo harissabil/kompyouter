@@ -54,6 +54,6 @@ data class Heap(
         const val BOX_HALF_WIDTH = 75f
         const val BOX_HALF_HEIGHT = 35f
         private const val HIT_MARGIN = 12f
-        val names = listOf("user", "cart", "items", "log", "old", "temp", "photo", "thumb", "cache")
+        val names = listOf("user", "cart", "items", "log", "old", "temp", "photo", "thumb", "notes")
     }
 }
