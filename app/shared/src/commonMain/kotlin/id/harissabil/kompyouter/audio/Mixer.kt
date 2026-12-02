@@ -18,6 +18,7 @@ class Mixer {
 
     private class Loop(
         val samples: FloatArray,
+        val loopStart: Int,
         var position: Int,
         val fadeFrames: Int,
     ) {
@@ -53,6 +54,7 @@ class Mixer {
         samples: FloatArray?,
         keepPhase: Boolean,
         fadeMillis: Int,
+        loopStart: Int = 0,
     ) {
         val fadeFrames = (fadeMillis * SAMPLE_RATE / 1000).coerceAtLeast(1)
         while (true) {
@@ -60,9 +62,13 @@ class Mixer {
             val playing = current.lastOrNull { it.target > 0f }
             val phase = if (keepPhase && playing != null) playing.position.toFloat() / playing.samples.size else 0f
             current.forEach { it.target = 0f }
-            val next = samples?.let { Loop(it, (phase * it.size).toInt() % it.size, fadeFrames) }
+            val next = samples?.let { Loop(it, loopStart, (phase * it.size).toInt() % it.size, fadeFrames) }
             if (loops.compareAndSet(current, current + listOfNotNull(next))) return
         }
+    }
+
+    fun skipMusic(toFrame: Int) {
+        loops.load().lastOrNull { it.target > 0f }?.let { if (it.position < toFrame) it.position = toFrame }
     }
 
     fun mix(into: FloatArray) {
@@ -102,7 +108,7 @@ class Mixer {
                         else -> loop.gain
                     }
                 into[index] += loop.samples[loop.position] * loop.gain * duck * musicVolume
-                loop.position = (loop.position + 1) % loop.samples.size
+                loop.position = if (loop.position + 1 < loop.samples.size) loop.position + 1 else loop.loopStart
             }
         }
         duck += (duckTarget - duck) * into.size / DUCK_FRAMES.toFloat().coerceAtLeast(into.size.toFloat())

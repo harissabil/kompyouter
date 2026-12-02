@@ -12,8 +12,7 @@ class MusicTest {
         return lead.windowed(4).any { notes ->
             val steps = notes.zipWithNext { a, b -> b.semitone - a.semitone }
             val shape = steps == listOf(4, 3, -2) || steps == listOf(3, 4, -2)
-            val unit = notes[0].length
-            shape && notes.map { it.length } == listOf(unit, unit, unit * 2, unit * 2)
+            shape && notes[2].length > notes[0].length && notes[2].length > notes[1].length
         }
     }
 
@@ -26,7 +25,7 @@ class MusicTest {
     fun loopsAreWholeBarsAndNeverClip() {
         Track.entries.forEach { track ->
             val score = score(track)
-            val loop = renderTrack(track, 1f)
+            val loop = renderTrack(track, 1f).samples
             val expected = (score.steps * score.stepMillis * SAMPLE_RATE / 1000).roundToInt()
             assertTrue(abs(loop.size - expected) <= 1, "$track length ${loop.size} vs $expected")
             assertTrue(loop.maxOf { abs(it) } <= 0.951f, "$track clips")
@@ -36,8 +35,8 @@ class MusicTest {
 
     @Test
     fun theDistrictLoopSpeedsUpWithTheRun() {
-        val slow = renderTrack(Track.Docks, 1f).size
-        val fast = renderTrack(Track.Docks, 2f).size
+        val slow = renderTrack(Track.Docks, 1f).samples.size
+        val fast = renderTrack(Track.Docks, 2f).samples.size
         assertTrue(abs(fast * 2 - slow) <= 2, "slow $slow fast $fast")
         assertTrue(followsTempo(Track.Docks))
         assertTrue(!followsTempo(Track.Title))

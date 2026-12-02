@@ -15,21 +15,26 @@ enum class Track {
     MemoryBoss,
     Library,
     LibraryBoss,
+    Kernel,
+    Ending,
+    Credits,
 }
 
-enum class Voice { Lead, Bass, Chord, Kick, Snare, Hat, Swell }
+enum class Voice { Lead, Lead2, Arp, Bass, Chord, Glitch, Kick, Snare, Hat, Crash, Swell }
 
 data class Hit(
     val step: Int,
     val length: Int,
     val voice: Voice,
     val semitone: Int = 0,
+    val slide: Int? = null,
 )
 
 data class Sound(
     val wave: Wave,
     val volume: Float,
     val octave: Int,
+    val vibrato: Float = 0f,
 )
 
 data class Score(
@@ -38,10 +43,13 @@ data class Score(
     val root: Float,
     val sounds: Map<Voice, Sound>,
     val hits: List<Hit>,
+    val introSteps: Int = 0,
 )
 
 private const val C4 = 261.63f
 private const val A3 = 220f
+private const val VIBRATO_STEPS = 4
+private const val BOSS_VIBRATO = 0.012f
 
 private val kompyMotif = listOf(0 to 2, 4 to 2, 7 to 4, 5 to 4)
 private val kompyMotifMinor = listOf(0 to 2, 3 to 2, 7 to 4, 5 to 4)
@@ -51,19 +59,24 @@ fun followsTempo(track: Track): Boolean =
         Track.Silicon, Track.Diner, Track.Docks, Track.Memory, Track.Library -> true
 
         Track.Title, Track.Map, Track.SiliconBoss, Track.DinerBoss, Track.DocksBoss, Track.MemoryBoss,
-        Track.LibraryBoss,
+        Track.LibraryBoss, Track.Kernel, Track.Ending, Track.Credits,
         -> false
     }
 
 fun renderTrack(
     track: Track,
     speed: Float,
-): FloatArray {
+): MusicLoop {
     val score = score(track)
     val stepMillis = score.stepMillis / speed
     val tones = score.hits.map { tone(it, score, stepMillis) }
-    return renderLoop(tones, score.steps * stepMillis)
+    return renderLoop(tones, score.steps * stepMillis, score.introSteps * stepMillis)
 }
+
+fun stepFrame(
+    track: Track,
+    step: Int,
+): Int = (step * score(track).stepMillis * SAMPLE_RATE / 1000).toInt()
 
 private fun tone(
     hit: Hit,
@@ -85,6 +98,10 @@ private fun tone(
             Tone(Wave.Noise, start, 28, 9_000f, volume = 0.05f, attackMillis = 1, releaseMillis = 22)
         }
 
+        Voice.Crash -> {
+            Tone(Wave.Noise, start, 900, 7_000f, 5_000f, volume = 0.09f, attackMillis = 2, releaseMillis = 850)
+        }
+
         Voice.Swell -> {
             Tone(
                 Wave.Noise,
@@ -99,7 +116,7 @@ private fun tone(
             )
         }
 
-        Voice.Lead, Voice.Bass, Voice.Chord -> {
+        Voice.Lead, Voice.Lead2, Voice.Arp, Voice.Bass, Voice.Chord, Voice.Glitch -> {
             val sound = score.sounds.getValue(hit.voice)
             val hz = semitone(score.root, hit.semitone + sound.octave * 12)
             Tone(
@@ -107,10 +124,11 @@ private fun tone(
                 start,
                 (length * 0.92f).roundToInt(),
                 hz,
+                hit.slide?.let { semitone(score.root, it + sound.octave * 12) } ?: hz,
                 volume = sound.volume,
                 attackMillis = 6,
-                releaseMillis =
-                    length / 3,
+                releaseMillis = length / 3,
+                vibrato = if (hit.length >= VIBRATO_STEPS) sound.vibrato else 0f,
             )
         }
     }
@@ -121,15 +139,18 @@ internal fun score(track: Track): Score =
         Track.Title -> title()
         Track.Map -> map()
         Track.Silicon -> silicon()
-        Track.SiliconBoss -> boss(Sound(Wave.Square, 0.09f, 1))
+        Track.SiliconBoss -> bossTheme(Sound(Wave.Square, 0.09f, 1, BOSS_VIBRATO))
         Track.Diner -> diner()
-        Track.DinerBoss -> boss(Sound(Wave.Triangle, 0.22f, 1))
+        Track.DinerBoss -> bossTheme(Sound(Wave.Triangle, 0.22f, 1, BOSS_VIBRATO))
         Track.Docks -> docks()
-        Track.DocksBoss -> boss(Sound(Wave.Pulse, 0.11f, 1))
+        Track.DocksBoss -> bossTheme(Sound(Wave.Pulse, 0.11f, 1, BOSS_VIBRATO))
         Track.Memory -> memory()
-        Track.MemoryBoss -> boss(Sound(Wave.Square, 0.1f, 0))
+        Track.MemoryBoss -> bossTheme(Sound(Wave.Square, 0.1f, 0, BOSS_VIBRATO))
         Track.Library -> library()
-        Track.LibraryBoss -> boss(Sound(Wave.Triangle, 0.2f, 2))
+        Track.LibraryBoss -> bossTheme(Sound(Wave.Triangle, 0.2f, 2, BOSS_VIBRATO))
+        Track.Kernel -> kernelTheme()
+        Track.Ending -> endingTheme()
+        Track.Credits -> creditsTheme()
     }
 
 private fun motif(
@@ -414,40 +435,5 @@ private fun library(): Score {
                 Voice.Chord to Sound(Wave.Pulse, 0.03f, 1),
             ),
         hits = lead + band,
-    )
-}
-
-private fun boss(lead: Sound): Score {
-    val chords = listOf(0, 0, -4, -4, -2, -2, -5, -5)
-    val thirds = listOf(3, 3, 4, 4, 4, 4, 4, 4)
-    val melody =
-        motif(0, 0, notes = kompyMotifMinor) + line(12, Voice.Lead, 7 to 2, 8 to 2) +
-            motif(16, 0, notes = kompyMotifMinor) + line(28, Voice.Lead, 3 to 2, 2 to 2) +
-            motif(32, -4, notes = kompyMotifMinor) + line(44, Voice.Lead, 3 to 4) +
-            line(48, Voice.Lead, 0 to 2, 3 to 2, 7 to 2, 12 to 2, 10 to 4, 8 to 4) +
-            motif(64, -2, notes = kompyMotifMinor) + line(76, Voice.Lead, 5 to 2, 7 to 2) +
-            motif(80, -2, notes = kompyMotifMinor) + line(92, Voice.Lead, 2 to 4) +
-            line(96, Voice.Lead, -1 to 2, 2 to 2, 5 to 2, 8 to 2, 7 to 4, 11 to 4) +
-            line(112, Voice.Lead, 12 to 4, 11 to 4, 8 to 4, 7 to 4)
-    val band =
-        everyBar(8, 16) { bar, start ->
-            val root = chords[bar]
-            (0 until 8).map { Hit(start + it * 2, 2, Voice.Bass, root + if (it == 3 || it == 7) 12 else 0) } +
-                listOf(0, 4, 8, 12).map { Hit(start + it, 1, Voice.Kick) } +
-                listOf(4, 12).map { Hit(start + it, 1, Voice.Snare) } +
-                (0 until 16).map { Hit(start + it, 1, Voice.Hat) } +
-                listOf(Hit(start + 6, 2, Voice.Chord, root + thirds[bar]), Hit(start + 14, 2, Voice.Chord, root + 7))
-        }
-    return Score(
-        stepMillis = 60_000f / 150 / 4,
-        steps = 128,
-        root = A3,
-        sounds =
-            mapOf(
-                Voice.Lead to lead,
-                Voice.Bass to Sound(Wave.Triangle, 0.34f, -1),
-                Voice.Chord to Sound(Wave.Square, 0.04f, 1),
-            ),
-        hits = melody + band,
     )
 }

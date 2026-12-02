@@ -1,6 +1,8 @@
 package id.harissabil.kompyouter.audio
 
+import kotlin.math.roundToInt
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class MixerMusicTest {
@@ -25,6 +27,30 @@ class MixerMusicTest {
         val next = FloatArray(1)
         mixer.mix(next)
         assertTrue(next[0] in 0.45f..0.55f, "started at ${next[0]}")
+    }
+
+    @Test
+    fun theIntroPlaysOnceThenTheLoopRepeatsFromItsStart() {
+        val mixer = Mixer()
+        mixer.loop(FloatArray(10) { it.toFloat() / 10f }, keepPhase = false, fadeMillis = 0, loopStart = 6)
+        val out = FloatArray(18)
+        mixer.mix(out)
+        val played = out.map { (it * 10f).roundToInt() }
+        assertEquals(listOf(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 6, 7, 8, 9, 6, 7, 8, 9), played)
+    }
+
+    @Test
+    fun skippingJumpsForwardButNeverBack() {
+        val mixer = Mixer()
+        mixer.loop(FloatArray(10) { it.toFloat() / 10f }, keepPhase = false, fadeMillis = 0, loopStart = 2)
+        mixer.mix(FloatArray(3))
+        mixer.skipMusic(toFrame = 7)
+        val next = FloatArray(1)
+        mixer.mix(next)
+        assertEquals(7, (next[0] * 10f).roundToInt())
+        mixer.skipMusic(toFrame = 4)
+        mixer.mix(next)
+        assertEquals(8, (next[0] * 10f).roundToInt())
     }
 
     @Test

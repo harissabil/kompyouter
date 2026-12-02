@@ -12,9 +12,11 @@ interface AudioOut {
     )
 
     fun loop(
-        samples: FloatArray?,
+        music: MusicLoop?,
         keepPhase: Boolean,
     )
+
+    fun skipMusic(toFrame: Int)
 
     fun musicVolume(volume: Float)
 
@@ -31,7 +33,7 @@ class SoundPlayer(
     private val volumes: () -> Volumes,
 ) {
     private val cache = SoundId.entries.associateWith { render(design(it), pitch = 1f) }
-    private val loops = mutableMapOf<Playing, FloatArray>()
+    private val loops = mutableMapOf<Playing, MusicLoop>()
     private var playing: Playing? = null
     private var scenePaused = false
     private var appHidden = false
@@ -58,6 +60,10 @@ class SoundPlayer(
         playing = next
         out.musicVolume(volumes().music)
         out.loop(next?.let { loops.getOrPut(it) { renderTrack(it.track, it.speed) } }, keepPhase)
+    }
+
+    fun skipMusicTo(step: Int) {
+        playing?.let { out.skipMusic(stepFrame(it.track, step)) }
     }
 
     fun pauseScene(paused: Boolean) {

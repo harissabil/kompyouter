@@ -17,6 +17,7 @@ actual fun rememberAudioOut(): AudioOut = remember { WebAudioOut() }
 
 private class Music(
     val buffer: AudioBuffer,
+    val loopStart: Double,
     val source: AudioBufferSourceNode,
     val gain: GainNode,
     val startedAt: Double,
@@ -58,17 +59,26 @@ private class WebAudioOut : AudioOut {
     }
 
     override fun loop(
-        samples: FloatArray?,
+        music: MusicLoop?,
         keepPhase: Boolean,
     ) {
         val audio = audio()
         val fade = if (keepPhase) PHASE_FADE_SECONDS else CROSSFADE_SECONDS
-        val phase = if (keepPhase) phaseOf(music, audio) else 0.0
-        music?.let { old ->
+        val phase = if (keepPhase) phaseOf(this.music, audio) else 0.0
+        this.music?.let { old ->
             old.gain.gain.setTargetAtTime(0.0, audio.currentTime, fade / 3)
             old.source.stop(audio.currentTime + fade)
         }
-        music = samples?.let { start(audio, buffer(audio, it, 1f), phase, fade) }
+        this.music =
+            music?.let {
+                start(
+                    audio,
+                    buffer(audio, it.samples, 1f),
+                    it.loopStart.toDouble() / SAMPLE_RATE,
+                    phase,
+                    fade,
+                )
+            }
         pausedAt = null
     }
 
@@ -84,14 +94,28 @@ private class WebAudioOut : AudioOut {
             pausedAt = phaseOf(playing, audio)
             playing.source.stop(audio.currentTime)
         } else if (!paused) {
-            pausedAt?.let { phase -> music = start(audio, playing.buffer, phase, PHASE_FADE_SECONDS) }
+            pausedAt?.let { phase ->
+                music = start(audio, playing.buffer, playing.loopStart, phase, PHASE_FADE_SECONDS)
+            }
             pausedAt = null
         }
+    }
+
+    override fun skipMusic(toFrame: Int) {
+        val audio = context ?: return
+        val playing = music ?: return
+        if (pausedAt != null) return
+        val target = toFrame.toDouble() / SAMPLE_RATE
+        if (phaseOf(playing, audio) * playing.buffer.duration >= target) return
+        playing.gain.gain.setTargetAtTime(0.0, audio.currentTime, PHASE_FADE_SECONDS / 3)
+        playing.source.stop(audio.currentTime + PHASE_FADE_SECONDS)
+        music = start(audio, playing.buffer, playing.loopStart, target / playing.buffer.duration, PHASE_FADE_SECONDS)
     }
 
     private fun start(
         audio: AudioContext,
         buffer: AudioBuffer,
+        loopStart: Double,
         phase: Double,
         fade: Double,
     ): Music {
@@ -103,10 +127,12 @@ private class WebAudioOut : AudioOut {
         val source = audio.createBufferSource()
         source.buffer = buffer
         source.loop = true
+        source.loopStart = loopStart
+        source.loopEnd = buffer.duration
         source.connect(gain)
         val offset = phase * buffer.duration
         source.start(audio.currentTime, offset)
-        return Music(buffer, source, gain, audio.currentTime, offset)
+        return Music(buffer, loopStart, source, gain, audio.currentTime, offset)
     }
 
     private fun phaseOf(
@@ -116,7 +142,16 @@ private class WebAudioOut : AudioOut {
         val current = playing ?: return 0.0
         pausedAt?.let { return it }
         val played = audio.currentTime - current.startedAt + current.offset
-        return (played % current.buffer.duration) / current.buffer.duration
+        val duration = current.buffer.duration
+        val position =
+            if (played <
+                duration
+            ) {
+                played
+            } else {
+                current.loopStart + (played - current.loopStart) % (duration - current.loopStart)
+            }
+        return position / duration
     }
 
     private fun buffer(
@@ -180,6 +215,8 @@ private external class AudioBuffer : JsAny {
 private external class AudioBufferSourceNode : AudioNode {
     var buffer: AudioBuffer?
     var loop: Boolean
+    var loopStart: Double
+    var loopEnd: Double
 
     fun connect(destination: AudioNode): AudioNode
 

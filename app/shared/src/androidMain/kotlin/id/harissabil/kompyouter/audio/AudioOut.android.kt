@@ -35,9 +35,16 @@ private class TrackAudioOut : AudioOut {
     ) = mixer.add(samples, volume)
 
     override fun loop(
-        samples: FloatArray?,
+        music: MusicLoop?,
         keepPhase: Boolean,
-    ) = mixer.loop(samples, keepPhase, if (keepPhase) PHASE_FADE_MILLIS else CROSSFADE_MILLIS)
+    ) = mixer.loop(
+        music?.samples,
+        keepPhase,
+        if (keepPhase) PHASE_FADE_MILLIS else CROSSFADE_MILLIS,
+        music?.loopStart ?: 0,
+    )
+
+    override fun skipMusic(toFrame: Int) = mixer.skipMusic(toFrame)
 
     override fun musicVolume(volume: Float) {
         mixer.musicVolume = volume
