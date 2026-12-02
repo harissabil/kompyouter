@@ -184,6 +184,7 @@ object DinnerRush : Microgame<DinnerRushRound> {
             round.kitchen.stormedOff(now) -> Outcome.Lost
             round.missed(now) -> Outcome.Lost
             now >= round.durationMillis -> Outcome.Won
+            round.kitchen.emptied(now) && round.events.all { it is RushEvent.Handled } -> Outcome.Won
             else -> null
         }
     }

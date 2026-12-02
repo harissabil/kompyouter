@@ -67,6 +67,9 @@ data class Kitchen(
         nowMillis: Long,
     ): Float = ((nowMillis - seated.customer.arrivesAt).toFloat() / hungerMillis).coerceIn(0f, 1f)
 
+    fun emptied(nowMillis: Long): Boolean =
+        arriving.isEmpty() && waiting.isEmpty() && layout.stoves.indices.none { cookingOn(it, nowMillis) != null }
+
     fun stormedOff(nowMillis: Long): Boolean = waiting.any { nowMillis - it.customer.arrivesAt >= hungerMillis }
 
     fun seatArrivals(nowMillis: Long): Kitchen {

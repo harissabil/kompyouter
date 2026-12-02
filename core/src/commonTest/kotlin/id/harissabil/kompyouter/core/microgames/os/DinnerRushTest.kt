@@ -84,6 +84,24 @@ class DinnerRushTest {
     }
 
     @Test
+    fun theRushEndsOnceEveryCustomerIsFedAndEveryEventIsHandled() {
+        tempos.forEach { tempo ->
+            (0L until 20L).forEach { seed ->
+                val round = play(DinnerRush.start(seed, tempo, Level.Two), answer = true).round
+                assertTrue(round.elapsedMillis < round.durationMillis, "${tempo.speed} $seed")
+                assertTrue(round.kitchen.emptied(round.elapsedMillis))
+            }
+        }
+    }
+
+    @Test
+    fun anEmptyKitchenKeepsGoingWhileAnEventIsStillToCome() {
+        val round = DinnerRush.start(1, slowest, Level.Two)
+        val empty = round.copy(kitchen = round.kitchen.copy(arriving = emptyList()))
+        assertEquals(null, DinnerRush.outcome(DinnerRush.tick(empty, 100)))
+    }
+
+    @Test
     fun aPhoneOrLockNeverStartsWhileTwoCustomersAreWaiting() {
         (0L until 10L).forEach { seed ->
             assertTrue(play(DinnerRush.start(seed, slowest, Level.Two), answer = true).busiestWaitAtEventStart < 2)
