@@ -56,6 +56,7 @@ fun speakerColor(speaker: Speaker): Color =
         Speaker.Sched -> Palette.SchedOrange
         Speaker.Pax -> Palette.PaxBlue
         Speaker.Gary -> Palette.GaryPurple
+        Speaker.Inter -> Palette.InterTeal
         Speaker.Glitch -> Palette.GlitchPink
     }
 

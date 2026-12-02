@@ -115,4 +115,13 @@ object Palette {
     val WarehouseFloor = Color(0xFF3A3D48)
     val WarehouseRay = Color(0xFF33363F)
     val LibraryDoor = Color(0xFF5C3A26)
+    val LibraryShelf = Color(0xFF4A2E1E)
+    val Paper = Color(0xFFFFF8E6)
+    val PaperRule = Color(0xFFBFD9F2)
+    val PaperMargin = Color(0xFFF2A0A0)
+    val PanelLabel = Color(0xFF9A93A8)
+    val InterTealDeep = Color(0xFF1F9A8F)
+    val LibraryDim = Color(0xFF6B4430)
+    val LibraryFloor = Color(0xFF3E2618)
+    val KeyGlow = Color(0xFFFFE9B8)
 }

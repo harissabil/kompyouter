@@ -10,6 +10,16 @@ import id.harissabil.kompyouter.core.game.Outcome
 import id.harissabil.kompyouter.core.game.Rules
 import id.harissabil.kompyouter.core.game.Tempo
 import id.harissabil.kompyouter.core.game.Timed
+import id.harissabil.kompyouter.core.microgames.library.FindTheBug
+import id.harissabil.kompyouter.core.microgames.library.FindTheBugRound
+import id.harissabil.kompyouter.core.microgames.library.InfiniteLoop
+import id.harissabil.kompyouter.core.microgames.library.InfiniteLoopRound
+import id.harissabil.kompyouter.core.microgames.library.LoopCount
+import id.harissabil.kompyouter.core.microgames.library.LoopCountRound
+import id.harissabil.kompyouter.core.microgames.library.MissingPiece
+import id.harissabil.kompyouter.core.microgames.library.MissingPieceRound
+import id.harissabil.kompyouter.core.microgames.library.SameList
+import id.harissabil.kompyouter.core.microgames.library.SameListRound
 import id.harissabil.kompyouter.core.microgames.memory.CacheCatch
 import id.harissabil.kompyouter.core.microgames.memory.CacheCatchRound
 import id.harissabil.kompyouter.core.microgames.memory.Defrag
@@ -231,6 +241,46 @@ data class MemoryLeakPlay(
     override fun next(round: MemoryLeakRound) = MemoryLeakPlay(round)
 }
 
+data class SameListPlay(
+    override val round: SameListRound,
+) : MicrogamePlay<SameListRound>() {
+    override val microgame = SameList
+
+    override fun next(round: SameListRound) = SameListPlay(round)
+}
+
+data class FindTheBugPlay(
+    override val round: FindTheBugRound,
+) : MicrogamePlay<FindTheBugRound>() {
+    override val microgame = FindTheBug
+
+    override fun next(round: FindTheBugRound) = FindTheBugPlay(round)
+}
+
+data class LoopCountPlay(
+    override val round: LoopCountRound,
+) : MicrogamePlay<LoopCountRound>() {
+    override val microgame = LoopCount
+
+    override fun next(round: LoopCountRound) = LoopCountPlay(round)
+}
+
+data class MissingPiecePlay(
+    override val round: MissingPieceRound,
+) : MicrogamePlay<MissingPieceRound>() {
+    override val microgame = MissingPiece
+
+    override fun next(round: MissingPieceRound) = MissingPiecePlay(round)
+}
+
+data class InfiniteLoopPlay(
+    override val round: InfiniteLoopRound,
+) : MicrogamePlay<InfiniteLoopRound>() {
+    override val microgame = InfiniteLoop
+
+    override fun next(round: InfiniteLoopRound) = InfiniteLoopPlay(round)
+}
+
 object Microgames : Rules<MicrogamePlay<*>> {
     val siliconStreet =
         DistrictPlan(
@@ -260,12 +310,26 @@ object Microgames : Rules<MicrogamePlay<*>> {
             boss = MicrogameId.MemoryLeak,
         )
 
+    val codeLibrary =
+        DistrictPlan(
+            district = District.CodeLibrary,
+            pool =
+                listOf(
+                    MicrogameId.SameList,
+                    MicrogameId.FindTheBug,
+                    MicrogameId.LoopCount,
+                    MicrogameId.MissingPiece,
+                ),
+            boss = MicrogameId.InfiniteLoop,
+        )
+
     val plans: Map<District, DistrictPlan> =
         mapOf(
             District.SiliconStreet to siliconStreet,
             District.OsDiner to osDiner,
             District.NetworkDocks to networkDocks,
             District.MemoryLane to memoryLane,
+            District.CodeLibrary to codeLibrary,
         )
 
     override fun start(
@@ -295,6 +359,11 @@ object Microgames : Rules<MicrogamePlay<*>> {
             MicrogameId.Defrag -> DefragPlay(Defrag.start(seed, tempo, level))
             MicrogameId.StackTower -> StackTowerPlay(StackTower.start(seed, tempo, level))
             MicrogameId.MemoryLeak -> MemoryLeakPlay(MemoryLeak.start(seed, tempo, level))
+            MicrogameId.SameList -> SameListPlay(SameList.start(seed, tempo, level))
+            MicrogameId.FindTheBug -> FindTheBugPlay(FindTheBug.start(seed, tempo, level))
+            MicrogameId.LoopCount -> LoopCountPlay(LoopCount.start(seed, tempo, level))
+            MicrogameId.MissingPiece -> MissingPiecePlay(MissingPiece.start(seed, tempo, level))
+            MicrogameId.InfiniteLoop -> InfiniteLoopPlay(InfiniteLoop.start(seed, tempo, level))
         }
 
     override fun tick(

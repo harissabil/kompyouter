@@ -207,11 +207,40 @@ fun bubbleSpots(art: PanelArt): List<BubbleSpot> =
         PanelArt.BroomAtLibrary -> {
             listOf(spot(60f, 80f, 560f, 30f, TailSpot.Down(260f)))
         }
+
+        PanelArt.FlappingBooks -> {
+            listOf(spot(620f, 400f, 600f, 28f, TailSpot.Left(40f)))
+        }
+
+        PanelArt.PinkScribbles -> {
+            listOf(spot(700f, 70f, 540f, 30f, TailSpot.Down(60f)), spot(820f, 250f, 420f, 28f, TailSpot.Left(40f)))
+        }
+
+        PanelArt.GlitchCrayon -> {
+            listOf(spot(860f, 160f, 360f, 44f, TailSpot.None))
+        }
+
+        PanelArt.InterPeers -> {
+            listOf(spot(640f, 70f, 560f, 30f, TailSpot.Down(60f)), spot(700f, 250f, 460f, 30f, TailSpot.Down(40f)))
+        }
+
+        PanelArt.BooksShelved -> {
+            listOf(spot(560f, 400f, 480f, 30f, TailSpot.Left(40f)))
+        }
+
+        PanelArt.BookmarkFragment -> {
+            listOf(spot(520f, 70f, 480f, 32f, TailSpot.Down(60f)))
+        }
+
+        PanelArt.KernelKey -> {
+            listOf(spot(240f, 380f, 460f, 28f, TailSpot.Left(110f)), spot(240f, 560f, 260f, 30f, TailSpot.Left(20f)))
+        }
     }
 
 fun insetFace(art: PanelArt): KompyFace =
     when (art) {
-        PanelArt.YouBuilt, PanelArt.ChipShard, PanelArt.NapkinFragment, PanelArt.FragmentSlide -> KompyFace.Happy
+        PanelArt.YouBuilt, PanelArt.ChipShard, PanelArt.NapkinFragment, PanelArt.FragmentSlide, PanelArt.KernelKey,
+        -> KompyFace.Happy
 
         PanelArt.NameTagTicket -> KompyFace.Shocked
 
@@ -225,7 +254,8 @@ fun insetFace(art: PanelArt): KompyFace =
         PanelArt.ScribbledLabel, PanelArt.GlitchPostman, PanelArt.PaxOffersBoard, PanelArt.MailInLines,
         PanelArt.FragmentToss, PanelArt.PinkFootprints, PanelArt.BuriedWarehouse, PanelArt.GaryClimbsOut,
         PanelArt.GlitchFakeArrows, PanelArt.BigBroom, PanelArt.GaryGlares, PanelArt.SpotlessWarehouse,
-        PanelArt.GaryArmsFolded, PanelArt.BroomAtLibrary,
+        PanelArt.GaryArmsFolded, PanelArt.BroomAtLibrary, PanelArt.FlappingBooks, PanelArt.PinkScribbles,
+        PanelArt.GlitchCrayon, PanelArt.InterPeers, PanelArt.BooksShelved, PanelArt.BookmarkFragment,
         -> KompyFace.Smirk
     }
 
@@ -278,5 +308,12 @@ fun DrawScope.drawPanelArt(
         PanelArt.FragmentSlide -> drawFragmentSlide(screen, bounce)
         PanelArt.GaryArmsFolded -> drawGaryArmsFolded(screen, bounce)
         PanelArt.BroomAtLibrary -> drawBroomAtLibrary(screen, idle, bounce, measurer, type)
+        PanelArt.FlappingBooks -> drawFlappingBooks(screen, idle, bounce, measurer, type)
+        PanelArt.PinkScribbles -> drawPinkScribbles(screen, bounce, measurer, type)
+        PanelArt.GlitchCrayon -> drawGlitchCrayon(screen, idle, measurer, type)
+        PanelArt.InterPeers -> drawInterPeers(screen, bounce, measurer, type)
+        PanelArt.BooksShelved -> drawBooksShelved(screen, bounce, measurer, type)
+        PanelArt.BookmarkFragment -> drawBookmarkFragment(screen, bounce, measurer, type)
+        PanelArt.KernelKey -> drawKernelKey(screen, bounce)
     }
 }

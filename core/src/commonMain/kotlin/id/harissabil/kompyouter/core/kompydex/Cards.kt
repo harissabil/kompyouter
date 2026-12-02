@@ -26,6 +26,13 @@ enum class Diagram {
     CompactedRow,
     FrameStack,
     OverflowingBox,
+    ProgramPointer,
+    SharedList,
+    MagnifiedLine,
+    LoopBack,
+    MissingBracket,
+    EndlessLoop,
+    BookToOutput,
 }
 
 sealed interface CardDetail {
@@ -306,6 +313,76 @@ object Cards {
                 "It's leaking faster than I can sweep.",
             ),
             CardDetail.Item(50, "Memory fragment", "Found in the junk. Gary says it's \"probably yours\"."),
+            CardDetail.Concept(
+                24,
+                "Programs",
+                "A program is a list of instructions the computer follows exactly, one line at a time. It does what the code says, not what the programmer meant.",
+                "every app is a program.",
+                Diagram.ProgramPointer,
+                "Same List?.",
+            ),
+            CardDetail.Concept(
+                25,
+                "References and copies",
+                "`val b = a` doesn't copy a list: it gives the same list a second name. To get a separate list, you make a copy, like `a.toMutableList()`.",
+                "sharing a link to a document versus sending a copy of it.",
+                Diagram.SharedList,
+                "Same List? (second clear).",
+            ),
+            CardDetail.Concept(
+                26,
+                "Bugs and debugging",
+                "A bug is a mistake in code that makes it do the wrong thing. **Debugging** means comparing what the code does with what it should do until you find the line.",
+                "in 1947, engineers taped a real moth found in a computer into their logbook as the \"first actual case of bug being found\".",
+                Diagram.MagnifiedLine,
+                "Find the Bug.",
+            ),
+            CardDetail.Concept(
+                27,
+                "Loops",
+                "A loop repeats code. `for (i in 1..3)` runs three times; `for (i in 0 until 3)` also runs three times, which is exactly where off-by-one errors come from.",
+                "a music app loops through every song in a playlist.",
+                Diagram.LoopBack,
+                "Loop Count.",
+            ),
+            CardDetail.Concept(
+                28,
+                "Syntax",
+                "Every programming language has strict grammar called **syntax**. One missing bracket or quote and the program won't run at all.",
+                "the red underline in a code editor is a syntax check.",
+                Diagram.MissingBracket,
+                "Missing Piece.",
+            ),
+            CardDetail.Concept(
+                29,
+                "Infinite loops",
+                "A loop whose condition never becomes false runs forever and freezes the program. In 1936, Alan Turing proved that no program can tell, for every possible program, whether it will ever stop.",
+                "an app that stops responding is often stuck in a loop.",
+                Diagram.EndlessLoop,
+                "Boss: Infinite Loop.",
+            ),
+            CardDetail.Concept(
+                30,
+                "Interpreters",
+                "An **interpreter** reads a program and carries it out line by line. Inter is one: every Code Library question was answered by a real interpreter running inside this game.",
+                "Python and JavaScript are usually run by interpreters.",
+                Diagram.BookToOutput,
+                "clearing the Code Library.",
+            ),
+            CardDetail.Character(
+                39,
+                "Inter",
+                "interpreter",
+                "Has read every program in the city. Twice. Out loud.",
+                "Inter reads one line at a time. Compilers, instead, translate the whole program first.",
+            ),
+            CardDetail.Boss(
+                45,
+                "Infinite Loop",
+                "A loop that never ends freezes a program. It's been proven that no tool can spot every infinite loop ahead of time.",
+                "This loop has no way out. The shelves are shaking.",
+            ),
+            CardDetail.Item(51, "Library fragment", "Was used as a bookmark. Inter is not sorry."),
         ).associateBy { it.number }
 
     val whatJustHappened: Map<MicrogameId, String> =
@@ -350,5 +427,15 @@ object Cards {
                 "That was the **call stack**. The last function called is always the first to return, which is why it's a stack.",
             MicrogameId.MemoryLeak to
                 "A **memory leak** is memory that's never freed. Leaks pile up until a program slows down or crashes.",
+            MicrogameId.SameList to
+                "Two names can point to the same list. Change it through one name and the other sees the change too: that's a **reference**.",
+            MicrogameId.FindTheBug to
+                "You just **debugged** a program. Programmers spend a big part of their time doing exactly this: comparing what code does with what it should do.",
+            MicrogameId.LoopCount to
+                "You ran a **loop** in your head. Getting the count off by one is so common that it has a name: an **off-by-one error**.",
+            MicrogameId.MissingPiece to
+                "Code has strict **syntax**. One missing bracket and the computer can't even start reading the program.",
+            MicrogameId.InfiniteLoop to
+                "A loop that never ends freezes a program. It's been proven that no tool can spot every infinite loop ahead of time.",
         )
 }

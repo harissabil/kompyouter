@@ -27,4 +27,6 @@ Runs on Android, Desktop (JVM) and Web (Kotlin/Wasm), built with Kotlin Multipla
 
 Inspired by the microgame format of Nintendo's WarioWare series and by CS Unplugged. Kompyouter is a fan-made educational project and is not affiliated with or endorsed by Nintendo.
 
+Music and sound effects are synthesized in code; the game ships no audio files.
+
 Fonts: Lilita One, Baloo 2 and VT323, under the SIL Open Font License (licenses in `app/shared/src/commonMain/composeResources/files/licenses`).

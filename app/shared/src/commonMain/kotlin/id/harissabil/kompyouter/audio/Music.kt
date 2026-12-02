@@ -2,7 +2,20 @@ package id.harissabil.kompyouter.audio
 
 import kotlin.math.roundToInt
 
-enum class Track { Title, Map, Silicon, SiliconBoss, Diner, DinerBoss, Docks, DocksBoss, Memory, MemoryBoss }
+enum class Track {
+    Title,
+    Map,
+    Silicon,
+    SiliconBoss,
+    Diner,
+    DinerBoss,
+    Docks,
+    DocksBoss,
+    Memory,
+    MemoryBoss,
+    Library,
+    LibraryBoss,
+}
 
 enum class Voice { Lead, Bass, Chord, Kick, Snare, Hat, Swell }
 
@@ -35,8 +48,11 @@ private val kompyMotifMinor = listOf(0 to 2, 3 to 2, 7 to 4, 5 to 4)
 
 fun followsTempo(track: Track): Boolean =
     when (track) {
-        Track.Silicon, Track.Diner, Track.Docks, Track.Memory -> true
-        Track.Title, Track.Map, Track.SiliconBoss, Track.DinerBoss, Track.DocksBoss, Track.MemoryBoss -> false
+        Track.Silicon, Track.Diner, Track.Docks, Track.Memory, Track.Library -> true
+
+        Track.Title, Track.Map, Track.SiliconBoss, Track.DinerBoss, Track.DocksBoss, Track.MemoryBoss,
+        Track.LibraryBoss,
+        -> false
     }
 
 fun renderTrack(
@@ -112,6 +128,8 @@ internal fun score(track: Track): Score =
         Track.DocksBoss -> boss(Sound(Wave.Pulse, 0.11f, 1))
         Track.Memory -> memory()
         Track.MemoryBoss -> boss(Sound(Wave.Square, 0.1f, 0))
+        Track.Library -> library()
+        Track.LibraryBoss -> boss(Sound(Wave.Triangle, 0.2f, 2))
     }
 
 private fun motif(
@@ -357,6 +375,42 @@ private fun memory(): Score {
             mapOf(
                 Voice.Lead to Sound(Wave.Square, 0.08f, 0),
                 Voice.Bass to Sound(Wave.Triangle, 0.32f, -1),
+                Voice.Chord to Sound(Wave.Pulse, 0.03f, 1),
+            ),
+        hits = lead + band,
+    )
+}
+
+private fun library(): Score {
+    val chords = listOf(0, -3, 5, 7, 0, -3, 2, 7)
+    val thirds = listOf(4, 3, 4, 4, 4, 3, 3, 4)
+    val lead =
+        motif(0, 0) + line(12, Voice.Lead, 4 to 2, 7 to 2) +
+            line(16, Voice.Lead, 9 to 2, 7 to 2, 4 to 4, 0 to 8) +
+            motif(32, 5) + line(44, Voice.Lead, 9 to 2, 12 to 2) +
+            line(48, Voice.Lead, 11 to 4, 9 to 2, 7 to 2, 4 to 8) +
+            motif(64, 0) + line(76, Voice.Lead, 7 to 2, 9 to 2) +
+            line(80, Voice.Lead, 12 to 4, 11 to 4, 9 to 8) +
+            line(96, Voice.Lead, 7 to 2, 9 to 2, 11 to 4, 14 to 4, 12 to 4) +
+            line(112, Voice.Lead, 11 to 4, 7 to 4, 12 to 8)
+    val arpeggio = listOf(0, 1, 2, 1)
+    val band =
+        everyBar(8, 16) { bar, start ->
+            val root = chords[bar]
+            val tones = listOf(root, root + thirds[bar], root + 7)
+            (0 until 8).map { Hit(start + it * 2, 1, Voice.Chord, tones[arpeggio[it % arpeggio.size]] + 12) } +
+                listOf(Hit(start, 8, Voice.Bass, root), Hit(start + 8, 8, Voice.Bass, root + 7)) +
+                listOf(0, 10).map { Hit(start + it, 1, Voice.Kick) } +
+                listOf(4, 12).map { Hit(start + it, 1, Voice.Hat) }
+        }
+    return Score(
+        stepMillis = 60_000f / 104 / 4,
+        steps = 128,
+        root = C4,
+        sounds =
+            mapOf(
+                Voice.Lead to Sound(Wave.Triangle, 0.22f, 1),
+                Voice.Bass to Sound(Wave.Triangle, 0.3f, -1),
                 Voice.Chord to Sound(Wave.Pulse, 0.03f, 1),
             ),
         hits = lead + band,

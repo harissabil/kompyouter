@@ -266,7 +266,7 @@ private fun DrawScope.drawPanel(
                     drawTerminalLine(speech, shown, spot, measurer, type)
                 }
 
-                Speaker.Kompy, Speaker.Bitsy, Speaker.Sched, Speaker.Pax, Speaker.Gary -> {
+                Speaker.Kompy, Speaker.Bitsy, Speaker.Sched, Speaker.Pax, Speaker.Gary, Speaker.Inter -> {
                     drawStoryBubble(
                         speech,
                         shown,

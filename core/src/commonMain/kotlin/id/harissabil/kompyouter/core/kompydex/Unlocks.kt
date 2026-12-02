@@ -27,13 +27,19 @@ object Unlocks {
             MicrogameId.Defrag to listOf(1 to 21),
             MicrogameId.StackTower to listOf(1 to 22),
             MicrogameId.MemoryLeak to listOf(1 to 23, 1 to 44),
+            MicrogameId.SameList to listOf(1 to 24, 2 to 25),
+            MicrogameId.FindTheBug to listOf(1 to 26),
+            MicrogameId.LoopCount to listOf(1 to 27),
+            MicrogameId.MissingPiece to listOf(1 to 28),
+            MicrogameId.InfiniteLoop to listOf(1 to 29, 1 to 45),
         )
-    private val fragments =
+    private val clearCards =
         mapOf(
-            District.SiliconStreet to 47,
-            District.OsDiner to 48,
-            District.NetworkDocks to 49,
-            District.MemoryLane to 50,
+            District.SiliconStreet to listOf(47),
+            District.OsDiner to listOf(48),
+            District.NetworkDocks to listOf(49),
+            District.MemoryLane to listOf(50),
+            District.CodeLibrary to listOf(51, 30),
         )
     private val hosts =
         mapOf(
@@ -41,6 +47,7 @@ object Unlocks {
             District.OsDiner to 36,
             District.NetworkDocks to 37,
             District.MemoryLane to 38,
+            District.CodeLibrary to 39,
         )
 
     fun earned(save: SaveData): Set<Int> =
@@ -49,7 +56,11 @@ object Unlocks {
                 val count = save.clears[id] ?: 0
                 rules.filter { (needed, _) -> count >= needed }.forEach { (_, card) -> add(card) }
             }
-            fragments.filterKeys(save::cleared).values.forEach(::add)
+            clearCards
+                .filterKeys(save::cleared)
+                .values
+                .flatten()
+                .forEach(::add)
             hosts.filterKeys { it in save.hostsMet }.values.forEach(::add)
         }
 }

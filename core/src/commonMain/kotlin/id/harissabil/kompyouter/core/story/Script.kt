@@ -3,7 +3,7 @@ package id.harissabil.kompyouter.core.story
 import id.harissabil.kompyouter.core.game.District
 import kotlin.random.Random
 
-enum class Speaker { Kompy, Bitsy, Sched, Pax, Gary, Glitch }
+enum class Speaker { Kompy, Bitsy, Sched, Pax, Gary, Inter, Glitch }
 
 data class Line(
     val speaker: Speaker,
@@ -55,6 +55,13 @@ enum class PanelArt {
     FragmentSlide,
     GaryArmsFolded,
     BroomAtLibrary,
+    FlappingBooks,
+    PinkScribbles,
+    GlitchCrayon,
+    InterPeers,
+    BooksShelved,
+    BookmarkFragment,
+    KernelKey,
 }
 
 data class Panel(
@@ -106,6 +113,7 @@ object Script {
             Speaker.Sched -> "Sched"
             Speaker.Pax -> "Pax"
             Speaker.Gary -> "Gary"
+            Speaker.Inter -> "Inter"
             Speaker.Glitch -> "Glitch"
         }
 
@@ -424,6 +432,81 @@ object Script {
                 ),
         )
 
+    val codeLibrary =
+        DistrictScript(
+            host = Speaker.Inter,
+            introCard =
+                IntroCard(
+                    name = "Inter",
+                    tag = "Code Library · interpreter",
+                    bio = "Has read every program in the city. Twice. Out loud.",
+                ),
+            intro =
+                listOf(
+                    Panel(
+                        Layout.Wide,
+                        PanelArt.FlappingBooks,
+                        listOf(Line(Speaker.Inter, "Line one. Line two. Line... that wasn't there yesterday.")),
+                    ),
+                    Panel(
+                        Layout.Close,
+                        PanelArt.PinkScribbles,
+                        listOf(
+                            Line(Speaker.Inter, "Someone has edited the books. Every program now has a bug."),
+                            Line(Speaker.Inter, "When I read them, the city does what they say."),
+                        ),
+                    ),
+                    Panel(
+                        Layout.Close,
+                        PanelArt.GlitchCrayon,
+                        listOf(Line(Speaker.Glitch, "while true. you're welcome_")),
+                    ),
+                    Panel(
+                        Layout.Two,
+                        PanelArt.InterPeers,
+                        listOf(
+                            Line(Speaker.Inter, "You can read code? Wonderful. Read it exactly as written."),
+                            Line(Speaker.Inter, "Not as you hope it is. Computers don't hope."),
+                        ),
+                    ),
+                ),
+            bossIntro =
+                listOf(
+                    Line(Speaker.Inter, "This loop has no way out. The shelves are shaking."),
+                    Line(Speaker.Glitch, "round and round_"),
+                ),
+            outro =
+                listOf(
+                    Panel(
+                        Layout.Wide,
+                        PanelArt.BooksShelved,
+                        listOf(Line(Speaker.Inter, "Every program reads correctly. As it should.")),
+                    ),
+                    Panel(
+                        Layout.Two,
+                        PanelArt.BookmarkFragment,
+                        listOf(Line(Speaker.Inter, "The final fragment. It was a bookmark, of course.")),
+                    ),
+                    Panel(
+                        Layout.Close,
+                        PanelArt.KernelKey,
+                        listOf(
+                            Line(Speaker.Kompy, "The KERNEL KEY! We can go down there! Into the dark!"),
+                            Line(Speaker.Kompy, "...after you."),
+                        ),
+                        inset = Speaker.Kompy,
+                    ),
+                ),
+            lines =
+                HostLines(
+                    win = listOf("Correct.", "As written.", "Precisely."),
+                    loss = listOf("Incorrect.", "Read it again.", "That is not what it says."),
+                    speedUp = "Reading speed: doubled.",
+                    lastLife = "One error remaining.",
+                    stageClear = "Every line, correct.",
+                ),
+        )
+
     val prologue =
         listOf(
             Panel(
@@ -512,6 +595,7 @@ object Script {
             District.OsDiner to osDiner,
             District.NetworkDocks to networkDocks,
             District.MemoryLane to memoryLane,
+            District.CodeLibrary to codeLibrary,
         )
 
     fun pick(

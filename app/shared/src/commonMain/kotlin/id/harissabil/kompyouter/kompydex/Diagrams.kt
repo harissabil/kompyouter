@@ -6,6 +6,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -15,9 +16,11 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import id.harissabil.kompyouter.core.game.MicrogameId
 import id.harissabil.kompyouter.core.kompydex.Diagram
+import id.harissabil.kompyouter.core.lang.Icon
 import id.harissabil.kompyouter.core.microgames.memory.Heap
 import id.harissabil.kompyouter.core.microgames.network.Mark
 import id.harissabil.kompyouter.core.story.Labels
+import id.harissabil.kompyouter.microgames.drawCodeIcon
 import id.harissabil.kompyouter.microgames.drawLetter
 import id.harissabil.kompyouter.microgames.drawSpikyPacket
 import id.harissabil.kompyouter.theme.GameType
@@ -62,6 +65,14 @@ private val crossOut = svgPath("M180 43 L212 67 M212 43 L180 67")
 private val compactArrow = svgPath("M120 40 V66 M112 58 L120 66 L128 58")
 private val spill = svgPath("M64 46 Q120 30 176 46")
 private val gapRow = listOf(true, false, true, true, false, true)
+private val lineArrow = svgPath("M20 55 H42 M34 47 L42 55 L34 63")
+private val tagArrows = svgPath("M52 22 L104 30 M52 42 L104 34 M52 72 L104 72 M52 96 L104 96")
+private val magnifierHandle = svgPath("M170 78 L196 100")
+private val loopCurl = svgPath("M110 86 Q30 86 30 50 Q30 18 70 18 H110")
+private val loopHead = svgPath("M100 10 L110 18 L100 26")
+private val endlessRing = svgPath("M120 22 A34 34 0 1 1 86 56")
+private val endlessHead = svgPath("M80 44 L86 56 L98 48")
+private val readArrow = svgPath("M92 55 H124 M116 47 L124 55 L116 63")
 
 fun diagramFor(microgame: MicrogameId): Diagram =
     when (microgame) {
@@ -85,6 +96,11 @@ fun diagramFor(microgame: MicrogameId): Diagram =
         MicrogameId.Defrag -> Diagram.CompactedRow
         MicrogameId.StackTower -> Diagram.FrameStack
         MicrogameId.MemoryLeak -> Diagram.OverflowingBox
+        MicrogameId.SameList -> Diagram.SharedList
+        MicrogameId.FindTheBug -> Diagram.MagnifiedLine
+        MicrogameId.LoopCount -> Diagram.LoopBack
+        MicrogameId.MissingPiece -> Diagram.MissingBracket
+        MicrogameId.InfiniteLoop -> Diagram.EndlessLoop
     }
 
 fun DrawScope.drawDiagram(
@@ -124,6 +140,12 @@ private fun backing(diagram: Diagram): Color =
         Diagram.OverflowingBox,
         -> {
             Palette.Chalkboard
+        }
+
+        Diagram.ProgramPointer, Diagram.SharedList, Diagram.MagnifiedLine, Diagram.LoopBack, Diagram.MissingBracket,
+        Diagram.EndlessLoop, Diagram.BookToOutput,
+        -> {
+            Palette.Paper
         }
     }
 
@@ -281,6 +303,80 @@ private fun DrawScope.drawDiagramContent(
                 Triple(176f, 70f, Palette.BitsyYellow),
             ).forEach { (x, y, color) -> inkRect(x, y, 22f, 22f, color, 3f, radius = 4f) }
             inkLine(spill, 3f, Palette.White, floatArrayOf(4f, 6f))
+        }
+
+        Diagram.ProgramPointer -> {
+            listOf(30f, 55f, 80f).forEachIndexed { index, y ->
+                drawRoundRect(
+                    if (index ==
+                        1
+                    ) {
+                        Palette.InterTeal
+                    } else {
+                        Palette.PaperRule
+                    },
+                    Offset(56f, y - 7f),
+                    Size(150f - index * 24f, 14f),
+                    CornerRadius(4f),
+                )
+            }
+            inkLine(lineArrow, 4f)
+        }
+
+        Diagram.SharedList -> {
+            val (first, second) = Labels.Art.sampleNames
+            listOf(first to 22f, second to 42f, first to 72f, second to 96f).forEach { (tag, y) ->
+                inkRect(18f, y - 9f, 34f, 18f, Palette.InterTeal, 3f, radius = 4f)
+                drawSticker(measurer, tag, Sticker(type.terminal, 18f, Palette.Ink, 0f, 0f), Offset(35f, y))
+            }
+            inkLine(tagArrows, 3f)
+            inkRect(106f, 20f, 70f, 24f, Palette.Cream, 3f, radius = 4f)
+            inkRect(106f, 62f, 70f, 20f, Palette.Cream, 3f, radius = 4f)
+            inkRect(106f, 86f, 70f, 20f, Palette.Cream, 3f, radius = 4f)
+        }
+
+        Diagram.MagnifiedLine -> {
+            listOf(30f, 55f, 80f).forEach { y ->
+                drawRoundRect(Palette.PaperRule, Offset(30f, y - 7f), Size(150f, 14f), CornerRadius(4f))
+            }
+            drawCircle(Palette.GlitchPink, 9f, Offset(150f, 55f))
+            inkLine(magnifierHandle, 8f)
+            drawCircle(Palette.Ink, 30f, Offset(150f, 55f), style = Stroke(6f))
+        }
+
+        Diagram.LoopBack -> {
+            drawRoundRect(Palette.PaperRule, Offset(60f, 40f), Size(90f, 30f), CornerRadius(6f))
+            inkLine(loopCurl, 4f)
+            inkLine(loopHead, 4f)
+            listOf(160f, 186f, 212f).forEach { x -> drawCodeIcon(Icon.Star, Offset(x, 55f), 22f) }
+        }
+
+        Diagram.MissingBracket -> {
+            drawSticker(
+                measurer,
+                Labels.Art.SAMPLE_CALL,
+                Sticker(type.terminal, 32f, Palette.Ink, 0f, 0f),
+                Offset(104f, 55f),
+            )
+            drawRoundRect(
+                Palette.Ink,
+                Offset(176f, 38f),
+                Size(30f, 34f),
+                CornerRadius(5f),
+                style = Stroke(3f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(5f, 4f))),
+            )
+        }
+
+        Diagram.EndlessLoop -> {
+            inkLine(endlessRing, 6f, Palette.GlitchPink)
+            inkLine(endlessHead, 6f, Palette.GlitchPink)
+        }
+
+        Diagram.BookToOutput -> {
+            inkRect(24f, 30f, 60f, 52f, Palette.InterTeal, 4f, radius = 6f)
+            inkLine(readArrow, 4f)
+            drawRoundRect(Palette.Ink, Offset(132f, 40f), Size(96f, 30f), CornerRadius(6f))
+            listOf(150f, 172f, 194f).forEach { x -> drawCodeIcon(Icon.Star, Offset(x, 55f), 18f) }
         }
 
         Diagram.WaitingLoop -> {

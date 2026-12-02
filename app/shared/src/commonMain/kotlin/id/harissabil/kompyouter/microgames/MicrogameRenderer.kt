@@ -8,17 +8,22 @@ import id.harissabil.kompyouter.core.microgames.ClockTickPlay
 import id.harissabil.kompyouter.core.microgames.CoreJugglePlay
 import id.harissabil.kompyouter.core.microgames.DefragPlay
 import id.harissabil.kompyouter.core.microgames.DinnerRushPlay
+import id.harissabil.kompyouter.core.microgames.FindTheBugPlay
 import id.harissabil.kompyouter.core.microgames.FirewallPlay
 import id.harissabil.kompyouter.core.microgames.FullAdderPlay
 import id.harissabil.kompyouter.core.microgames.GateKeeperPlay
+import id.harissabil.kompyouter.core.microgames.InfiniteLoopPlay
 import id.harissabil.kompyouter.core.microgames.InterruptPlay
 import id.harissabil.kompyouter.core.microgames.LockItPlay
+import id.harissabil.kompyouter.core.microgames.LoopCountPlay
 import id.harissabil.kompyouter.core.microgames.LostPacketPlay
 import id.harissabil.kompyouter.core.microgames.MemoryLeakPlay
 import id.harissabil.kompyouter.core.microgames.MicrogamePlay
+import id.harissabil.kompyouter.core.microgames.MissingPiecePlay
 import id.harissabil.kompyouter.core.microgames.NameLookupPlay
 import id.harissabil.kompyouter.core.microgames.PacketRushPlay
 import id.harissabil.kompyouter.core.microgames.PixelMixPlay
+import id.harissabil.kompyouter.core.microgames.SameListPlay
 import id.harissabil.kompyouter.core.microgames.StackTowerPlay
 import id.harissabil.kompyouter.core.microgames.SweepPlay
 import id.harissabil.kompyouter.core.microgames.TrafficJamPlay
@@ -63,6 +68,11 @@ fun DrawScope.drawMicrogame(
         is DefragPlay -> drawDefrag(play.round, viewport.screen, measurer, type)
         is StackTowerPlay -> drawStackTower(play.round, viewport.screen, effectsMillis, measurer, type)
         is MemoryLeakPlay -> drawMemoryLeak(play.round, viewport, effectsMillis, measurer, type)
+        is SameListPlay -> drawSameList(play.round, viewport.screen, measurer, type)
+        is FindTheBugPlay -> drawFindTheBug(play.round, viewport.screen, measurer, type)
+        is LoopCountPlay -> drawLoopCount(play.round, viewport.screen, measurer, type)
+        is MissingPiecePlay -> drawMissingPiece(play.round, viewport.screen, measurer, type)
+        is InfiniteLoopPlay -> drawInfiniteLoop(play.round, viewport, effectsMillis, measurer, type)
     }
 }
 
@@ -167,6 +177,45 @@ fun MicrogamePlay<*>.tally(): Tally =
 
         is MemoryLeakPlay -> {
             Tally(round.swept, if (round.crashed == null) 0 else 1)
+        }
+
+        is SameListPlay -> {
+            Tally(
+                if (round.chosen ==
+                    round.answer
+                ) {
+                    1
+                } else {
+                    0
+                },
+                if (round.chosen != null && round.chosen != round.answer) 1 else 0,
+            )
+        }
+
+        is FindTheBugPlay -> {
+            Tally(
+                if (round.tapped ==
+                    round.bug
+                ) {
+                    1
+                } else {
+                    0
+                },
+                if (round.tapped != null && round.tapped != round.bug) 1 else 0,
+            )
+        }
+
+        is LoopCountPlay -> {
+            val picked = round.chosen?.let { round.options[it] }
+            Tally(if (picked == round.answer) 1 else 0, if (picked != null && picked != round.answer) 1 else 0)
+        }
+
+        is MissingPiecePlay -> {
+            Tally(round.filled, if (round.wrong == null) 0 else 1)
+        }
+
+        is InfiniteLoopPlay -> {
+            Tally(round.current + if (round.fixedAt == null) 0 else 1, round.wrongs)
         }
     }
 

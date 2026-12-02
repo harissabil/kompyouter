@@ -70,6 +70,11 @@ enum class MicrogameId {
     Defrag,
     StackTower,
     MemoryLeak,
+    SameList,
+    FindTheBug,
+    LoopCount,
+    MissingPiece,
+    InfiniteLoop,
 }
 
 enum class District { SiliconStreet, OsDiner, NetworkDocks, MemoryLane, CodeLibrary }

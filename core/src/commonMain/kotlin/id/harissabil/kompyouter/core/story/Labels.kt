@@ -8,17 +8,22 @@ import id.harissabil.kompyouter.core.microgames.ClockTickPlay
 import id.harissabil.kompyouter.core.microgames.CoreJugglePlay
 import id.harissabil.kompyouter.core.microgames.DefragPlay
 import id.harissabil.kompyouter.core.microgames.DinnerRushPlay
+import id.harissabil.kompyouter.core.microgames.FindTheBugPlay
 import id.harissabil.kompyouter.core.microgames.FirewallPlay
 import id.harissabil.kompyouter.core.microgames.FullAdderPlay
 import id.harissabil.kompyouter.core.microgames.GateKeeperPlay
+import id.harissabil.kompyouter.core.microgames.InfiniteLoopPlay
 import id.harissabil.kompyouter.core.microgames.InterruptPlay
 import id.harissabil.kompyouter.core.microgames.LockItPlay
+import id.harissabil.kompyouter.core.microgames.LoopCountPlay
 import id.harissabil.kompyouter.core.microgames.LostPacketPlay
 import id.harissabil.kompyouter.core.microgames.MemoryLeakPlay
 import id.harissabil.kompyouter.core.microgames.MicrogamePlay
+import id.harissabil.kompyouter.core.microgames.MissingPiecePlay
 import id.harissabil.kompyouter.core.microgames.NameLookupPlay
 import id.harissabil.kompyouter.core.microgames.PacketRushPlay
 import id.harissabil.kompyouter.core.microgames.PixelMixPlay
+import id.harissabil.kompyouter.core.microgames.SameListPlay
 import id.harissabil.kompyouter.core.microgames.StackTowerPlay
 import id.harissabil.kompyouter.core.microgames.SweepPlay
 import id.harissabil.kompyouter.core.microgames.TrafficJamPlay
@@ -112,6 +117,12 @@ object Labels {
         const val GATE_NOT = "NOT"
         const val LAUGH = "ha"
         const val LIBRARY = "LIBRARY"
+        const val QUESTION = "?"
+        const val EXCLAIM = "!"
+        const val SAMPLE_CALL = "println(\"hi\""
+        val sampleNames = listOf("a", "b")
+        val scribbledCode = listOf("fun light() {", "  on()", "  oN()!!")
+        val glitchCode = listOf("while (true) {", "  glitch()", "}")
         const val SIGN_OPEN = "OPEN"
         const val SIGN_OPEN_FLIPPED = "0PEN"
         const val SIGN_OPEN_GLITCHED = "O9EN"
@@ -189,6 +200,28 @@ object Labels {
         fun newFileNeeds(blocks: Int): String = "new file needs $blocks blocks in a row"
     }
 
+    object Code {
+        const val ASKED = "a = ?"
+        const val WANT = "want"
+        const val GOT = "got"
+        const val DONE = "done"
+        const val FOREVER = "forever"
+        const val IT_STOPS = "It stops!"
+        const val SHAKE = "shake"
+        const val OUTPUT = "output:"
+        const val CURSOR = "_"
+        const val BRACES = "{ }"
+        const val LIST_OPEN = "["
+        const val LIST_CLOSE = "]"
+        val optionLetters = listOf("A", "B", "C")
+
+        fun bossProgress(
+            name: String,
+            loop: Int,
+            loops: Int,
+        ): String = "$name  $loop/$loops"
+    }
+
     object System {
         const val ROTATE_DEVICE = "Turn your device sideways"
     }
@@ -224,6 +257,11 @@ object Labels {
             is DefragPlay -> "Defrag!"
             is StackTowerPlay -> "Return!"
             is MemoryLeakPlay -> "Plug the leak!"
+            is SameListPlay -> "Predict!"
+            is FindTheBugPlay -> "Find the bug!"
+            is LoopCountPlay -> "How many?"
+            is MissingPiecePlay -> "Fix it!"
+            is InfiniteLoopPlay -> "Break it!"
         }
 
     fun microgame(microgame: MicrogameId): String =
@@ -248,5 +286,10 @@ object Labels {
             MicrogameId.Defrag -> "Defrag"
             MicrogameId.StackTower -> "Stack Tower"
             MicrogameId.MemoryLeak -> "Memory Leak"
+            MicrogameId.SameList -> "Same List?"
+            MicrogameId.FindTheBug -> "Find the Bug"
+            MicrogameId.LoopCount -> "Loop Count"
+            MicrogameId.MissingPiece -> "Missing Piece"
+            MicrogameId.InfiniteLoop -> "Infinite Loop"
         }
 }
