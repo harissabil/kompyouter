@@ -18,24 +18,52 @@ class DefragTest {
     private fun DefragRound.tap(file: MemoryFile) =
         Defrag.handle(this, Gesture.Tap(ScenePoint(Defrag.slotX(file.start), Defrag.ROW_Y)))
 
+    private fun DefragRound.swipe(
+        file: MemoryFile,
+        dx: Float,
+        dy: Float = 0f,
+    ): DefragRound {
+        val from = ScenePoint(Defrag.slotX(file.start), Defrag.ROW_Y)
+        return Defrag.handle(this, Gesture.Swipe(from, ScenePoint(from.x + dx, from.y + dy)))
+    }
+
     private fun DefragRound.movable(): List<MemoryFile> = files.filter { slideStart(it) != it.start }
+
+    private enum class Hand { Taps, Swipes, Mixed }
 
     @Test
     fun slidingEachFileLeftInTurnWinsWithinTheActionBudget() {
-        Level.entries.forEach { level ->
-            seeds.forEach { seed ->
-                var round = Defrag.start(seed, slowest, level)
-                assertEquals(level.ordinal + 1, round.movable().size, "$level $seed")
-                var taps = 0
-                while (Defrag.outcome(round) == null) {
-                    round = round.tap(round.movable().first())
-                    taps += 1
+        Hand.entries.forEach { hand ->
+            Level.entries.forEach { level ->
+                seeds.forEach { seed ->
+                    var round = Defrag.start(seed, slowest, level)
+                    assertEquals(level.ordinal + 1, round.movable().size, "$level $seed")
+                    var actions = 0
+                    while (Defrag.outcome(round) == null) {
+                        val file = round.movable().first()
+                        val swipe = hand == Hand.Swipes || (hand == Hand.Mixed && actions % 2 == 1)
+                        round = if (swipe) round.swipe(file, dx = -160f, dy = 20f) else round.tap(file)
+                        actions += 1
+                    }
+                    assertEquals(Outcome.Won, Defrag.outcome(round), "$hand $level $seed")
+                    assertEquals(level.ordinal + 1, actions)
+                    ActionBudget.checkMicrogame(actions, level, "Defrag $hand")
                 }
-                assertEquals(Outcome.Won, Defrag.outcome(round))
-                assertEquals(level.ordinal + 1, taps)
-                ActionBudget.checkMicrogame(taps, level, "Defrag")
             }
         }
+    }
+
+    @Test
+    fun aSwipeRightWigglesTheFileAndLeavesItWhereItIs() {
+        val round = Defrag.tick(Defrag.start(6, slowest, Level.Two), 700)
+        val file = round.movable().first()
+        val wiggled = round.swipe(file, dx = 160f)
+        assertEquals(round.files, wiggled.files)
+        assertEquals(Wiggle(file.label, 700), wiggled.wiggle)
+        assertEquals(round, round.swipe(file, dx = 30f, dy = -160f))
+        val gap = (0 until Defrag.SLOTS).first { slot -> round.files.none { slot in it.start until it.end } }
+        val fromGap = ScenePoint(Defrag.slotX(gap), Defrag.ROW_Y)
+        assertEquals(round, Defrag.handle(round, Gesture.Swipe(fromGap, ScenePoint(fromGap.x - 160f, fromGap.y))))
     }
 
     @Test

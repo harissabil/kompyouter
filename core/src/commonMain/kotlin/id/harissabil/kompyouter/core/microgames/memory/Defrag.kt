@@ -6,6 +6,7 @@ import id.harissabil.kompyouter.core.game.Level
 import id.harissabil.kompyouter.core.game.Microgame
 import id.harissabil.kompyouter.core.game.MicrogameId
 import id.harissabil.kompyouter.core.game.Outcome
+import id.harissabil.kompyouter.core.game.ScenePoint
 import id.harissabil.kompyouter.core.game.Tempo
 import id.harissabil.kompyouter.core.game.Timed
 import kotlin.math.abs
@@ -20,9 +21,15 @@ data class MemoryFile(
         get() = start + length
 }
 
+data class Wiggle(
+    val label: String,
+    val atMillis: Long,
+)
+
 data class DefragRound(
     val files: List<MemoryFile>,
     val need: Int,
+    val wiggle: Wiggle?,
     override val durationMillis: Long,
     override val elapsedMillis: Long,
 ) : Timed {
@@ -60,7 +67,13 @@ object Defrag : Microgame<DefragRound> {
         val files =
             headFile +
                 lengths.indices.map { MemoryFile(labels[headFile.size + it], starts[it], lengths[it]) }
-        return DefragRound(files, need = moving * gap + trailing - slack, durationMillis = 0, elapsedMillis = 0)
+        return DefragRound(
+            files,
+            need = moving * gap + trailing - slack,
+            wiggle = null,
+            durationMillis = 0,
+            elapsedMillis = 0,
+        )
     }
 
     override fun start(
@@ -81,16 +94,36 @@ object Defrag : Microgame<DefragRound> {
 
     fun slotX(slot: Int): Float = FIRST_SLOT_X + slot * SLOT_STEP
 
+    private fun DefragRound.fileAt(point: ScenePoint): MemoryFile? {
+        if (abs(point.y - ROW_Y) > SLOT_HALF + HIT_MARGIN) return null
+        val slot = (0 until SLOTS).firstOrNull { abs(point.x - slotX(it)) < SLOT_STEP / 2 } ?: return null
+        return files.firstOrNull { slot in it.start until it.end }
+    }
+
+    private fun DefragRound.slide(file: MemoryFile): DefragRound {
+        val slid = file.copy(start = slideStart(file))
+        return copy(files = files.map { if (it == file) slid else it })
+    }
+
     override fun handle(
         round: DefragRound,
         gesture: Gesture,
     ): DefragRound {
-        if (gesture !is Gesture.Tap || outcome(round) != null) return round
-        if (abs(gesture.at.y - ROW_Y) > SLOT_HALF + HIT_MARGIN) return round
-        val slot = (0 until SLOTS).firstOrNull { abs(gesture.at.x - slotX(it)) < SLOT_STEP / 2 } ?: return round
-        val file = round.files.firstOrNull { slot in it.start until it.end } ?: return round
-        val slid = file.copy(start = round.slideStart(file))
-        return round.copy(files = round.files.map { if (it == file) slid else it })
+        if (outcome(round) != null) return round
+        return when (gesture) {
+            is Gesture.Tap -> {
+                round.fileAt(gesture.at)?.let { round.slide(it) } ?: round
+            }
+
+            is Gesture.Swipe -> {
+                val file = round.fileAt(gesture.from)
+                when {
+                    file == null || abs(gesture.dx) <= abs(gesture.dy) -> round
+                    gesture.dx < 0 -> round.slide(file)
+                    else -> round.copy(wiggle = Wiggle(file.label, round.elapsedMillis))
+                }
+            }
+        }
     }
 
     override fun outcome(round: DefragRound): Outcome? =

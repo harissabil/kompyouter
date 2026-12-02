@@ -10,13 +10,16 @@ import androidx.compose.ui.text.font.FontWeight
 import id.harissabil.kompyouter.core.game.Outcome
 import id.harissabil.kompyouter.core.microgames.memory.Defrag
 import id.harissabil.kompyouter.core.microgames.memory.DefragRound
+import id.harissabil.kompyouter.core.microgames.memory.MemoryFile
 import id.harissabil.kompyouter.core.story.Labels
 import id.harissabil.kompyouter.theme.GameType
+import id.harissabil.kompyouter.theme.Motion
 import id.harissabil.kompyouter.theme.Palette
 import id.harissabil.kompyouter.theme.Sticker
 import id.harissabil.kompyouter.theme.drawSticker
 import id.harissabil.kompyouter.theme.inkRect
 import id.harissabil.kompyouter.theme.inkStroke
+import kotlin.math.sin
 
 private val fileColors = listOf(Palette.BitsyYellow, Palette.PaxBlue, Palette.GlitchPink, Palette.KompyLime)
 private const val BLOCK_WIDTH = 112f
@@ -24,6 +27,14 @@ private const val BLOCK_HEIGHT = 100f
 private const val NEW_BLOCK_WIDTH = 84f
 private const val NEW_BLOCK_STEP = 88f
 private const val NEW_FILE_Y = 310f
+
+private fun DefragRound.wiggleShift(file: MemoryFile): Float {
+    val wiggle = wiggle?.takeIf { it.label == file.label } ?: return 0f
+    val age = elapsedMillis - wiggle.atMillis
+    if (age >= Motion.FILE_WIGGLE_MILLIS) return 0f
+    val fade = 1f - age.toFloat() / Motion.FILE_WIGGLE_MILLIS
+    return sin(age / Motion.FILE_WIGGLE_PERIOD) * Motion.FILE_WIGGLE_UNITS * fade
+}
 
 fun DrawScope.drawDefrag(
     round: DefragRound,
@@ -62,12 +73,21 @@ fun DrawScope.drawDefrag(
         val newFile = stored && slot >= Defrag.SLOTS - round.need
         when {
             file != null -> {
-                inkRect(left, top, BLOCK_WIDTH, BLOCK_HEIGHT, fileColors[round.files.indexOf(file)], 6f, radius = 10f)
+                val shake = round.wiggleShift(file)
+                inkRect(
+                    left + shake,
+                    top,
+                    BLOCK_WIDTH,
+                    BLOCK_HEIGHT,
+                    fileColors[round.files.indexOf(file)],
+                    6f,
+                    radius = 10f,
+                )
                 drawSticker(
                     measurer,
                     file.label,
                     Sticker(type.display, 44f, Palette.Ink, 0f, 0f),
-                    Offset(Defrag.slotX(slot), Defrag.ROW_Y + 2f),
+                    Offset(Defrag.slotX(slot) + shake, Defrag.ROW_Y + 2f),
                 )
             }
 
