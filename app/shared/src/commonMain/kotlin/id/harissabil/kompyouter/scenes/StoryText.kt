@@ -48,6 +48,7 @@ private const val PAD_X = 28f
 private const val PAD_TOP = 20f
 private const val PAD_BOTTOM = 16f
 private const val SHADOW = 8f
+private const val TAIL_SPAN = 66f
 
 fun speakerColor(speaker: Speaker): Color =
     when (speaker) {
@@ -126,7 +127,7 @@ fun DrawScope.drawStoryBubble(
             }
 
             is TailSpot.Right -> {
-                val y = inner.top + spotTail.y
+                val y = inner.top + spotTail.y.coerceIn(0f, maxOf(0f, inner.height - TAIL_SPAN))
                 BubbleTail(
                     Offset(body.right - 14f, y + 6f),
                     Offset(body.right - 14f, y + 60f),
@@ -138,7 +139,7 @@ fun DrawScope.drawStoryBubble(
             }
 
             is TailSpot.Left -> {
-                val y = inner.top + spotTail.y
+                val y = inner.top + spotTail.y.coerceIn(0f, maxOf(0f, inner.height - TAIL_SPAN))
                 BubbleTail(
                     Offset(body.left + 14f, y + 6f),
                     Offset(body.left + 14f, y + 60f),
