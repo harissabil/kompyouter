@@ -51,6 +51,7 @@ import id.harissabil.kompyouter.input.BackPress
 import id.harissabil.kompyouter.input.sceneGestures
 import id.harissabil.kompyouter.microgames.FrameState
 import id.harissabil.kompyouter.microgames.drawBossTag
+import id.harissabil.kompyouter.microgames.drawEffectSticker
 import id.harissabil.kompyouter.microgames.drawMicrogame
 import id.harissabil.kompyouter.microgames.drawMicrogameFrame
 import id.harissabil.kompyouter.microgames.drawWithEffect
@@ -67,6 +68,7 @@ import id.harissabil.kompyouter.theme.drawSticker
 import id.harissabil.kompyouter.theme.inkCircle
 import id.harissabil.kompyouter.theme.inkLine
 import id.harissabil.kompyouter.theme.inkRect
+import id.harissabil.kompyouter.theme.measureSticker
 import id.harissabil.kompyouter.theme.onStage
 import id.harissabil.kompyouter.theme.rememberReduceMotion
 import id.harissabil.kompyouter.theme.svgPath
@@ -78,8 +80,11 @@ private val sceneViewport = Rect(0f, 0f, STAGE_WIDTH, STAGE_HEIGHT)
 private val phaseColors =
     listOf(Palette.BitsyYellow, Palette.SchedOrange, Palette.PaxBlue, Palette.GaryPurple, Palette.InterTeal)
 private val glitchFeet = Offset(1085f, 650f)
-private const val GLITCH_LINE_WIDTH = 330f
-private const val GLITCH_LINE_BOTTOM = 290f
+private const val GLITCH_LINE_CHARACTERS = 17
+private const val GLITCH_LINE_RIGHT = 1240f
+private const val GLITCH_LINE_BOTTOM = 250f
+private const val GLITCH_LINE_HEIGHT = 34f
+private val effectStickerSpot = Offset(520f, 520f)
 private val glitchIconFace = svgPath("M-12 -6 L-5 -2 L-12 2 M12 -6 L5 -2 L12 2 M-11 9 L-5 5 L0 9 L5 5 L11 9")
 
 @Composable
@@ -289,6 +294,7 @@ private fun DrawScope.drawKernel(
         run.phase > 0
     ) {
         drawKompyShout(Script.kernelBreaks[run.phase - 1].kompy, measurer, type)
+        run.effect?.let { drawEffectSticker(it, effectStickerSpot) }
     }
     if (beat is KernelBeat.GameOver) {
         drawRect(Palette.CrashBlue, viewport.screen.topLeft, viewport.screen.size, alpha = 0.85f)
@@ -322,16 +328,25 @@ private fun DrawScope.drawGlitch(
         } else {
             Script.kernelBreaks[phase - 1].glitch
         }
-    val line = Line(Speaker.Glitch, text)
-    val bubble = measureSpeech(line, GLITCH_LINE_WIDTH, measurer, type)
-    drawSpeech(
-        line,
-        Offset(STAGE_WIDTH - GLITCH_LINE_WIDTH - 16f, GLITCH_LINE_BOTTOM - bubble.height),
-        GLITCH_LINE_WIDTH,
-        Tail.Down,
-        measurer,
-        type,
-    )
+    val lines = if (text.length > GLITCH_LINE_CHARACTERS) twoLines(text) else listOf(text)
+    val style = Sticker(type.terminal, 34f, Palette.GlitchPink, outline = 0f, shadow = 0f)
+    lines.forEachIndexed { index, line ->
+        val width = measureSticker(measurer, line, style).width
+        val center =
+            Offset(
+                GLITCH_LINE_RIGHT - width / 2f,
+                GLITCH_LINE_BOTTOM - (lines.size - 1 - index) * GLITCH_LINE_HEIGHT,
+            )
+        drawSticker(measurer, line, style.copy(fill = Palette.GlitchCyan), center + Offset(-3f, 2f))
+        drawSticker(measurer, line, style, center)
+    }
+}
+
+private fun twoLines(text: String): List<String> {
+    val words = text.split(" ")
+    return (1 until words.size)
+        .map { split -> listOf(words.take(split).joinToString(" "), words.drop(split).joinToString(" ")) }
+        .minWith(compareBy<List<String>> { lines -> lines.maxOf { it.length } }.thenBy { lines -> lines[0].length })
 }
 
 private fun DrawScope.drawPhaseLights(
@@ -341,9 +356,9 @@ private fun DrawScope.drawPhaseLights(
     phaseColors.forEachIndexed { index, color ->
         val center = Offset(viewport.safe.left + 60f + index * 52f, viewport.safe.top + 118f)
         when {
-            index < phase -> inkCircle(center.x, center.y, 14f, color, 0f)
-            index == phase -> inkCircle(center.x, center.y, 20f, color, 6f, Palette.Cream)
-            else -> inkCircle(center.x, center.y, 14f, Palette.DotIdle, 4f)
+            index < phase -> inkCircle(center.x, center.y, 13f, color, 5f)
+            index == phase -> inkCircle(center.x, center.y, 18f, color, 5f, Palette.Cream)
+            else -> inkCircle(center.x, center.y, 13f, Palette.DotIdle, 5f)
         }
     }
 }

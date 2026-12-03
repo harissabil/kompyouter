@@ -224,6 +224,11 @@ object Labels {
         ): String = "$name  $loop/$loops"
     }
 
+    object Credits {
+        const val THANKS = "Thanks for playing!"
+        const val TAP_TO_CONTINUE = "tap to continue"
+    }
+
     object Kernel {
         const val NAME = "Kernel Panic"
         const val COMPLETE = "Komp·you·ter. Complete."

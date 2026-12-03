@@ -298,14 +298,8 @@ internal fun DrawScope.drawKompyComplete(
     measurer: TextMeasurer,
     type: GameType,
 ) {
-    drawCity(screen, lightsOn = true)
+    drawKompyHome(screen, bounce)
     drawClock(measurer, type)
-    drawRect(Palette.BitsyYellow, screen.topLeft, screen.size, alpha = 0.12f)
-    translate(0f, bounce) {
-        drawKompyAt(Offset(640f, 690f), 1.509f, Offset(141f, 282f), KompyFace.Cheer)
-        drawSmallYou(Offset(590f, 318f), -6f, 0.308f)
-        posed(Offset(700f, 318f), 6f, -0.308f, 0.308f, youAnchor) { drawYouStanding(blink = false) }
-    }
     drawSticker(
         measurer,
         Labels.Kernel.COMPLETE,
@@ -314,14 +308,30 @@ internal fun DrawScope.drawKompyComplete(
     )
 }
 
+internal fun DrawScope.drawKompyHome(
+    screen: Rect,
+    bounce: Float,
+) {
+    drawCity(screen, lightsOn = true)
+    drawRect(Palette.BitsyYellow, screen.topLeft, screen.size, alpha = 0.12f)
+    translate(0f, bounce) {
+        drawKompyAt(Offset(640f, 690f), 1.509f, Offset(141f, 282f), KompyFace.Cheer)
+        drawSmallYou(Offset(590f, 318f), -6f, 0.308f)
+        posed(Offset(700f, 318f), 6f, -0.308f, 0.308f, youAnchor) { drawYouStanding(blink = false) }
+    }
+}
+
+internal fun DrawScope.drawGlitchPixel(idle: Long) {
+    if (idle == 0L || (idle / 500) % 2 == 0L) {
+        drawRect(Palette.GlitchCyan, Offset(1076f, 564f), Size(22f, 22f), alpha = 0.6f)
+        inkRect(1080f, 560f, 22f, 22f, Palette.GlitchPink, 3f)
+    }
+}
+
 internal fun DrawScope.drawPinkPixel(
     screen: Rect,
     idle: Long,
 ) {
     drawRect(Palette.TerminalShadow, screen.topLeft, screen.size)
-    val on = idle == 0L || (idle / 500) % 2 == 0L
-    if (on) {
-        drawRect(Palette.GlitchCyan, Offset(1076f, 564f), Size(22f, 22f), alpha = 0.6f)
-        inkRect(1080f, 560f, 22f, 22f, Palette.GlitchPink, 3f)
-    }
+    drawGlitchPixel(idle)
 }

@@ -131,7 +131,7 @@ private fun storyOpening(): Scene = Scene.Cutscene(Script.prologue, tutorial())
 
 private fun ending(): Scene = Scene.Cutscene(Script.ending, Scene.Credits, track = Track.Ending)
 
-private fun kernelEnd(): Scene = Scene.Cutscene(Script.kernelEnd, ending(), track = Track.Kernel)
+private fun kernelEnd(): Scene = Scene.Cutscene(Script.kernelEnd, ending(), track = Track.Ending)
 
 private fun openingAt(start: StartPoint): Scene? =
     when (start) {
@@ -160,7 +160,7 @@ private fun openingAt(start: StartPoint): Scene? =
 
         is StartPoint.Kernel -> {
             val kernel = Scene.Kernel(replay = false, startPhase = start.phase, runKey = 0)
-            if (start.phase == null) Scene.Cutscene(Script.kernelIntro, kernel) else kernel
+            if (start.phase == null) Scene.Cutscene(Script.kernelIntro, kernel, track = Track.Dungeon) else kernel
         }
 
         StartPoint.Ending -> {
@@ -302,7 +302,18 @@ fun App(
                                     save.update { it.reachKernel() }
                                     runs += 1
                                     val kernel = Scene.Kernel(replay, startPhase = null, runKey = runs)
-                                    go(if (replay) kernel else Scene.Cutscene(Script.kernelIntro, kernel), back)
+                                    go(
+                                        if (replay) {
+                                            kernel
+                                        } else {
+                                            Scene.Cutscene(
+                                                Script.kernelIntro,
+                                                kernel,
+                                                track = Track.Dungeon,
+                                            )
+                                        },
+                                        back,
+                                    )
                                 },
                                 onBack = { go(Scene.Menu, back) },
                             )

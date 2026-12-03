@@ -408,6 +408,118 @@ fun endingTheme(): Score {
     return song.score(bar)
 }
 
+private val dungeonChords =
+    mapOf(
+        "Dm" to listOf(0, 3, 7),
+        "C" to listOf(-2, 2, 5),
+        "Bb" to listOf(-4, 0, 3),
+        "A" to listOf(-5, -1, 2),
+        "A7" to listOf(-5, -1, 2, 5),
+        "Gm" to listOf(-7, -4, 0),
+        "Eb" to listOf(-11, -7, -4),
+    )
+
+private val dungeonArpOrder = listOf(0, 1, 2, 3, 2, 1)
+
+private fun Song.underDungeon(
+    bar: Int,
+    chord: String,
+    busy: Boolean,
+) {
+    val triad = dungeonChords.getValue(chord)
+    val root = triad[0]
+    notes(
+        bar,
+        Voice.Bass,
+        if (busy) {
+            List(4) { n(it * 4, 4, root) }
+        } else {
+            listOf(
+                n(0, 8, root),
+                n(
+                    8,
+                    8,
+                    if (root >
+                        -5
+                    ) {
+                        root - 12
+                    } else {
+                        root
+                    },
+                ),
+            )
+        },
+    )
+    val sequence = arpeggio(triad)
+    notes(bar, Voice.Arp, List(16) { n(it, 1, sequence[dungeonArpOrder[it % 6] % sequence.size] + 12) })
+    drum(bar, Voice.Kick, listOf(0, 3) + if (busy) listOf(8, 11) else emptyList())
+}
+
+fun dungeonTheme(): Score {
+    val song =
+        Song(
+            96,
+            146.83f,
+            mapOf(
+                Voice.Lead to Sound(Wave.Square, 0.07f, 1, vibrato = 0.014f),
+                Voice.Arp to Sound(Wave.ThinPulse, 0.035f, 1),
+                Voice.Bass to Sound(Wave.Triangle, 0.34f, -1),
+                Voice.Glitch to Sound(Wave.ThinPulse, 0.05f, 2),
+            ),
+            introBars = 2,
+        )
+    song.underDungeon(0, "Dm", busy = false)
+    song.underDungeon(1, "Dm", busy = false)
+    song.swell(0, 32)
+    val a =
+        listOf(
+            "Dm" to listOf(n(0, 4, 0), n(4, 4, 3), n(8, 8, 7)),
+            "C" to listOf(n(0, 8, 5), n(8, 8, 2)),
+            "Bb" to listOf(n(0, 6, 3), n(6, 2, 2), n(8, 8, 0)),
+            "A" to listOf(n(0, 8, -1), n(8, 8, 4)),
+            "Dm" to listOf(n(0, 4, 12), n(4, 4, 15), n(8, 8, 19)),
+            "C" to listOf(n(0, 8, 17), n(8, 4, 14), n(12, 4, 12)),
+            "Bb" to listOf(n(0, 8, 15), n(8, 8, 14)),
+            "A7" to listOf(n(0, 8, 11), n(8, 8, 7)),
+        )
+    val b =
+        listOf(
+            "Gm" to listOf(n(0, 8, 8), n(8, 8, 12)),
+            "A" to listOf(n(0, 8, 11), n(8, 8, 14)),
+            "Dm" to listOf(n(0, 4, 15), n(4, 4, 14), n(8, 8, 12)),
+            "Bb" to listOf(n(0, 8, 10), n(8, 8, 8)),
+            "Gm" to listOf(n(0, 8, 17), n(8, 8, 15)),
+            "Eb" to listOf(n(0, 8, 13), n(8, 8, 10)),
+            "A" to listOf(n(0, 16, 11)),
+            "A" to emptyList(),
+        )
+    val stutter = listOf(n(8, 2, 0), n(10, 2, 1), n(12, 2, 6), n(14, 2, 5))
+    var bar = 2
+    listOf(a, b).forEach { section ->
+        section.forEachIndexed { index, (chord, melody) ->
+            song.notes(bar, Voice.Lead, melody)
+            song.underDungeon(bar, chord, busy = section === b)
+            if (section === a && index in listOf(3, 7)) song.notes(bar, Voice.Glitch, stutter)
+            if (section === b && index == 7) {
+                song.notes(
+                    bar,
+                    Voice.Glitch,
+                    listOf(0, 1, 6, 5, 0, 1, 6, 5).mapIndexed {
+                        step,
+                        semitone,
+                        ->
+                        n(step * 2, 2, semitone)
+                    },
+                )
+                song.drum(bar, Voice.Snare, listOf(12, 13, 14, 15))
+            }
+            if (index % 4 == 0) song.swell(bar * BAR, 32)
+            bar += 1
+        }
+    }
+    return song.score(bar)
+}
+
 private val creditChords =
     mapOf(
         "C" to listOf(0, 4, 7),

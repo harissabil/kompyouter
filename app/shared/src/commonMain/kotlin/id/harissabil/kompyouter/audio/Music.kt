@@ -16,6 +16,7 @@ enum class Track {
     Library,
     LibraryBoss,
     Kernel,
+    Dungeon,
     Ending,
     Credits,
 }
@@ -59,7 +60,7 @@ fun followsTempo(track: Track): Boolean =
         Track.Silicon, Track.Diner, Track.Docks, Track.Memory, Track.Library -> true
 
         Track.Title, Track.Map, Track.SiliconBoss, Track.DinerBoss, Track.DocksBoss, Track.MemoryBoss,
-        Track.LibraryBoss, Track.Kernel, Track.Ending, Track.Credits,
+        Track.LibraryBoss, Track.Dungeon, Track.Kernel, Track.Ending, Track.Credits,
         -> false
     }
 
@@ -149,6 +150,7 @@ internal fun score(track: Track): Score =
         Track.Library -> library()
         Track.LibraryBoss -> bossTheme(Sound(Wave.Triangle, 0.2f, 2, BOSS_VIBRATO))
         Track.Kernel -> kernelTheme()
+        Track.Dungeon -> dungeonTheme()
         Track.Ending -> endingTheme()
         Track.Credits -> creditsTheme()
     }
