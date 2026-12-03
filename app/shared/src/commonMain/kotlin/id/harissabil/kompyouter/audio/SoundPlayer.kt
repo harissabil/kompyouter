@@ -78,7 +78,7 @@ private fun upcoming(playing: Playing?): List<Playing> {
             listOf(Playing(Track.Title, 1f))
         }
 
-        Track.SiliconBoss, Track.DinerBoss, Track.DocksBoss, Track.MemoryBoss, Track.LibraryBoss -> {
+        Track.SiliconBoss, Track.DinerBoss, Track.DocksBoss, Track.MemoryBoss, Track.LibraryBoss, Track.Party -> {
             emptyList()
         }
     }
@@ -113,8 +113,15 @@ class SoundPlayer(
     fun music(
         track: Track?,
         speed: Float = 1f,
+        fromStart: Boolean = false,
     ) {
         val next = track?.let { Playing(it, if (followsTempo(it)) speed else 1f) }
+        if (fromStart && next != null && next == sounding) {
+            wanted = next
+            ahead = upcoming(next)
+            loops[next]?.let { out.loop(it, keepPhase = false) }
+            return
+        }
         if (next == wanted) return
         wanted = next
         ahead = upcoming(next)
@@ -160,7 +167,7 @@ class SoundPlayer(
         sounding = next
         out.musicVolume(volumes().music)
         out.loop(loop, keepPhase)
-        val keep = setOfNotNull(next) + ahead + Playing(Track.Map, 1f)
+        val keep = setOfNotNull(next) + ahead + Playing(Track.Map, 1f) + Playing(Track.Party, 1f)
         loops.keys.retainAll(keep)
         renders.keys.retainAll(keep)
     }
@@ -194,9 +201,10 @@ expect fun rememberAudioOut(): AudioOut
 fun PlayMusic(
     track: Track?,
     speed: Float = 1f,
+    fromStart: Boolean = false,
 ) {
     val player = LocalSoundPlayer.current
-    LaunchedEffect(player, track, speed) { player.music(track, speed) }
+    LaunchedEffect(player, track, speed, fromStart) { player.music(track, speed, fromStart) }
 }
 
 @Composable

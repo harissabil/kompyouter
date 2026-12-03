@@ -44,6 +44,7 @@ class ThemesTest {
         assertEquals(Sketch(276, 32, 256, 949_291_634), score(Track.Ending).sketch())
         assertEquals(Sketch(451, 32, 256, 968_427_272), score(Track.Dungeon).sketch())
         assertEquals(Sketch(613, 32, 256, 263_135_977), score(Track.Credits).sketch())
+        assertEquals(Sketch(664, 32, 256, 571_579_171), score(Track.Party).sketch())
     }
 
     @Test
@@ -56,7 +57,16 @@ class ThemesTest {
 
     @Test
     fun theIntroPlaysOnceAndTheLoopStartsAfterIt() {
-        listOf(Track.SiliconBoss, Track.Dungeon, Track.Kernel, Track.Ending, Track.Credits).forEach { track ->
+        val introTracks =
+            listOf(
+                Track.SiliconBoss,
+                Track.Dungeon,
+                Track.Kernel,
+                Track.Ending,
+                Track.Credits,
+                Track.Party,
+            )
+        introTracks.forEach { track ->
             val score = score(track)
             val music = renderTrack(track, 1f)
             assertEquals(stepFrame(track, score.introSteps), music.loopStart, "$track")

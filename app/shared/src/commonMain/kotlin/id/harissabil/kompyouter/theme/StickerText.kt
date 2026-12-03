@@ -47,9 +47,15 @@ fun DrawScope.drawSticker(
     val uprightY = if (flip?.flipY == true) -1f else 1f
     rotate(rotationDegrees, center) {
         scale(scale * uprightX, scale * uprightY, center) {
-            drawText(layout, Palette.Ink, topLeft + Offset(0f, sticker.shadow), alpha, drawStyle = outline)
-            drawText(layout, Palette.Ink, topLeft + Offset(0f, sticker.shadow), alpha, drawStyle = Fill)
-            drawText(layout, Palette.Ink, topLeft, alpha, drawStyle = outline)
+            if (sticker.shadow > 0f) {
+                if (sticker.outline >
+                    0f
+                ) {
+                    drawText(layout, Palette.Ink, topLeft + Offset(0f, sticker.shadow), alpha, drawStyle = outline)
+                }
+                drawText(layout, Palette.Ink, topLeft + Offset(0f, sticker.shadow), alpha, drawStyle = Fill)
+            }
+            if (sticker.outline > 0f) drawText(layout, Palette.Ink, topLeft, alpha, drawStyle = outline)
             drawText(layout, sticker.fill, topLeft, alpha, drawStyle = Fill)
         }
     }

@@ -329,7 +329,15 @@ fun App(
                         PlayMusic(Track.Kernel)
                     }
 
-                    Scene.Menu, Scene.Map, Scene.Kompydex, Scene.PartyChoice, is Scene.PartyHost, is Scene.PartyPhone,
+                    is Scene.PartyHost -> {
+                        Unit
+                    }
+
+                    is Scene.PartyPhone -> {
+                        PlayMusic(null)
+                    }
+
+                    Scene.Menu, Scene.Map, Scene.Kompydex, Scene.PartyChoice,
                     Scene.ArcadeGallery, is Scene.ArcadeDetail, is Scene.ArcadeOver,
                     is Scene.IntroCard, is Scene.Guided, is Scene.Results,
                     is Scene.Recap,

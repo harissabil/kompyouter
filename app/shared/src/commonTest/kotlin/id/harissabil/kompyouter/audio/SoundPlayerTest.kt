@@ -96,4 +96,16 @@ class SoundPlayerTest {
         player.playJingle(1.25f)
         assertSame(out.played[0], out.played[1])
     }
+
+    @Test
+    fun askingForThePlayingTrackFromTheStartRestartsItAndOtherwiseLeavesItAlone() {
+        player.music(Track.Party)
+        framesUntil { out.loops.isNotEmpty() }
+        player.music(Track.Party)
+        assertEquals(1, out.loops.size)
+        player.music(Track.Party, fromStart = true)
+        assertEquals(2, out.loops.size)
+        assertEquals(false, out.loops.last().second)
+        assertSame(out.loops.first().first, out.loops.last().first)
+    }
 }

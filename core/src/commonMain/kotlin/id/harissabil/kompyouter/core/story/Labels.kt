@@ -34,6 +34,7 @@ import id.harissabil.kompyouter.core.microgames.UntanglePlay
 import id.harissabil.kompyouter.core.microgames.silicon.Channel
 import id.harissabil.kompyouter.core.party.JoinRefusal
 import id.harissabil.kompyouter.core.party.PartySpeed
+import id.harissabil.kompyouter.core.party.ScoreGap
 
 object Labels {
     object Title {
@@ -299,6 +300,21 @@ object Labels {
         const val PLAY_AGAIN = "Play again"
         const val LEAVE = "Leave"
         const val WAITING = "Waiting for the big screen"
+        const val EYES_UP = "Eyes on the big screen"
+        const val THIS_ROUND = "This round"
+        const val TOTAL = "Total"
+
+        fun placeChange(places: Int): String =
+            when {
+                places > 0 -> "up $places ${if (places == 1) "place" else "places"}"
+                else -> "down ${-places} ${if (places == -1) "place" else "places"}"
+            }
+
+        fun gap(gap: ScoreGap): String =
+            when (gap) {
+                is ScoreGap.Ahead -> "${grouped(gap.points)} ahead of ${gap.of}"
+                is ScoreGap.Behind -> "${grouped(gap.points)} behind ${gap.of}"
+            }
 
         fun speed(speed: PartySpeed): String =
             when (speed) {
@@ -367,7 +383,7 @@ object Labels {
 
         fun roundPoints(points: Int): String = "+$points"
 
-        private fun ordinal(place: Int): String {
+        fun ordinal(place: Int): String {
             val suffix =
                 when {
                     place % 100 in 11..13 -> "th"

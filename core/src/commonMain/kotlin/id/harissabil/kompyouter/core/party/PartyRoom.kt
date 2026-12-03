@@ -70,6 +70,18 @@ data class Step(
     val out: List<Outbound>,
 )
 
+sealed interface ScoreGap {
+    data class Ahead(
+        val points: Int,
+        val of: String,
+    ) : ScoreGap
+
+    data class Behind(
+        val points: Int,
+        val of: String,
+    ) : ScoreGap
+}
+
 object Party {
     const val MAX_PLAYERS = 8
     const val NAME_LIMIT = 8
@@ -149,6 +161,17 @@ object Party {
 
     fun places(players: List<PartyPlayer>): Map<String, Int> =
         players.associate { player -> player.id to 1 + players.count { it.score > player.score } }
+
+    fun gap(
+        players: List<PartyPlayer>,
+        playerId: String,
+    ): ScoreGap? {
+        val me = players.firstOrNull { it.id == playerId } ?: return null
+        val above = players.filter { it.score > me.score }.minByOrNull { it.score }
+        if (above != null) return ScoreGap.Behind(above.score - me.score, above.name)
+        val below = players.filter { it.score < me.score }.maxByOrNull { it.score } ?: return null
+        return ScoreGap.Ahead(me.score - below.score, below.name)
+    }
 
     fun uniqueName(
         wanted: String,

@@ -19,6 +19,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -38,6 +39,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import id.harissabil.kompyouter.art.KompyFace
 import id.harissabil.kompyouter.art.drawKompyFront
+import id.harissabil.kompyouter.audio.PlayMusic
+import id.harissabil.kompyouter.audio.Track
+import id.harissabil.kompyouter.audio.districtTracks
 import id.harissabil.kompyouter.core.game.District
 import id.harissabil.kompyouter.core.game.MicrogameId
 import id.harissabil.kompyouter.core.game.Outcome
@@ -277,6 +281,23 @@ fun PartyHostScene(
     val type = LocalGameType.current
     val reduceMotion = rememberReduceMotion()
     LaunchedEffect(holder) { while (true) withFrameMillis(holder::onFrame) }
+    when (val view = state.view) {
+        is HostView.Round -> {
+            val start = view.start
+            PlayMusic(
+                districtTracks(Microgames.districtOf(start.game)).first,
+                Party.tempo(start.settings.speed, start.round).speed,
+            )
+        }
+
+        is HostView.Podium -> {
+            PlayMusic(Track.Party, fromStart = true)
+        }
+
+        HostView.Connecting, HostView.Lost, is HostView.Lobby, is HostView.Results -> {
+            PlayMusic(Track.Party)
+        }
+    }
     BackPress(onBack)
     StageBox(modifier) { viewport ->
         Box(Modifier.fillMaxSize()) {
@@ -1191,6 +1212,13 @@ private fun DrawScope.drawPhoneRound(
     }
 }
 
+private val eyeShape = svgPath("M2 15 Q22 -6 42 15 Q22 36 2 15 Z")
+private const val MEDAL_WEDGES = 16
+private const val MEDAL_RADIUS = 180f
+private const val PORTRAIT_SCALE_LIMIT = 1.85f
+private const val RESULT_CARD_WIDTH = 600f
+private const val RESULT_CARD_HEIGHT = 400f
+
 private fun DrawScope.drawPhoneResults(
     viewport: Viewport,
     view: PhoneView.Results,
@@ -1198,12 +1226,193 @@ private fun DrawScope.drawPhoneResults(
     measurer: TextMeasurer,
     type: GameType,
 ) {
+    val screen = viewport.screen
     val results = view.results
     val me = results.players.firstOrNull { it.id == playerId }
+    val color = me?.color ?: CursorColor.Lime
     val place = Party.places(results.players)[playerId] ?: results.players.size
-    val gain = results.gains.firstOrNull { it.playerId == playerId }?.points ?: 0
-    val standing = me?.let { Labels.Party.roundStanding(place, gain, it.score) }
-    drawPhoneCard(viewport, me, Labels.Party.round(results.round + 1, results.rounds), standing, measurer, type)
+    drawRect(Palette.SchedOrange, screen.topLeft, screen.size)
+    drawDots(screen, 22f, 3f, Palette.SchedOrangeLight, Offset.Zero)
+    drawRect(color.fill(), screen.topLeft, Size(screen.width, 18f - screen.top + viewport.safe.top))
+    drawRect(Palette.Ink, Offset(screen.left, 18f + viewport.safe.top), Size(screen.width, 6f))
+    val portrait = screen.height > screen.width
+    val grow = if (portrait) minOf(PORTRAIT_SCALE_LIMIT, (screen.width - 80f) / RESULT_CARD_WIDTH) else 1f
+    val pill = Sticker(type.body, 24f * grow, Palette.Cream, outline = 0f, shadow = 0f, weight = FontWeight.ExtraBold)
+    drawPill(
+        Labels.Party.round(results.round + 1, results.rounds),
+        pill,
+        Offset(
+            viewport.safe.left + 40f,
+            viewport.safe.top + 44f,
+        ),
+        measurer,
+    )
+    val medalCenter: Offset
+    val cardTopLeft: Offset
+    if (portrait) {
+        val height = (MEDAL_RADIUS * 2 + 80f + RESULT_CARD_HEIGHT) * grow
+        val top = screen.center.y - height / 2f
+        medalCenter = Offset(640f, top + MEDAL_RADIUS * grow)
+        cardTopLeft = Offset(640f - RESULT_CARD_WIDTH * grow / 2f, top + (MEDAL_RADIUS * 2 + 80f) * grow)
+    } else {
+        medalCenter = Offset(270f, 340f)
+        cardTopLeft = Offset(600f, 120f)
+    }
+    scale(grow, medalCenter) { drawMedal(medalCenter, Labels.Party.ordinal(place), color, measurer, type) }
+    scale(grow, cardTopLeft) { drawStandingCard(cardTopLeft, view, me, place, playerId, measurer, type) }
+    val eyesY = if (portrait) viewport.safe.bottom - 90f * grow else 633f
+    drawEyesPill(Offset(640f, eyesY), grow, measurer, type)
+}
+
+private fun DrawScope.drawPill(
+    text: String,
+    sticker: Sticker,
+    topLeft: Offset,
+    measurer: TextMeasurer,
+) {
+    val size = measureSticker(measurer, text, sticker)
+    val pad = Offset(sticker.fontSize * 0.9f, sticker.fontSize * 0.35f)
+    val box = Size(size.width + pad.x * 2, size.height + pad.y * 2)
+    drawRoundRect(Palette.Ink, topLeft, box, CornerRadius(box.height / 2f))
+    drawSticker(measurer, text, sticker, topLeft + Offset(box.width / 2f, box.height / 2f))
+}
+
+private fun DrawScope.drawMedal(
+    center: Offset,
+    placeText: String,
+    color: CursorColor,
+    measurer: TextMeasurer,
+    type: GameType,
+) {
+    rotate(-8f, center) {
+        repeat(MEDAL_WEDGES) { wedge ->
+            drawArc(
+                if (wedge % 2 == 0) Palette.MedalLight else Palette.BitsyYellow,
+                startAngle = wedge * 360f / MEDAL_WEDGES,
+                sweepAngle = 360f / MEDAL_WEDGES,
+                useCenter = true,
+                topLeft = center - Offset(MEDAL_RADIUS, MEDAL_RADIUS),
+                size = Size(MEDAL_RADIUS * 2, MEDAL_RADIUS * 2),
+            )
+        }
+        drawCircle(Palette.Ink, MEDAL_RADIUS, center, style = Stroke(10f))
+        inkCircle(center.x, center.y, 128f, Palette.BitsyYellow, 10f)
+        drawSticker(measurer, placeText, Sticker(type.display, 120f, Palette.Cream, outline = 16f, shadow = 0f), center)
+    }
+    rotate(12f, center + Offset(150f, 160f)) { drawPartyCursor(center + Offset(110f, 110f), 117f, color, face = false) }
+}
+
+private fun DrawScope.drawStandingCard(
+    topLeft: Offset,
+    view: PhoneView.Results,
+    me: PartyPlayer?,
+    place: Int,
+    playerId: String,
+    measurer: TextMeasurer,
+    type: GameType,
+) {
+    val card = Rect(topLeft, Size(RESULT_CARD_WIDTH, RESULT_CARD_HEIGHT))
+    drawRoundRect(Palette.Ink, card.topLeft + Offset(10f, 10f), card.size, CornerRadius(26f))
+    inkRect(card.left, card.top, card.width, card.height, Palette.Cream, 8f, radius = 26f)
+    val left = card.left + 42f
+    val right = card.right - 42f
+    val name = Sticker(type.display, 40f, Palette.Ink, outline = 0f, shadow = 0f)
+    val nameText = me?.name.orEmpty()
+    val nameSize = measureSticker(measurer, nameText, name)
+    val chip = Rect(left, card.top + 42f, left + nameSize.width + 32f, card.top + 42f + nameSize.height + 8f)
+    inkRect(chip.left, chip.top, chip.width, chip.height, (me?.color ?: CursorColor.Lime).fill(), 5f, radius = 12f)
+    drawSticker(measurer, nameText, name, chip.center)
+    val change = (view.placesBefore[playerId] ?: place) - place
+    if (change != 0) {
+        val up = change > 0
+        val tone = if (up) Palette.GainGreen else Palette.Brick
+        val label = Sticker(type.body, 24f, tone, outline = 0f, shadow = 0f, weight = FontWeight.ExtraBold)
+        val arrow =
+            Path().apply {
+                val x = chip.right + 16f
+                val y = chip.center.y
+                if (up) {
+                    moveTo(x, y + 7f)
+                    lineTo(x + 14f, y + 7f)
+                    lineTo(x + 7f, y - 6f)
+                } else {
+                    moveTo(x, y - 7f)
+                    lineTo(x + 14f, y - 7f)
+                    lineTo(x + 7f, y + 6f)
+                }
+                close()
+            }
+        drawPath(arrow, tone)
+        drawLeftText(measurer, Labels.Party.placeChange(change), label, chip.right + 38f, chip.center.y)
+    }
+    val label = Sticker(type.body, 28f, Palette.Ink, outline = 0f, shadow = 0f, weight = FontWeight.ExtraBold)
+    val gain =
+        view.results.gains
+            .firstOrNull { it.playerId == playerId }
+            ?.points ?: 0
+    drawLeftText(measurer, Labels.Party.THIS_ROUND, label, left, card.top + 180f)
+    drawRightText(
+        Labels.Party.roundPoints(gain),
+        Sticker(type.display, 64f, Palette.GainGreen, outline = 0f, shadow = 0f),
+        right,
+        card.top + 170f,
+        measurer,
+    )
+    drawLine(
+        Palette.DashRule,
+        Offset(left, card.top + 226f),
+        Offset(right, card.top + 226f),
+        strokeWidth = 4f,
+        pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 9f)),
+    )
+    drawLeftText(measurer, Labels.Party.TOTAL, label, left, card.top + 286f)
+    drawRightText(
+        Labels.Party.total(me?.score ?: 0),
+        Sticker(type.display, 64f, Palette.Ink, outline = 0f, shadow = 0f),
+        right,
+        card.top + 276f,
+        measurer,
+    )
+    Party.gap(view.results.players, playerId)?.let { gap ->
+        drawLeftText(
+            measurer,
+            Labels.Party.gap(gap),
+            Sticker(type.body, 22f, Palette.MutedBrown, outline = 0f, shadow = 0f, weight = FontWeight.ExtraBold),
+            left,
+            card.top + 336f,
+        )
+    }
+}
+
+private fun DrawScope.drawRightText(
+    text: String,
+    sticker: Sticker,
+    right: Float,
+    centerY: Float,
+    measurer: TextMeasurer,
+) {
+    drawSticker(measurer, text, sticker, Offset(right - measureSticker(measurer, text, sticker).width / 2f, centerY))
+}
+
+private fun DrawScope.drawEyesPill(
+    center: Offset,
+    grow: Float,
+    measurer: TextMeasurer,
+    type: GameType,
+) {
+    scale(grow, center) {
+        val text = Sticker(type.body, 26f, Palette.Cream, outline = 0f, shadow = 0f, weight = FontWeight.ExtraBold)
+        val size = measureSticker(measurer, Labels.Party.EYES_UP, text)
+        val width = 30f + 44f + 14f + size.width + 30f
+        val box = Rect(center.x - width / 2f, center.y - 33f, center.x + width / 2f, center.y + 33f)
+        drawRoundRect(Palette.Ink, box.topLeft, box.size, CornerRadius(33f))
+        translate(box.left + 30f, center.y - 15f) {
+            drawPath(eyeShape, Palette.Cream)
+            drawPath(eyeShape, Palette.Cream, style = Stroke(3f))
+            drawCircle(Palette.Ink, 8f, Offset(22f, 15f))
+        }
+        drawSticker(measurer, Labels.Party.EYES_UP, text, Offset(box.left + 88f + size.width / 2f, center.y + 2f))
+    }
 }
 
 private fun DrawScope.drawPhonePodium(

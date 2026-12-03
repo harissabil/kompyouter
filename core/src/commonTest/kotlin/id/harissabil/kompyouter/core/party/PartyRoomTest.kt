@@ -317,4 +317,33 @@ class PartyRoomTest {
         assertEquals("Bitbot", Party.uniqueName("Pixel", setOf("Pixel")))
         assertEquals(listOf("Rina", "Rina2"), room.with("Rina", "Rina").players.map { it.name })
     }
+
+    private fun standings(vararg scores: Pair<String, Int>) =
+        scores.map { (name, score) -> PartyPlayer(name.lowercase(), name, CursorColor.Lime, score, true) }
+
+    @Test
+    fun aPhoneShowsTheGapToTheNearestPlayerAheadOrBehind() {
+        val players = standings("Dongle" to 733, "Rina" to 613, "Sari" to 533, "Bayu" to 533)
+        assertEquals(ScoreGap.Ahead(120, "Rina"), Party.gap(players, "dongle"))
+        assertEquals(ScoreGap.Behind(120, "Dongle"), Party.gap(players, "rina"))
+        assertEquals(ScoreGap.Behind(80, "Rina"), Party.gap(players, "sari"))
+        assertEquals(ScoreGap.Behind(80, "Rina"), Party.gap(players, "bayu"))
+        assertEquals("120 ahead of Rina", Labels.Party.gap(ScoreGap.Ahead(120, "Rina")))
+        assertEquals("1,200 behind Sari", Labels.Party.gap(ScoreGap.Behind(1200, "Sari")))
+    }
+
+    @Test
+    fun aGapNeedsSomeoneWithADifferentScore() {
+        assertEquals(null, Party.gap(standings("Solo" to 400), "solo"))
+        assertEquals(null, Party.gap(standings("A" to 0, "B" to 0), "a"))
+    }
+
+    @Test
+    fun placeChangesReadAsUpOrDown() {
+        assertEquals(
+            listOf("up 1 place", "up 3 places", "down 1 place", "down 2 places"),
+            listOf(1, 3, -1, -2).map(Labels.Party::placeChange),
+        )
+        assertEquals(listOf("1st", "2nd", "3rd", "4th", "8th"), listOf(1, 2, 3, 4, 8).map(Labels.Party::ordinal))
+    }
 }

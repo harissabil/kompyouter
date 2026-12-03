@@ -202,6 +202,7 @@ sealed interface PhoneView {
 
     data class Results(
         val results: ServerMessage.RoundResults,
+        val placesBefore: Map<String, Int>,
     ) : PhoneView
 
     data class Podium(
@@ -284,8 +285,9 @@ class PartyPhoneHolder(
                     }
 
                     is ServerMessage.RoundResults -> {
+                        val before = Party.places(players)
                         players = message.players
-                        PhoneView.Results(message)
+                        PhoneView.Results(message, before)
                     }
 
                     is ServerMessage.Podium -> {

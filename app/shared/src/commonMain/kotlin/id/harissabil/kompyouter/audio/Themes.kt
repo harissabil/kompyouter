@@ -596,3 +596,99 @@ fun creditsTheme(): Score {
     }
     return song.score(bar)
 }
+
+private val partyChords =
+    mapOf(
+        "D" to listOf(0, 4, 7),
+        "Bm" to listOf(-3, 0, 4),
+        "G" to listOf(-7, -3, 0),
+        "A" to listOf(-5, -1, 2),
+        "Em" to listOf(-10, -5, -1),
+        "F#m" to listOf(-8, -5, -1),
+        "A7" to listOf(-5, -1, 2, 5),
+    )
+
+fun partyTheme(): Score {
+    val song =
+        Song(
+            138,
+            146.83f,
+            mapOf(
+                Voice.Lead to Sound(Wave.Square, 0.09f, 1, vibrato = 0.01f),
+                Voice.Lead2 to Sound(Wave.Pulse, 0.055f, 1),
+                Voice.Arp to Sound(Wave.ThinPulse, 0.032f, 1),
+                Voice.Bass to Sound(Wave.Triangle, 0.36f, -1),
+            ),
+            introBars = 2,
+        )
+    song.drum(0, Voice.Snare, 0 until 16)
+    song.drum(0, Voice.Kick, listOf(0, 4, 8, 12))
+    song.notes(0, Voice.Bass, List(8) { n(it * 2, 2, -5 + it) })
+    song.notes(1, Voice.Lead, listOf(n(0, 2, 12), n(2, 2, 12), n(4, 2, 16), n(6, 10, 19)))
+    song.notes(1, Voice.Lead2, listOf(n(0, 2, 7), n(2, 2, 7), n(4, 2, 12), n(6, 10, 16)))
+    song.notes(1, Voice.Bass, listOf(n(0, 2, 0), n(6, 10, 0)))
+    song.drum(1, Voice.Crash, listOf(0, 6))
+    song.drum(1, Voice.Kick, listOf(0, 6))
+    val a =
+        listOf(
+            "D" to listOf(n(0, 2, 12), n(2, 2, 16), n(4, 3, 19), n(7, 1, 17), n(8, 2, 16), n(10, 2, 14), n(12, 4, 12)),
+            "Bm" to listOf(n(0, 2, 11), n(2, 2, 14), n(4, 4, 18), n(8, 6, 16), n(14, 2, 14)),
+            "G" to listOf(n(0, 2, 12), n(2, 2, 14), n(4, 2, 16), n(6, 2, 19), n(8, 4, 21), n(12, 4, 19)),
+            "A" to listOf(n(0, 6, 16), n(6, 2, 14), n(8, 8, 13)),
+            "D" to listOf(n(0, 2, 12), n(2, 2, 16), n(4, 3, 19), n(7, 1, 17), n(8, 2, 16), n(10, 2, 19), n(12, 4, 24)),
+            "Bm" to listOf(n(0, 4, 23), n(4, 4, 21), n(8, 4, 19), n(12, 4, 18)),
+            "Em" to listOf(n(0, 2, 16), n(2, 2, 19), n(4, 2, 23), n(6, 2, 21), n(8, 4, 19), n(12, 4, 16)),
+            "A7" to listOf(n(0, 4, 13), n(4, 4, 16), n(8, 2, 19), n(10, 2, 21), n(12, 2, 22), n(14, 2, 23)),
+        )
+    val b =
+        listOf(
+            "G" to listOf(n(0, 4, 24), n(8, 4, 23), n(12, 4, 21)),
+            "A" to listOf(n(0, 4, 21), n(8, 8, 19)),
+            "F#m" to listOf(n(0, 4, 21), n(8, 4, 19), n(12, 4, 18)),
+            "Bm" to listOf(n(0, 4, 18), n(8, 8, 16)),
+            "G" to listOf(n(0, 4, 19), n(8, 4, 21), n(12, 4, 23)),
+            "A" to listOf(n(0, 4, 24), n(8, 8, 25)),
+            "D" to listOf(n(0, 8, 24), n(8, 8, 19)),
+            "A7" to listOf(n(0, 2, 13), n(2, 2, 16), n(4, 2, 19), n(6, 2, 22), n(8, 8, 25)),
+        )
+    var bar = 2
+    listOf(a, b).forEach { section ->
+        section.forEachIndexed { index, (chord, melody) ->
+            song.notes(bar, Voice.Lead, melody)
+            val harmony =
+                if (section === b) {
+                    melody.filter { it.length >= 4 && it.step + 4 < BAR }.map { n(it.step + 4, 2, it.semitone - 3) }
+                } else {
+                    melody.filter { index >= 4 }.map { n(it.step, it.length, downThird(it.semitone, major)) }
+                }
+            song.notes(bar, Voice.Lead2, harmony)
+            val triad = partyChords.getValue(chord)
+            val root = triad[0]
+            song.notes(
+                bar,
+                Voice.Bass,
+                listOf(
+                    n(0, 2, root),
+                    n(2, 1, root + 12),
+                    n(3, 1, root),
+                    n(4, 2, root + 7),
+                    n(6, 2, root + 12),
+                    n(8, 2, root),
+                    n(10, 1, root + 12),
+                    n(11, 1, root),
+                    n(12, 2, root + 7),
+                    n(14, 2, root + 5),
+                ),
+            )
+            val sequence = arpeggio(triad)
+            song.notes(bar, Voice.Arp, List(8) { n(it * 2 + 1, 1, sequence[it % sequence.size] + 12) })
+            song.drum(bar, Voice.Kick, listOf(0, 6, 8) + if (section === b) listOf(14) else emptyList())
+            song.drum(bar, Voice.Snare, listOf(4, 12) + if (index % 2 == 1) listOf(13) else emptyList())
+            song.drum(bar, Voice.Hat, 0 until 16 step 2)
+            if (index == 0) song.drum(bar, Voice.Crash, listOf(0))
+            if (index == 7) song.drum(bar, Voice.Snare, listOf(14, 15))
+            bar += 1
+        }
+    }
+    return song.score(bar)
+}

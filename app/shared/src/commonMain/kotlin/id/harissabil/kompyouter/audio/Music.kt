@@ -1,5 +1,6 @@
 package id.harissabil.kompyouter.audio
 
+import id.harissabil.kompyouter.core.game.District
 import kotlin.math.roundToInt
 
 enum class Track {
@@ -19,6 +20,7 @@ enum class Track {
     Dungeon,
     Ending,
     Credits,
+    Party,
 }
 
 enum class Voice { Lead, Lead2, Arp, Bass, Chord, Glitch, Kick, Snare, Hat, Crash, Swell }
@@ -60,7 +62,7 @@ fun followsTempo(track: Track): Boolean =
         Track.Silicon, Track.Diner, Track.Docks, Track.Memory, Track.Library -> true
 
         Track.Title, Track.Map, Track.SiliconBoss, Track.DinerBoss, Track.DocksBoss, Track.MemoryBoss,
-        Track.LibraryBoss, Track.Dungeon, Track.Kernel, Track.Ending, Track.Credits,
+        Track.LibraryBoss, Track.Dungeon, Track.Kernel, Track.Ending, Track.Credits, Track.Party,
         -> false
     }
 
@@ -158,6 +160,7 @@ internal fun score(track: Track): Score =
         Track.Dungeon -> dungeonTheme()
         Track.Ending -> endingTheme()
         Track.Credits -> creditsTheme()
+        Track.Party -> partyTheme()
     }
 
 private fun motif(
@@ -444,3 +447,12 @@ private fun library(): Score {
         hits = lead + band,
     )
 }
+
+fun districtTracks(district: District): Pair<Track, Track> =
+    when (district) {
+        District.SiliconStreet -> Track.Silicon to Track.SiliconBoss
+        District.OsDiner -> Track.Diner to Track.DinerBoss
+        District.NetworkDocks -> Track.Docks to Track.DocksBoss
+        District.MemoryLane -> Track.Memory to Track.MemoryBoss
+        District.CodeLibrary -> Track.Library to Track.LibraryBoss
+    }

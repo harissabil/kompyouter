@@ -41,6 +41,7 @@ import id.harissabil.kompyouter.audio.LocalSoundPlayer
 import id.harissabil.kompyouter.audio.PlayMusic
 import id.harissabil.kompyouter.audio.SoundId
 import id.harissabil.kompyouter.audio.Track
+import id.harissabil.kompyouter.audio.districtTracks
 import id.harissabil.kompyouter.core.game.Announcement
 import id.harissabil.kompyouter.core.game.Beat
 import id.harissabil.kompyouter.core.game.Checkpoint
@@ -205,7 +206,7 @@ private fun StageSceneContent(
     }
     val drop = remember { Animatable(0f) }
     val overlay = state.overlay
-    PlayMusic(home?.let { stageTrack(hostOf(it), state.run.beat) } ?: remixTrack(state.run.beat), state.run.tempo.speed)
+    PlayMusic(home?.let { stageTrack(it, state.run.beat) } ?: remixTrack(state.run.beat), state.run.tempo.speed)
     LaunchedEffect(overlay) { sounds.pauseScene(overlay != Overlay.None) }
     DisposableEffect(sounds) { onDispose { sounds.pauseScene(false) } }
     LaunchedEffect(overlay) {
@@ -536,17 +537,10 @@ private fun DrawScope.drawPlay(
 }
 
 private fun stageTrack(
-    host: Host,
+    district: District,
     beat: Beat<MicrogamePlay<*>>,
 ): Track? {
-    val (loop, boss) =
-        when (host) {
-            Host.Bitsy -> Track.Silicon to Track.SiliconBoss
-            Host.Sched -> Track.Diner to Track.DinerBoss
-            Host.Pax -> Track.Docks to Track.DocksBoss
-            Host.Gary -> Track.Memory to Track.MemoryBoss
-            Host.Inter -> Track.Library to Track.LibraryBoss
-        }
+    val (loop, boss) = districtTracks(district)
     return when (beat) {
         is Beat.BossIntro -> boss
         is Beat.Play -> if (beat.boss) boss else loop
