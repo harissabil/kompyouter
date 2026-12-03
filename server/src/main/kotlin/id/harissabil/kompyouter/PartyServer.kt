@@ -89,8 +89,23 @@ class PartyServer(
         try {
             for (frame in session.incoming) {
                 val message = (frame as? Frame.Text)?.readText()?.let(PartyJson::decodeClient)
-                if (message is ClientMessage.Result) {
-                    lock.withLock { apply(room, Party.result(room.state, join.playerId, message, clock())) }
+                when (message) {
+                    is ClientMessage.Result -> {
+                        lock.withLock {
+                            apply(
+                                room,
+                                Party.result(room.state, join.playerId, message, clock()),
+                            )
+                        }
+                    }
+
+                    ClientMessage.Ready -> {
+                        lock.withLock { apply(room, Party.ready(room.state, join.playerId)) }
+                    }
+
+                    is ClientMessage.Host, is ClientMessage.Join, ClientMessage.Start, null -> {
+                        Unit
+                    }
                 }
             }
         } finally {

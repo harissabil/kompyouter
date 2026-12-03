@@ -19,6 +19,7 @@ data class PartyPlayer(
     val color: CursorColor,
     val score: Int,
     val connected: Boolean,
+    val ready: Boolean = false,
 )
 
 @Serializable
@@ -47,6 +48,10 @@ sealed interface ClientMessage {
         val name: String,
         val color: CursorColor,
     ) : ClientMessage
+
+    @Serializable
+    @SerialName("ready")
+    data object Ready : ClientMessage
 
     @Serializable
     @SerialName("start")

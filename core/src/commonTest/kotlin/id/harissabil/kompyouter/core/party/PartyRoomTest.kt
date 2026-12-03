@@ -152,4 +152,14 @@ class PartyRoomTest {
         assertEquals(null, PartyJson.decodeClient("""{"type":"join","name":3}"""))
         assertEquals(null, PartyJson.decodeClient("not json"))
     }
+
+    @Test
+    fun aPlayerMarksThemselvesReadyInTheLobbyOnly() {
+        val lobby = room.with("Rina", "Bayu")
+        val ready = Party.ready(lobby, "p1")
+        assertEquals(listOf(false, true), ready.room.players.map { it.ready })
+        assertIs<ServerMessage.Lobby>(ready.out.single().message)
+        val playing = Party.start(lobby, 0).room
+        assertEquals(playing, Party.ready(playing, "p0").room)
+    }
 }

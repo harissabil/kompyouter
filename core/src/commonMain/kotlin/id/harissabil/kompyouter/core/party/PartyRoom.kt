@@ -171,6 +171,15 @@ object Party {
         return Step(joined, listOf(Outbound(Recipient.Everyone, joined.lobby)))
     }
 
+    fun ready(
+        room: PartyRoom,
+        playerId: String,
+    ): Step {
+        if (room.phase != PartyPhase.Lobby) return Step(room, emptyList())
+        val ready = room.copy(players = room.players.map { if (it.id == playerId) it.copy(ready = true) else it })
+        return Step(ready, listOf(Outbound(Recipient.Everyone, ready.lobby)))
+    }
+
     fun leave(
         room: PartyRoom,
         playerId: String,

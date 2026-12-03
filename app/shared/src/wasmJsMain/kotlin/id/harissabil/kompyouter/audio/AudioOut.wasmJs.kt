@@ -24,6 +24,15 @@ private class Music(
     val offset: Double,
 )
 
+private fun resumeOnFirstGesture(context: AudioContext): Unit =
+    js(
+        """{
+        const wake = () => { if (context.state === 'suspended') context.resume(); };
+        ['pointerdown', 'pointerup', 'mousedown', 'touchend', 'keydown'].forEach((type) =>
+            window.addEventListener(type, wake, { capture: true, passive: true }));
+    }""",
+    )
+
 private class WebAudioOut : AudioOut {
     private var context: AudioContext? = null
     private var duckBus: GainNode? = null
@@ -39,6 +48,7 @@ private class WebAudioOut : AudioOut {
         musicBus = created.createGain().also { it.connect(duck) }
         duckBus = duck
         context = created
+        resumeOnFirstGesture(created)
         return created
     }
 

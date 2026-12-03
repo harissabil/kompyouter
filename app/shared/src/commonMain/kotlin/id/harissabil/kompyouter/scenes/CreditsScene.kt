@@ -212,8 +212,6 @@ private fun DrawScope.drawEndCard(
         drawPainting(measurer, type)
     }
     drawFrame()
-    drawRect(Palette.GlitchCyan, Offset(1033f, 493f), Size(10f, 10f), alpha = 0.6f)
-    drawRect(Palette.GlitchPink, Offset(1036f, 490f), Size(10f, 10f))
     val thanks = Sticker(type.storybook, 64f, Palette.Cream, outline = 0f, shadow = 0f)
     drawSticker(measurer, Labels.Credits.THANKS, thanks, Offset(640f, 566f))
     drawLine(Palette.StorybookGold, Offset(376f, 626f), Offset(496f, 626f), strokeWidth = 2f)
