@@ -189,23 +189,51 @@ private fun KernelContent(
         }
         val run = state.run
         if (run.beat is KernelBeat.GameOver) {
-            StickerButton(
-                label = Labels.Kernel.retryPhase(run.phase + 1),
-                labelSticker = Sticker(type.display, 34f, Palette.Ink, outline = 0f, shadow = 0f),
-                fill = Palette.KompyLime,
-                bounds = Rect(380f, 470f, 900f, 550f),
-                viewport = viewport,
-                onClick = holder::onRetry,
-                primary = true,
-            )
-            StickerButton(
-                label = Labels.Story.CITY_MAP,
-                labelSticker = Sticker(type.display, 30f, Palette.Ink, outline = 0f, shadow = 0f),
-                fill = Palette.Cream,
-                bounds = Rect(480f, 570f, 800f, 640f),
-                viewport = viewport,
-                onClick = onQuit,
-            )
+            if (run.patchOffered) {
+                StickerButton(
+                    label = Labels.Kernel.retryPhase(run.phase + 1),
+                    labelSticker = Sticker(type.display, 34f, Palette.Ink, outline = 0f, shadow = 0f),
+                    fill = Palette.KompyLime,
+                    bounds = Rect(220f, 460f, 620f, 540f),
+                    viewport = viewport,
+                    onClick = holder::onRetry,
+                    primary = true,
+                )
+                StickerButton(
+                    label = Labels.Kernel.PATCH_IT,
+                    labelSticker = Sticker(type.display, 34f, Palette.Ink, outline = 0f, shadow = 0f),
+                    fill = Palette.BitsyYellow,
+                    bounds = Rect(660f, 460f, 1060f, 540f),
+                    viewport = viewport,
+                    onClick = holder::onPatch,
+                )
+                StickerButton(
+                    label = Labels.Story.CITY_MAP,
+                    labelSticker = Sticker(type.display, 30f, Palette.Ink, outline = 0f, shadow = 0f),
+                    fill = Palette.Cream,
+                    bounds = Rect(480f, 565f, 800f, 635f),
+                    viewport = viewport,
+                    onClick = onQuit,
+                )
+            } else {
+                StickerButton(
+                    label = Labels.Kernel.retryPhase(run.phase + 1),
+                    labelSticker = Sticker(type.display, 34f, Palette.Ink, outline = 0f, shadow = 0f),
+                    fill = Palette.KompyLime,
+                    bounds = Rect(380f, 470f, 900f, 550f),
+                    viewport = viewport,
+                    onClick = holder::onRetry,
+                    primary = true,
+                )
+                StickerButton(
+                    label = Labels.Story.CITY_MAP,
+                    labelSticker = Sticker(type.display, 30f, Palette.Ink, outline = 0f, shadow = 0f),
+                    fill = Palette.Cream,
+                    bounds = Rect(480f, 570f, 800f, 640f),
+                    viewport = viewport,
+                    onClick = onQuit,
+                )
+            }
         }
         when (state.overlay) {
             Overlay.None -> {
@@ -359,8 +387,20 @@ private fun DrawScope.drawKernel(
             measurer,
             Labels.Kernel.NAME,
             Sticker(type.display, 72f, Palette.Cream, outline = 12f, shadow = 6f),
-            Offset(640f, 300f),
+            Offset(640f, if (run.patchOffered) 165f else 300f),
         )
+        if (run.patchOffered) {
+            drawKompyInset(KompyFace.Unsure, Rect(260f, 255f, 410f, 405f))
+            drawSpeech(
+                Script.kernelPatchOffer,
+                Offset(440f, 275f),
+                560f,
+                Tail.Left,
+                measurer,
+                type,
+                32f,
+            )
+        }
     }
 }
 
@@ -447,7 +487,35 @@ private fun DrawScope.drawBreakTitle(
         titleStyle,
         Offset(viewport.safe.left + 60f + titleWidth / 2f, viewport.safe.top + 66f),
     )
+    if (run.patched) {
+        drawPatchedSticker(
+            Offset(viewport.safe.left + 60f + titleWidth + 24f, viewport.safe.top + 66f),
+            measurer,
+            type,
+        )
+    }
     drawPhaseLights(run.phase, viewport)
+}
+
+private fun DrawScope.drawPatchedSticker(
+    leftCenter: Offset,
+    measurer: TextMeasurer,
+    type: GameType,
+) {
+    val style = Sticker(type.display, 26f, Palette.Ink, outline = 0f, shadow = 0f)
+    val textSize = measureSticker(measurer, Labels.Kernel.PATCHED, style)
+    val box =
+        Rect(
+            leftCenter.x,
+            leftCenter.y - textSize.height / 2f - 6f,
+            leftCenter.x + textSize.width + 32f,
+            leftCenter.y + textSize.height / 2f + 6f,
+        )
+    rotate(-4f, box.center) {
+        drawRoundRect(Palette.Ink, box.topLeft + Offset(0f, 5f), box.size, CornerRadius(14f))
+        inkRect(box.left, box.top, box.width, box.height, Palette.KompyLime, 5f, radius = 14f)
+        drawSticker(measurer, Labels.Kernel.PATCHED, style, box.center)
+    }
 }
 
 private fun DrawScope.drawNextPhase(

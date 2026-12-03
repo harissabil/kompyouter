@@ -558,6 +558,8 @@ object Script {
             KernelBreak("no more tricks. just me_", "This is it! Everything you've got!"),
         )
 
+    val kernelPatchOffer = Line(Speaker.Kompy, "That phase is nasty. Need a patch?")
+
     val kernelEnd =
         listOf(
             Panel(Layout.Close, PanelArt.GlitchPatched, listOf(Line(Speaker.Glitch, "ok. ok. patched. fine_"))),

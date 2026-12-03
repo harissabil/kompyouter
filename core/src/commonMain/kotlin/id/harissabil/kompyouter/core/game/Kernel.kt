@@ -95,16 +95,26 @@ data class KernelRun<P>(
     val replay: Boolean,
     val phase: Int,
     val attempt: Int,
+    val failures: Int,
+    val patched: Boolean,
     val lives: Int,
+    val phaseLives: Int,
     val games: List<MicrogameId>,
     val played: Int,
+    val finaleTries: Int,
     val beat: KernelBeat<P>,
 ) {
+    val isFinale: Boolean
+        get() = KernelPanic.phases[phase] == KernelPhase.Core && played == games.lastIndex
+
     val tempo: Tempo
-        get() = Tempo.forKernel(phase, replay)
+        get() = Tempo.forKernel(phase, replay, patched, boss = isFinale)
 
     val level: Level
         get() = if (phase < KernelPanic.FIRST_L2_PHASE) Level.One else Level.Two
+
+    val patchOffered: Boolean
+        get() = failures >= KernelPanic.PATCH_AFTER_FAILURES && !patched
 
     val effect: GlitchEffect?
         get() =
@@ -116,46 +126,99 @@ data class KernelRun<P>(
 
 class KernelPanic<P>(
     private val rules: Rules<P>,
-    private val pools: Map<District, List<MicrogameId>>,
+    private val plans: Map<District, DistrictPlan>,
 ) {
     fun start(
         seed: Long,
         replay: Boolean,
         nowMillis: Long,
-    ): KernelRun<P> = phaseStart(seed, replay, phase = 0, attempt = 0, nowMillis)
+    ): KernelRun<P> =
+        phaseStart(
+            seed = seed,
+            replay = replay,
+            phase = 0,
+            attempt = 0,
+            failures = 0,
+            patched = false,
+            lives = STARTING_LIVES,
+            phaseLives = STARTING_LIVES,
+            nowMillis = nowMillis,
+        )
 
     fun startAt(
         seed: Long,
         phase: Int,
         nowMillis: Long,
-    ): KernelRun<P> = phaseStart(seed, replay = false, phase = phase, attempt = 0, nowMillis)
+        replay: Boolean = false,
+        patched: Boolean = false,
+    ): KernelRun<P> =
+        phaseStart(
+            seed = seed,
+            replay = replay,
+            phase = phase,
+            attempt = 0,
+            failures = 0,
+            patched = patched,
+            lives = STARTING_LIVES,
+            phaseLives = STARTING_LIVES,
+            nowMillis = nowMillis,
+        )
 
     fun retry(
         run: KernelRun<P>,
         nowMillis: Long,
-    ): KernelRun<P> = phaseStart(run.seed, run.replay, run.phase, run.attempt + 1, nowMillis)
+        patch: Boolean = false,
+    ): KernelRun<P> =
+        phaseStart(
+            seed = run.seed,
+            replay = run.replay,
+            phase = run.phase,
+            attempt = run.attempt + 1,
+            failures = run.failures,
+            patched = run.patched || patch,
+            lives = maxOf(MIN_RETRY_LIVES, run.phaseLives),
+            phaseLives = run.phaseLives,
+            nowMillis = nowMillis,
+        )
 
     private fun phaseStart(
         seed: Long,
         replay: Boolean,
         phase: Int,
         attempt: Int,
+        failures: Int,
+        patched: Boolean,
+        lives: Int,
+        phaseLives: Int,
         nowMillis: Long,
     ): KernelRun<P> {
         val random = Random(seed + phase * PHASE_SEED + attempt)
         val games =
             when (val current = phases[phase]) {
-                is KernelPhase.Home -> pools.getValue(current.district).shuffled(random).take(GAMES_PER_PHASE)
-                KernelPhase.Core -> coreGames(random)
+                is KernelPhase.Home -> {
+                    plans
+                        .getValue(current.district)
+                        .pool
+                        .shuffled(random)
+                        .take(GAMES_PER_PHASE)
+                }
+
+                KernelPhase.Core -> {
+                    coreGames(random)
+                }
             }
         return KernelRun(
-            seed,
-            replay,
-            phase,
-            attempt,
-            STARTING_LIVES,
-            games,
+            seed = seed,
+            replay = replay,
+            phase = phase,
+            attempt = attempt,
+            failures = failures,
+            patched = patched,
+            lives = lives,
+            phaseLives = phaseLives,
+            games = games,
             played = 0,
+            finaleTries = 0,
             beat = KernelBeat.Break(nowMillis, phase),
         )
     }
@@ -186,7 +249,10 @@ class KernelPanic<P>(
                     }
 
                     run.lives == 0 -> {
-                        run.copy(beat = KernelBeat.GameOver(nowMillis))
+                        run.copy(
+                            failures = run.failures + 1,
+                            beat = KernelBeat.GameOver(nowMillis),
+                        )
                     }
 
                     run.played < run.games.size -> {
@@ -232,17 +298,32 @@ class KernelPanic<P>(
     private fun nextPhase(
         run: KernelRun<P>,
         nowMillis: Long,
-    ): KernelRun<P> {
-        val next = phaseStart(run.seed, run.replay, run.phase + 1, attempt = 0, nowMillis)
-        return next.copy(lives = run.lives)
-    }
+    ): KernelRun<P> =
+        phaseStart(
+            seed = run.seed,
+            replay = run.replay,
+            phase = run.phase + 1,
+            attempt = 0,
+            failures = 0,
+            patched = false,
+            lives = run.lives,
+            phaseLives = run.lives,
+            nowMillis = nowMillis,
+        )
 
     private fun startPlay(
         run: KernelRun<P>,
         nowMillis: Long,
     ): KernelBeat.Play<P> {
         val id = run.games[run.played]
-        val roundSeed = Random(run.seed + run.phase * PHASE_SEED + run.attempt * ATTEMPT_SEED + run.played).nextLong()
+        val roundSeed =
+            Random(
+                run.seed +
+                    run.phase * PHASE_SEED +
+                    run.attempt * ATTEMPT_SEED +
+                    run.played +
+                    run.finaleTries * FINALE_SEED,
+            ).nextLong()
         return KernelBeat.Play(nowMillis, id, rules.start(id, roundSeed, run.tempo, run.level))
     }
 
@@ -253,39 +334,37 @@ class KernelPanic<P>(
     ): KernelRun<P> {
         val play = rules.tick(beat.play, nowMillis - beat.startedAtMillis)
         val outcome = rules.outcome(play) ?: return run.copy(beat = beat.copy(play = play))
+        val lostFinale = run.isFinale && outcome == Outcome.Lost
         return run.copy(
             lives = if (outcome == Outcome.Lost) run.lives - 1 else run.lives,
-            played = run.played + 1,
+            played = if (lostFinale) run.played else run.played + 1,
+            finaleTries = if (lostFinale) run.finaleTries + 1 else run.finaleTries,
             beat = KernelBeat.Result(nowMillis, beat.id, play, outcome),
         )
     }
 
     private fun coreGames(random: Random): List<MicrogameId> {
-        val drawn = pools.flatMap { (district, pool) -> pool.map { district to it } }.shuffled(random)
-        return (1..CORE_GAMES)
-            .runningFold(emptyList<Pair<District, MicrogameId>>()) { picked, _ ->
-                picked +
-                    drawn.first { (district, id) ->
-                        district != picked.lastOrNull()?.first &&
-                            picked.none { it.second == id }
-                    }
-            }.last()
-            .map { it.second }
+        val districts = District.entries.shuffled(random)
+        val picks = districts.map { plans.getValue(it).pool.random(random) }
+        val finale = District.entries.map { plans.getValue(it).boss }.random(random)
+        return picks + finale
     }
 
     private fun reaction(outcome: Outcome): Reaction = if (outcome == Outcome.Won) Reaction.Happy else Reaction.Panicked
 
     companion object {
         const val STARTING_LIVES = 4
+        const val MIN_RETRY_LIVES = 2
+        const val PATCH_AFTER_FAILURES = 3
         const val GAMES_PER_PHASE = 3
-        const val CORE_GAMES = 4
-        const val FIRST_L2_PHASE = 2
+        const val FIRST_L2_PHASE = 1
         const val RESULT_MILLIS = 500L
         const val BETWEEN_MILLIS = 1_800L
         const val READY_MILLIS = 2_000L
         const val BREAK_MILLIS = 3_000L
         private const val PHASE_SEED = 7_919L
         private const val ATTEMPT_SEED = 104_729L
+        private const val FINALE_SEED = 1_000_003L
 
         val phases =
             listOf(

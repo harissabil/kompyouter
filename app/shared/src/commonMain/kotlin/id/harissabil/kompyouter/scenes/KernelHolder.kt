@@ -29,7 +29,7 @@ class KernelHolder(
     startPhase: Int?,
     seeds: Random,
 ) : ViewModel() {
-    private val kernel = KernelPanic(Microgames, Microgames.plans.mapValues { it.value.pool })
+    private val kernel = KernelPanic(Microgames, Microgames.plans)
     private var lastFrameMillis: Long? = null
     private val mutableState =
         MutableStateFlow(
@@ -85,6 +85,10 @@ class KernelHolder(
 
     fun onRetry() {
         mutableState.update { it.copy(run = kernel.retry(it.run, it.nowMillis), overlay = Overlay.None) }
+    }
+
+    fun onPatch() {
+        mutableState.update { it.copy(run = kernel.retry(it.run, it.nowMillis, patch = true), overlay = Overlay.None) }
     }
 
     fun onPause() {

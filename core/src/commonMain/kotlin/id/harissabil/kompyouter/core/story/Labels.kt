@@ -454,6 +454,8 @@ object Labels {
 
         fun retryPhase(phase: Int): String = "Retry phase $phase"
 
+        const val PATCH_IT = "Patch it"
+        const val PATCHED = "patched"
         const val CORE = "Kernel Core"
         const val NEXT_PHASE = "next phase"
         const val LAUGH = "ha"
