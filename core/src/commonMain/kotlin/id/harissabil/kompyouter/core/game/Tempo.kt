@@ -42,6 +42,8 @@ value class Tempo private constructor(
 
         fun forEndlessBoss(runTempo: Tempo): Tempo = Tempo(minOf(ENDLESS_BOSS_TOP_STEP, runTempo.step))
 
+        fun forParty(step: Int): Tempo = Tempo(step)
+
         private const val KERNEL_TOP_STEP = 5
         private val kernelSteps = listOf(2, 2, 3, 3, 4, 4)
 
