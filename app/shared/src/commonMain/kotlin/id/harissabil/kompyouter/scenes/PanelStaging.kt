@@ -320,6 +320,7 @@ fun DrawScope.drawPanelArt(
     idle: Long,
     measurer: TextMeasurer,
     type: GameType,
+    look: Offset?,
 ) {
     val bounce = bob(idle, 5f, 1600)
     when (art) {
@@ -377,8 +378,8 @@ fun DrawScope.drawPanelArt(
         PanelArt.JarCracks -> drawJarCracks(screen, bounce)
         PanelArt.YouFliesHome -> drawYouFliesHome(screen, bounce, measurer, type)
         PanelArt.YouStill -> drawYouStill(screen, measurer, type)
-        PanelArt.KompyLooksOut -> drawKompyLooksOut(screen, idle)
-        PanelArt.KompyWarm -> drawKompyWarm(screen, idle)
+        PanelArt.KompyLooksOut -> drawKompyLooksOut(screen, idle, look)
+        PanelArt.KompyWarm -> drawKompyWarm(screen, idle, look)
         PanelArt.Sunrise -> drawSunrise(screen, bounce, measurer, type)
         PanelArt.PinkPixel -> drawPinkPixel(screen, idle)
         PanelArt.RemixBooth -> drawRemixBooth(screen, idle, measurer, type)

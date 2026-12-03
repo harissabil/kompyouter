@@ -64,9 +64,15 @@ private val cheerBrows = svgPath("M96 92 L120 82 M184 92 L160 82")
 private val cheerMouth = svgPath("M106 144 Q140 194 174 144 Z")
 private val cheerTongue = svgPath("M124 166 Q140 176 156 166 Q150 158 140 158 Q130 158 124 166 Z")
 
+private const val PUPIL_TRAVEL = 9f
+private const val EYE_TRAVEL = 5f
+
 enum class KompyFace { Smirk, Asleep, Shocked, Crashed, SafeMode, Happy, Cheer, Unsure }
 
-fun DrawScope.drawKompyFront(face: KompyFace) {
+fun DrawScope.drawKompyFront(
+    face: KompyFace,
+    gaze: Offset = Offset.Zero,
+) {
     if (face == KompyFace.Cheer) {
         inkLine(cheerArms, 11f)
         inkCircle(-18f, 38f, 21f, Palette.White, Ink.BOLD)
@@ -109,8 +115,8 @@ fun DrawScope.drawKompyFront(face: KompyFace) {
         KompyFace.Shocked -> {
             inkCircle(112f, 112f, 18f, Palette.White, 7f)
             inkCircle(168f, 112f, 18f, Palette.White, 7f)
-            drawCircle(Palette.Ink, 5f, Offset(112f, 112f))
-            drawCircle(Palette.Ink, 5f, Offset(168f, 112f))
+            drawCircle(Palette.Ink, 5f, Offset(112f, 112f) + gaze * PUPIL_TRAVEL)
+            drawCircle(Palette.Ink, 5f, Offset(168f, 112f) + gaze * PUPIL_TRAVEL)
             inkLine(wobblyMouth, 7f)
         }
 
@@ -126,10 +132,11 @@ fun DrawScope.drawKompyFront(face: KompyFace) {
         }
 
         KompyFace.Happy -> {
-            inkOval(114f, 112f, 13f, 17f, Palette.Ink)
-            inkOval(166f, 112f, 13f, 17f, Palette.Ink)
-            drawCircle(Palette.White, 4.5f, Offset(118f, 105f))
-            drawCircle(Palette.White, 4.5f, Offset(170f, 105f))
+            val look = gaze * EYE_TRAVEL
+            inkOval(114f + look.x, 112f + look.y, 13f, 17f, Palette.Ink)
+            inkOval(166f + look.x, 112f + look.y, 13f, 17f, Palette.Ink)
+            drawCircle(Palette.White, 4.5f, Offset(118f, 105f) + look)
+            drawCircle(Palette.White, 4.5f, Offset(170f, 105f) + look)
             inkLine(happySmile, Ink.BOLD)
         }
 

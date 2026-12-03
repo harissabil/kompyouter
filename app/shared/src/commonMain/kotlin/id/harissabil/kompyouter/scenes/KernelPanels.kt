@@ -62,7 +62,6 @@ private val fadingMouth = svgPath("M108 214 Q134 200 160 214")
 private val jarShards = svgPath("M-80 -20 L-60 -80 L-20 -60 Z M60 -30 L90 -90 L30 -70 Z")
 private val jarSparks = svgPath("M520 160 l-30 -30 M760 160 l30 -30 M640 100 V60")
 private val speedLines = svgPath("M810 420 H880 M820 450 H900 M810 480 H870")
-private val systemPointer = svgPath("M0 0 L0 64 L16 49 L28 75 L40 70 L28 44 L50 44 Z")
 
 private fun DrawScope.drawKernelDark(screen: Rect) {
     drawRect(Palette.KernelDark, screen.topLeft, screen.size)
@@ -82,7 +81,17 @@ private fun DrawScope.drawKompyAt(
     size: Float,
     anchor: Offset,
     face: KompyFace,
-) = posed(at, 0f, size, size, anchor) { drawKompyFront(face) }
+    gaze: Offset = Offset.Zero,
+) = posed(at, 0f, size, size, anchor) { drawKompyFront(face, gaze) }
+
+private val kompyEyes = Offset(620f, 360f)
+private const val GAZE_REACH = 260f
+
+private fun gazeAt(look: Offset?): Offset =
+    look?.let { point ->
+        val toward = point - kompyEyes
+        toward / maxOf(toward.getDistance(), GAZE_REACH)
+    } ?: Offset.Zero
 
 internal fun DrawScope.drawKernelStairs(
     screen: Rect,
@@ -293,18 +302,11 @@ internal fun DrawScope.drawYouStill(
 internal fun DrawScope.drawKompyLooksOut(
     screen: Rect,
     idle: Long,
+    look: Offset?,
 ) {
     drawBurst(screen, Offset(640f, 380f), Palette.White, Palette.Cream)
     val shiver = if (idle == 0L) 0f else sin(idle / 70.0).toFloat() * 2f
-    drawKompyAt(Offset(640f + shiver, 760f), 2.362f, Offset(150f, 282f), KompyFace.Shocked)
-    translate(1040f, 520f) {
-        rotate(-8f, Offset.Zero) {
-            scale(1.6f, Offset.Zero) {
-                drawPath(systemPointer, Palette.White)
-                drawPath(systemPointer, Color.Black, style = Stroke(5f))
-            }
-        }
-    }
+    drawKompyAt(Offset(640f + shiver, 760f), 2.362f, Offset(150f, 282f), KompyFace.Shocked, gazeAt(look))
 }
 
 private val sunriseBuildings =
@@ -329,19 +331,12 @@ private const val CAST_FEET_Y = 712f
 internal fun DrawScope.drawKompyWarm(
     screen: Rect,
     idle: Long,
+    look: Offset?,
 ) {
     drawRect(Palette.CityNight, screen.topLeft, screen.size)
     drawCircle(Palette.KompyLime, 330f, Offset(640f, 380f), alpha = 0.18f)
     val breathe = if (idle == 0L) 0f else sin(idle / 900.0).toFloat() * 4f
-    drawKompyAt(Offset(640f, 760f + breathe), 2.46f, Offset(152f, 282f), KompyFace.Happy)
-    translate(1000f, 520f) {
-        rotate(-8f, Offset.Zero) {
-            scale(1.6f, Offset.Zero) {
-                drawPath(systemPointer, Palette.White)
-                drawPath(systemPointer, Color.Black, style = Stroke(5f))
-            }
-        }
-    }
+    drawKompyAt(Offset(640f, 760f + breathe), 2.46f, Offset(152f, 282f), KompyFace.Happy, gazeAt(look))
 }
 
 internal fun DrawScope.drawSunrise(

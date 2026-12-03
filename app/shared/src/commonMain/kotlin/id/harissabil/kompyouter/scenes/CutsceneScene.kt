@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -38,9 +39,11 @@ import id.harissabil.kompyouter.core.story.Panel
 import id.harissabil.kompyouter.core.story.Speaker
 import id.harissabil.kompyouter.core.story.StoryCue
 import id.harissabil.kompyouter.input.backKey
+import id.harissabil.kompyouter.input.touchPoints
 import id.harissabil.kompyouter.theme.GameType
 import id.harissabil.kompyouter.theme.Ink
 import id.harissabil.kompyouter.theme.LocalGameType
+import id.harissabil.kompyouter.theme.LocalStageMouse
 import id.harissabil.kompyouter.theme.Palette
 import id.harissabil.kompyouter.theme.STAGE_HEIGHT
 import id.harissabil.kompyouter.theme.STAGE_WIDTH
@@ -108,6 +111,10 @@ private fun CutsceneContent(
     var blipped by remember { mutableIntStateOf(0) }
     val tapFocus = remember { FocusRequester() }
     val press = rememberPressFeedback()
+    val mouse = LocalStageMouse.current
+    var glance by remember { mutableStateOf<Pair<Offset, Long>?>(null) }
+    val now by rememberUpdatedState(time)
+    val look = mouse ?: glance?.takeIf { (_, at) -> time - at < GLANCE_MILLIS }?.first
     LaunchedEffect(Unit) { tapFocus.requestFocus() }
     LaunchedEffect(state.panel) {
         when (panels[state.panel].cue) {
@@ -142,10 +149,16 @@ private fun CutsceneContent(
         }
     }
     Box(Modifier.fillMaxSize().backKey(onDone)) {
-        Box(Modifier.fillMaxSize().focusRequester(tapFocus).pressable(press, tap))
+        Box(
+            Modifier
+                .fillMaxSize()
+                .touchPoints(viewport) { glance = it to now }
+                .focusRequester(tapFocus)
+                .pressable(press, tap),
+        )
         Canvas(Modifier.fillMaxSize()) {
             onStage(viewport) {
-                drawCutscene(panels, state, previous, typed, time, viewport, reduceMotion, measurer, type)
+                drawCutscene(panels, state, previous, typed, time, look, viewport, reduceMotion, measurer, type)
             }
             withStage(viewport) { drawChrome(pageCount, pageOffset + state.panel, time, reduceMotion, measurer, type) }
         }
@@ -166,6 +179,7 @@ private fun DrawScope.drawCutscene(
     previous: Int?,
     typed: Int,
     time: Long,
+    look: Offset?,
     viewport: Viewport,
     reduceMotion: Boolean,
     measurer: TextMeasurer,
@@ -177,7 +191,7 @@ private fun DrawScope.drawCutscene(
     val idle = if (reduceMotion) 0L else time
     val lineAge = time - state.lineStartedAtMillis
     val current: DrawScope.() -> Unit = {
-        drawPanel(panel, state.line, typed, lineAge, screen, idle, reduceMotion, measurer, type)
+        drawPanel(panel, state.line, typed, lineAge, screen, idle, reduceMotion, look, measurer, type)
     }
     val behind = previous?.takeIf { it != state.panel }?.let(panels::get)
     val drawBehind: DrawScope.() -> Unit = {
@@ -190,6 +204,7 @@ private fun DrawScope.drawCutscene(
                 screen,
                 idle,
                 true,
+                null,
                 measurer,
                 type,
             )
@@ -234,10 +249,11 @@ private fun DrawScope.drawPanel(
     screen: Rect,
     idle: Long,
     reduceMotion: Boolean,
+    look: Offset?,
     measurer: TextMeasurer,
     type: GameType,
 ) {
-    drawPanelArt(panel.art, screen, idle, measurer, type)
+    drawPanelArt(panel.art, screen, idle, measurer, type, look)
     panel.captions.forEachIndexed { index, caption -> drawCaptionBox(caption, index, measurer, type) }
     panel.soundWord?.let { word ->
         drawStickerFrom(
@@ -306,3 +322,5 @@ private fun DrawScope.drawChrome(
         translate(right - 24f, DOTS_TOP - 11f) { inkPath(hintArrow, Palette.Cream, Ink.REGULAR) }
     }
 }
+
+private const val GLANCE_MILLIS = 700L
