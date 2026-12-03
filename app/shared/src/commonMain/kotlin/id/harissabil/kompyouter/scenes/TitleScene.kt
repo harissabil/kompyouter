@@ -37,18 +37,21 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import id.harissabil.kompyouter.art.KompyFace
-import id.harissabil.kompyouter.art.drawKompyFront
+import id.harissabil.kompyouter.art.drawYouStanding
 import id.harissabil.kompyouter.audio.LocalSoundPlayer
 import id.harissabil.kompyouter.audio.SoundId
 import id.harissabil.kompyouter.core.story.Labels
 import id.harissabil.kompyouter.core.story.TitleCopy
+import id.harissabil.kompyouter.input.prefersTouch
 import id.harissabil.kompyouter.theme.GameType
 import id.harissabil.kompyouter.theme.LocalGameType
+import id.harissabil.kompyouter.theme.Motion
 import id.harissabil.kompyouter.theme.Palette
 import id.harissabil.kompyouter.theme.StageBox
 import id.harissabil.kompyouter.theme.Sticker
 import id.harissabil.kompyouter.theme.Viewport
+import id.harissabil.kompyouter.theme.blinking
+import id.harissabil.kompyouter.theme.bob
 import id.harissabil.kompyouter.theme.drawSticker
 import id.harissabil.kompyouter.theme.inkCircle
 import id.harissabil.kompyouter.theme.inkRect
@@ -65,18 +68,17 @@ import kotlin.math.sin
 
 private const val LOGO_SIZE = 176f
 private const val LOGO_TILT = -4f
-private const val LOGO_CENTER_Y = 318f
-private const val STICKER_EDGE = 26f
-private const val START_Y = 585f
+private const val LOGO_CENTER_Y = 278f
+private const val START_Y = 526f
 private const val PULSE_MILLIS = 1_200f
-private const val BOUNCE_MILLIS = 420
+private const val SQUASH_MILLIS = 180
 private const val FLICKER_MILLIS = 160L
 private const val HALFTONE_ROWS = 8
 private const val HALFTONE_STEP = 26f
 
 private val pointer = svgPath("M0 0 L0 64 L16 49 L28 75 L40 70 L28 44 L50 44 Z")
-private val emblemAt = Offset(470f, 250f)
-private val emblemAnchor = Offset(152f, 282f)
+private val youAnchor = Offset(56.5f, 292f)
+private val youBeside = Offset(778f, 612f)
 private val tonalCursors =
     listOf(
         Triple(Offset(110f, 120f), -12f, 2.2f),
@@ -151,17 +153,16 @@ private fun TitleSceneContent(
     ) {
         Canvas(Modifier.fillMaxSize()) {
             onStage(viewport) {
-                val bounce = if (reduceMotion) 0f else emblemBounce(timeMillis - pressedAt)
-                drawTitle(viewport, measurer, type, idleMillis, timeMillis, bounce)
+                val squash = if (reduceMotion) 0f else startSquash(timeMillis - pressedAt)
+                drawTitle(viewport, measurer, type, idleMillis, timeMillis, squash, prefersTouch)
             }
         }
     }
 }
 
-private fun emblemBounce(millis: Long): Float {
-    if (millis !in 0 until BOUNCE_MILLIS) return 0f
-    val t = millis.toFloat() / BOUNCE_MILLIS
-    return -sin(t * PI.toFloat()) * 36f * (1f - t * 0.4f)
+private fun startSquash(millis: Long): Float {
+    if (millis !in 0 until SQUASH_MILLIS) return 0f
+    return sin(millis.toFloat() / SQUASH_MILLIS * PI.toFloat())
 }
 
 private fun DrawScope.drawTitle(
@@ -170,13 +171,13 @@ private fun DrawScope.drawTitle(
     type: GameType,
     idleMillis: Long,
     timeMillis: Long,
-    bounce: Float,
+    squash: Float,
+    touch: Boolean,
 ) {
     val screen = viewport.screen
     drawRect(Palette.Board, screen.topLeft, screen.size)
     drawTonalShapes()
     drawHalftone(screen)
-    translate(0f, bounce) { drawEmblem() }
     rotate(LOGO_TILT, Offset(640f, 360f)) {
         val width = wordmarkWidth(measurer, type, LOGO_SIZE)
         drawWordmark(
@@ -196,8 +197,8 @@ private fun DrawScope.drawTitle(
                 Palette.GlitchCyan to
                     Palette.GlitchPink
             }
-        drawRect(echo, Offset(1130f, 262f) + jitter, Size(18f, 18f))
-        inkRect(1136f + jitter.x, 256f + jitter.y, 18f, 18f, body, 4f)
+        drawRect(echo, Offset(1150f, 200f) + jitter, Size(18f, 18f))
+        inkRect(1156f + jitter.x, 194f + jitter.y, 18f, 18f, body, 4f)
     }
     val pulse =
         if (idleMillis ==
@@ -207,7 +208,17 @@ private fun DrawScope.drawTitle(
         } else {
             1f + 0.04f * (sin(idleMillis / PULSE_MILLIS * 2f * PI.toFloat()) + 1f) / 2f
         }
-    scale(pulse, Offset(640f, START_Y)) { drawStart(measurer, type) }
+    scale(
+        pulse * (1f + 0.1f * squash),
+        pulse * (1f - 0.12f * squash),
+        Offset(640f, START_Y),
+    ) { drawStart(measurer, type) }
+    if (touch) {
+        val lift = bob(idleMillis, Motion.BOB_UNITS, Motion.BOB_PERIOD_MILLIS)
+        posed(youBeside + Offset(0f, lift), -24f, 0.3425f, 0.3425f, youAnchor) {
+            drawYouStanding(blink = idleMillis > 0 && blinking(idleMillis, seed = 2))
+        }
+    }
     val note = Sticker(type.body, 22f, Palette.BoardText, outline = 0f, shadow = 0f, weight = FontWeight.Bold)
     drawSticker(measurer, Labels.Title.MADE_WITH, note, Offset(640f, screen.bottom - 30f))
 }
@@ -250,27 +261,6 @@ private fun DrawScope.drawHalftone(screen: Rect) {
     }
 }
 
-private fun DrawScope.drawEmblem() {
-    translate(emblemAt.x, emblemAt.y) {
-        rotate(-8f, Offset.Zero) {
-            scale(0.6746f, Offset.Zero) {
-                translate(-emblemAnchor.x, -emblemAnchor.y) {
-                    tinted(Palette.White) {
-                        repeat(12) { index ->
-                            val angle = index * PI.toFloat() / 6f
-                            translate(
-                                cos(angle) * STICKER_EDGE,
-                                sin(angle) * STICKER_EDGE,
-                            ) { drawKompyFront(KompyFace.Happy) }
-                        }
-                    }
-                    drawKompyFront(KompyFace.Happy)
-                }
-            }
-        }
-    }
-}
-
 private fun DrawScope.tinted(
     color: Color,
     draw: DrawScope.() -> Unit,
@@ -285,12 +275,12 @@ private fun DrawScope.drawStart(
     measurer: TextMeasurer,
     type: GameType,
 ) {
-    val label = Sticker(type.display, 54f, Palette.White, outline = 10f, shadow = 5f)
-    val width = measureSticker(measurer, Labels.Title.START, label).width
-    val left = 640f - (58f + 16f + width) / 2f
-    inkCircle(left + 29f, START_Y, 25f, Palette.Cream, 5f)
-    translate(left + 20f, START_Y - 18f) { scale(0.42f, Offset.Zero) { drawPath(pointer, Palette.Ink) } }
-    drawSticker(measurer, Labels.Title.START, label, Offset(left + 74f + width / 2f, START_Y))
+    drawSticker(
+        measurer,
+        Labels.Title.START,
+        Sticker(type.display, 66f, Palette.White, outline = 12f, shadow = 5f),
+        Offset(640f, START_Y),
+    )
 }
 
 private fun wordmarkParts(
