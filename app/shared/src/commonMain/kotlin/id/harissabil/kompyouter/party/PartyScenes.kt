@@ -642,9 +642,12 @@ private fun DrawScope.drawHostRound(
         )
     val sinceStart = (nowMillis - view.startsAtMillis).coerceAtLeast(0)
     drawMicrogame(play, viewport, sinceStart, null, measurer, type, reduceMotion, hud = true)
-    val left = (play.durationMillis - sinceStart).coerceAtLeast(0)
-    val frame = FrameState(Labels.command(play), sinceStart, left.toFloat() / play.durationMillis, left, result = null)
-    drawMicrogameFrame(frame, viewport, measurer, type, reduceMotion) { drawHostIcon(hostIconFor(start.game), it) }
+    if (nowMillis >= view.startsAtMillis) {
+        val left = (play.durationMillis - sinceStart).coerceAtLeast(0)
+        val frame =
+            FrameState(Labels.command(play), sinceStart, left.toFloat() / play.durationMillis, left, result = null)
+        drawMicrogameFrame(frame, viewport, measurer, type, reduceMotion) { drawHostIcon(hostIconFor(start.game), it) }
+    }
     drawRect(Palette.Ink, viewport.screen.topLeft, Size(viewport.screen.width, 96f - viewport.screen.top))
     view.players.forEachIndexed { index, player ->
         val x = 40f + index * 150f

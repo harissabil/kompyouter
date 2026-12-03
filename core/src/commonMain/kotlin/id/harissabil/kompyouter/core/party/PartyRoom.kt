@@ -73,7 +73,7 @@ data class Step(
 object Party {
     const val MAX_PLAYERS = 8
     const val NAME_LIMIT = 8
-    const val START_DELAY_MILLIS = 3_000L
+    const val START_DELAY_MILLIS = 1_000L
     const val RESULTS_MILLIS = 5_000L
     const val GRACE_MILLIS = 2_000L
     const val ROUNDS_PER_SPEED_UP = 3

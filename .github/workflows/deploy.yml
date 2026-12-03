@@ -31,7 +31,7 @@ jobs:
       - name: Build and push image
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker build -t ghcr.io/harissabil/kompyouter:latest -t ghcr.io/harissabil/kompyouter:${{ github.sha }} .
+          docker build --build-arg BUILD_ID=${{ github.sha }} -t ghcr.io/harissabil/kompyouter:latest -t ghcr.io/harissabil/kompyouter:${{ github.sha }} .
           docker push --all-tags ghcr.io/harissabil/kompyouter
 
       - name: Deploy to the VPS
