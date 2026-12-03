@@ -411,7 +411,7 @@ fun App(
                                 runKey = current.runKey,
                                 onDefeated = {
                                     save.update { it.clearKernel() }
-                                    go(if (current.replay) Scene.Map else kernelEnd(), Transition.Cut)
+                                    go(kernelEnd(), Transition.Cut)
                                 },
                                 onQuit = { go(Scene.Map, back) },
                             )

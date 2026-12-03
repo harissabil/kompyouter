@@ -19,6 +19,7 @@ install -d -o deploy -g deploy /opt/kompyouter
 ufw allow OpenSSH
 ufw allow 80/tcp
 ufw allow 443/tcp
+ufw allow 443/udp
 ufw --force enable
 
 echo "Done. Add the deploy public key to /home/deploy/.ssh/authorized_keys"
