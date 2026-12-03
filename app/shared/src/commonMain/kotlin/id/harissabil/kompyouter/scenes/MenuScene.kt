@@ -67,6 +67,8 @@ import id.harissabil.kompyouter.theme.svgPath
 import id.harissabil.kompyouter.theme.withStage
 
 private const val BAR_HEIGHT = 72f
+private const val GEAR_SIZE = 50f
+private const val GEAR_TEETH = 8
 private const val TILE_BORDER = 8f
 private const val TILE_RADIUS = 22f
 private const val TILE_SHADOW = 10f
@@ -95,12 +97,13 @@ fun MenuScene(
     onArcade: (Offset) -> Unit,
     onRemix: (Offset) -> Unit,
     onKompydex: (Offset) -> Unit,
+    onSettings: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     StageBox(
         modifier,
-    ) { viewport -> MenuSceneContent(viewport, onStory, onParty, onArcade, onRemix, onKompydex, onBack) }
+    ) { viewport -> MenuSceneContent(viewport, onStory, onParty, onArcade, onRemix, onKompydex, onSettings, onBack) }
 }
 
 @Composable
@@ -111,6 +114,7 @@ private fun MenuSceneContent(
     onArcade: (Offset) -> Unit,
     onRemix: (Offset) -> Unit,
     onKompydex: (Offset) -> Unit,
+    onSettings: () -> Unit,
     onBack: () -> Unit,
 ) {
     val measurer = rememberTextMeasurer()
@@ -144,6 +148,8 @@ private fun MenuSceneContent(
             }
         }
         BackChip(backChipBounds(viewport), viewport, onBack)
+        val gear = gearBounds(viewport)
+        StickerTile(gear, gear.width / 2f, viewport, onClick = onSettings) { drawGear(gear.center) }
         MenuTile(storyTile, viewport, onClick = { onStory(storyTile.center) }, focusRequester = storyFocus) {
             drawStoryTile(measurer, type)
         }
@@ -243,6 +249,22 @@ private fun DrawScope.drawBackdrop(
         drawDots(screen, 20f, 2.5f, Palette.SandDot, Offset(drift, drift / 2))
         drawRect(Palette.Ink, screen.topLeft, Size(screen.width, BAR_HEIGHT - screen.top))
     }
+}
+
+private fun gearBounds(viewport: Viewport): Rect {
+    val right = viewport.safe.right - 28f
+    return Rect(right - GEAR_SIZE, (BAR_HEIGHT - GEAR_SIZE) / 2f, right, (BAR_HEIGHT + GEAR_SIZE) / 2f)
+}
+
+private fun DrawScope.drawGear(center: Offset) {
+    inkCircle(center.x, center.y, GEAR_SIZE / 2f - 2.5f, Palette.Cream, 5f)
+    repeat(GEAR_TEETH) { tooth ->
+        rotate(tooth * 360f / GEAR_TEETH, center) {
+            drawRoundRect(Palette.Ink, Offset(center.x - 3.5f, center.y - 14f), Size(7f, 8f), CornerRadius(1.5f))
+        }
+    }
+    drawCircle(Palette.Ink, 9f, center)
+    drawCircle(Palette.Cream, 3.5f, center)
 }
 
 private fun DrawScope.drawTitle(

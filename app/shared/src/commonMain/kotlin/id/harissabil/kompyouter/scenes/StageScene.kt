@@ -16,6 +16,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
@@ -31,6 +32,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -237,6 +239,10 @@ private fun StageSceneContent(
                     drop.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 900f))
                 }
             }
+
+            Overlay.Settings -> {
+                Unit
+            }
         }
     }
     Box(
@@ -253,6 +259,7 @@ private fun StageSceneContent(
                 .fillMaxSize()
                 .focusRequester(stageFocus)
                 .focusable()
+                .blur(if (overlay == Overlay.None) 0.dp else PAUSE_BLUR)
                 .sceneGestures(viewport, onGesture = holder::onGesture, onDrag = onDrag),
         ) {
             onStage(viewport) { drawStage(home, state, drag, viewport, measurer, type, reduceMotion) }
@@ -276,12 +283,17 @@ private fun StageSceneContent(
                         when (choice) {
                             MenuChoice.Resume -> holder.onResume()
                             MenuChoice.Restart -> holder.onRestart()
+                            MenuChoice.Settings -> holder.onSettings()
                             MenuChoice.Quit -> holder.onAskQuit()
                             MenuChoice.KeepPlaying -> holder.onBack()
                             MenuChoice.ConfirmQuit -> onQuit()
                         }
                     },
                 )
+            }
+
+            Overlay.Settings -> {
+                SettingsOverPause(viewport, onBack = holder::onBack)
             }
         }
     }

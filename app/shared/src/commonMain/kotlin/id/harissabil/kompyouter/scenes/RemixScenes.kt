@@ -41,7 +41,9 @@ import id.harissabil.kompyouter.core.kompydex.Cards
 import id.harissabil.kompyouter.core.kompydex.Unlocks
 import id.harissabil.kompyouter.core.microgames.Microgames
 import id.harissabil.kompyouter.core.story.Labels
+import id.harissabil.kompyouter.core.story.Line
 import id.harissabil.kompyouter.core.story.Script
+import id.harissabil.kompyouter.core.story.Speaker
 import id.harissabil.kompyouter.input.BackPress
 import id.harissabil.kompyouter.progress.LocalGameSave
 import id.harissabil.kompyouter.theme.GameType
@@ -662,6 +664,16 @@ fun RemixOverScene(
                     }
                     newCard?.let { number ->
                         (Cards.details[number] as? CardDetail.Item)?.let { drawNewRemixCard(it, measurer, type) }
+                    }
+                    if (newCard == Unlocks.remixCards.last().second) {
+                        val line = Line(Speaker.Glitch, Script.REMIX_FINISH)
+                        drawStoryBubble(
+                            line,
+                            line.text.length,
+                            BubbleSpot(Offset(470f, 180f), 340f, 32f, TailSpot.None),
+                            measurer,
+                            type,
+                        )
                     }
                 }
             }

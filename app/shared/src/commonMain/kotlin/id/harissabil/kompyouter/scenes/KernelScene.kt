@@ -13,6 +13,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
@@ -33,6 +34,7 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -181,6 +183,7 @@ private fun KernelContent(
                 .fillMaxSize()
                 .focusRequester(focus)
                 .focusable()
+                .blur(if (state.overlay == Overlay.None) 0.dp else PAUSE_BLUR)
                 .sceneGestures(viewport, onGesture = { gesture ->
                     inWindow(gesture)?.let(holder::onGesture)
                 }, onDrag = { from, at -> drag = at?.let { windowDrag(from, it, state.run.effect) } }),
@@ -251,12 +254,17 @@ private fun KernelContent(
                         when (choice) {
                             MenuChoice.Resume -> holder.onResume()
                             MenuChoice.Restart -> holder.onRetry()
+                            MenuChoice.Settings -> holder.onSettings()
                             MenuChoice.Quit -> holder.onAskQuit()
                             MenuChoice.KeepPlaying -> holder.onBack()
                             MenuChoice.ConfirmQuit -> onQuit()
                         }
                     },
                 )
+            }
+
+            Overlay.Settings -> {
+                SettingsOverPause(viewport, onBack = holder::onBack)
             }
         }
     }

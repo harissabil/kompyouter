@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlin.random.Random
 
-enum class Overlay { None, Paused, ConfirmQuit }
+enum class Overlay { None, Paused, ConfirmQuit, Settings }
 
 typealias DistrictRun = Run<MicrogamePlay<*>>
 
@@ -65,7 +65,7 @@ class StageHolder(
                     it.copy(run = run, nowMillis = now, previousBeat = previous, blinkFlashAtMillis = flash)
                 }
 
-                Overlay.Paused, Overlay.ConfirmQuit -> {
+                Overlay.Paused, Overlay.ConfirmQuit, Overlay.Settings -> {
                     it
                 }
             }
@@ -94,7 +94,7 @@ class StageHolder(
                     it.copy(run = handled, blinkFlashAtMillis = flashed)
                 }
 
-                Overlay.Paused, Overlay.ConfirmQuit -> {
+                Overlay.Paused, Overlay.ConfirmQuit, Overlay.Settings -> {
                     it
                 }
             }
@@ -122,7 +122,7 @@ class StageHolder(
                 when (it.overlay) {
                     Overlay.None -> if (it.run.ended) Overlay.None else Overlay.Paused
                     Overlay.Paused -> Overlay.None
-                    Overlay.ConfirmQuit -> Overlay.Paused
+                    Overlay.ConfirmQuit, Overlay.Settings -> Overlay.Paused
                 }
             it.copy(overlay = overlay)
         }
@@ -148,5 +148,9 @@ class StageHolder(
 
     fun onAskQuit() {
         mutableState.update { it.copy(overlay = Overlay.ConfirmQuit) }
+    }
+
+    fun onSettings() {
+        mutableState.update { it.copy(overlay = Overlay.Settings) }
     }
 }

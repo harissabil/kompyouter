@@ -76,6 +76,7 @@ object Labels {
         const val PAUSED = "Paused"
         const val RESUME = "Resume"
         const val RESTART = "Restart"
+        const val SETTINGS = "Settings"
 
         fun quit(target: QuitTarget): String =
             when (target) {
@@ -476,6 +477,21 @@ object Labels {
                 }
             }
         }
+    }
+
+    object Settings {
+        const val TITLE = "Settings"
+        const val MUSIC = "Music"
+        const val EFFECTS = "Effects"
+        const val VIBRATION = "Vibration"
+        const val REDUCE_MOTION = "Reduce motion"
+        const val FULLSCREEN = "Fullscreen"
+        const val CREDITS = "Credits"
+        const val RESET = "Reset progress"
+        const val REALLY = "Really?"
+        const val RESET_WARNING = "Kompy will forget you. All districts, cards and best scores are erased."
+        const val KEEP = "Keep it"
+        const val ERASE = "Erase"
     }
 
     object Credits {

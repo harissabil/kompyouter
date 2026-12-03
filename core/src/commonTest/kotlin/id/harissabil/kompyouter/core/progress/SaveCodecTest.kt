@@ -18,7 +18,6 @@ class SaveCodecTest {
                     effectsVolume = 0.5f,
                     vibration = false,
                     reduceMotion = true,
-                    textSize = TextSize.Large,
                 ),
         )
 
@@ -107,5 +106,18 @@ class SaveCodecTest {
         val started = SaveData().startStory()
         assertEquals(true, SaveCodec.decode(SaveCodec.encode(started)).storyStarted)
         assertEquals(false, SaveData().storyStarted)
+    }
+
+    @Test
+    fun anOlderSaveWithTheRemovedTextSizeSettingStillLoads() {
+        val old = """{"version":1,"settings":{"musicVolume":0.3,"textSize":"Large"}}"""
+        assertEquals(0.3f, SaveCodec.decode(old).settings.musicVolume)
+    }
+
+    @Test
+    fun erasingForgetsAllProgressButKeepsSettingsAndPartyIdentity() {
+        val identified = played.copy(partyPlayerId = "p1", partyName = "Rina", remixBest = 12, kernelCleared = true)
+        val erased = identified.erased()
+        assertEquals(SaveData(settings = played.settings, partyPlayerId = "p1", partyName = "Rina"), erased)
     }
 }

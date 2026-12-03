@@ -133,6 +133,8 @@ class SoundPlayer(
         }
     }
 
+    fun applyMusicVolume() = out.musicVolume(volumes().music)
+
     fun renderAhead() {
         val target = wanted
         if (target != null && target != sounding) {
@@ -165,7 +167,7 @@ class SoundPlayer(
     ) {
         val keepPhase = next != null && next.track == sounding?.track
         sounding = next
-        out.musicVolume(volumes().music)
+        applyMusicVolume()
         out.loop(loop, keepPhase)
         val keep = setOfNotNull(next) + ahead + Playing(Track.Map, 1f) + Playing(Track.Party, 1f)
         loops.keys.retainAll(keep)

@@ -79,6 +79,8 @@ data class SaveData(
 
     fun startStory(): SaveData = copy(storyStarted = true)
 
+    fun erased(): SaveData = SaveData(settings = settings, partyPlayerId = partyPlayerId, partyName = partyName)
+
     fun seeRemixIntro(): SaveData = copy(remixIntroSeen = true)
 
     fun finishPrologue(): SaveData = copy(prologueDone = true).withUnlocks()
@@ -130,7 +132,4 @@ data class Settings(
     val effectsVolume: Float = 1f,
     val vibration: Boolean = true,
     val reduceMotion: Boolean = false,
-    val textSize: TextSize = TextSize.Normal,
 )
-
-enum class TextSize { Normal, Large }

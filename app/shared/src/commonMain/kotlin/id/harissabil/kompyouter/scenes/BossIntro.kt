@@ -18,6 +18,7 @@ import id.harissabil.kompyouter.core.game.District
 import id.harissabil.kompyouter.core.story.CutscenePlayer
 import id.harissabil.kompyouter.core.story.Labels
 import id.harissabil.kompyouter.core.story.Line
+import id.harissabil.kompyouter.core.story.Speaker
 import id.harissabil.kompyouter.theme.GameType
 import id.harissabil.kompyouter.theme.Motion
 import id.harissabil.kompyouter.theme.Palette
@@ -49,6 +50,8 @@ private const val PIXEL_SIZE = 8f
 private const val TITLE_TILT = -5f
 private const val HOST_SIZE = 236f
 private const val BUBBLE_WIDTH = 250f
+private const val GLITCH_BOX_WIDTH = 360f
+private const val LINE_GAP_MILLIS = 250L
 private val glitchAnchor = Offset(124f, 304f)
 
 private fun boltLine(screen: Rect): List<Offset> {
@@ -181,22 +184,32 @@ fun DrawScope.drawBossIntro(
         Offset(STAGE_WIDTH / 2, 222f),
         rotationDegrees = TITLE_TILT,
     )
-    lines.firstOrNull { it.speaker == host.speaker }?.let { hostLine ->
-        val speaking = beatMillis - Motion.SHRINK_MILLIS
-        if (speaking >= 0 || reduceMotion) {
+    val speaking = beatMillis - Motion.SHRINK_MILLIS
+    var startsAt = 0L
+    listOf(
+        lines.firstOrNull { it.speaker == host.speaker } to
+            BubbleSpot(Offset(26f, 360f), BUBBLE_WIDTH, 28f, TailSpot.Right(40f)),
+        lines.firstOrNull { it.speaker == Speaker.Glitch } to
+            BubbleSpot(Offset(860f, 196f), GLITCH_BOX_WIDTH, 32f, TailSpot.None),
+    ).forEach { (line, spot) ->
+        if (line == null) return@forEach
+        val lineMillis = speaking - startsAt
+        if (reduceMotion || lineMillis >= 0) {
             val typed =
                 if (reduceMotion) {
-                    hostLine.text.length
+                    line.text.length
                 } else {
-                    minOf(hostLine.text.length, (speaking * CutscenePlayer.CHARACTERS_PER_SECOND / 1000).toInt())
+                    minOf(
+                        line.text.length,
+                        (
+                            lineMillis *
+                                CutscenePlayer.CHARACTERS_PER_SECOND /
+                                1000
+                        ).toInt(),
+                    )
                 }
-            drawStoryBubble(
-                hostLine,
-                typed,
-                BubbleSpot(Offset(26f, 360f), BUBBLE_WIDTH, 28f, TailSpot.Right(40f)),
-                measurer,
-                type,
-            )
+            drawStoryBubble(line, typed, spot, measurer, type)
         }
+        startsAt += line.text.length * 1000L / CutscenePlayer.CHARACTERS_PER_SECOND + LINE_GAP_MILLIS
     }
 }

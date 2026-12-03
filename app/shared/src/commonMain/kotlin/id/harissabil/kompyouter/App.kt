@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -70,6 +72,7 @@ import id.harissabil.kompyouter.scenes.RemixOverScene
 import id.harissabil.kompyouter.scenes.ResultsScene
 import id.harissabil.kompyouter.scenes.RotateDeviceScene
 import id.harissabil.kompyouter.scenes.RunSummary
+import id.harissabil.kompyouter.scenes.SettingsScene
 import id.harissabil.kompyouter.scenes.StageScene
 import id.harissabil.kompyouter.scenes.TitleScene
 import id.harissabil.kompyouter.scenes.hostOf
@@ -116,6 +119,8 @@ private sealed interface Scene {
     ) : Scene
 
     data object Credits : Scene
+
+    data object Settings : Scene
 
     data object Kompydex : Scene
 
@@ -306,6 +311,11 @@ fun App(
                     Scene.Stage(Lineup.Remix, RunMode.Remix, runs, checkpoint = null)
                 }
                 RenderMusicAhead(player)
+                val musicVolume =
+                    save.data
+                        .collectAsState()
+                        .value.settings.musicVolume
+                LaunchedEffect(musicVolume) { player.applyMusicVolume() }
                 LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.hideApp(true) }
                 LifecycleEventEffect(Lifecycle.Event.ON_START) { player.hideApp(false) }
                 when (val playing = scene) {
@@ -337,7 +347,7 @@ fun App(
                         PlayMusic(null)
                     }
 
-                    Scene.Menu, Scene.Map, Scene.Kompydex, Scene.PartyChoice,
+                    Scene.Menu, Scene.Settings, Scene.Map, Scene.Kompydex, Scene.PartyChoice,
                     Scene.ArcadeGallery, is Scene.ArcadeDetail, is Scene.ArcadeOver,
                     is Scene.IntroCard, is Scene.Guided, is Scene.Results,
                     is Scene.Recap,
@@ -377,6 +387,7 @@ fun App(
                                     )
                                 },
                                 onKompydex = { tileCenter -> go(Scene.Kompydex, Transition.Iris(tileCenter)) },
+                                onSettings = { go(Scene.Settings, back) },
                                 onBack = { go(Scene.Title, back) },
                             )
                         }
@@ -604,6 +615,14 @@ fun App(
 
                         Scene.Credits -> {
                             CreditsScene(onDone = { go(Scene.Title, back) })
+                        }
+
+                        Scene.Settings -> {
+                            SettingsScene(
+                                onBack = { go(Scene.Menu, back) },
+                                onCredits = { go(Scene.Credits, back) },
+                                onErased = { go(Scene.Title, back) },
+                            )
                         }
                     }
                 }

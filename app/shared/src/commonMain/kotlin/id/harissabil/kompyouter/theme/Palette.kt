@@ -139,6 +139,7 @@ object Palette {
     val GainGreen = Color(0xFF2F7A1E)
     val DashRule = Color(0xFFCFC3A8)
     val MutedBrown = Color(0xFF7A6A55)
+    val ResetPink = Color(0xFFC2185B)
     val SunrisePurple = Color(0xFF5B3F9E)
     val SunrisePink = Color(0xFFFF6F91)
     val SunriseGold = Color(0xFFFFB86B)

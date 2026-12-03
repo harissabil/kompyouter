@@ -65,7 +65,7 @@ class KernelHolder(
                     )
                 }
 
-                Overlay.Paused, Overlay.ConfirmQuit -> {
+                Overlay.Paused, Overlay.ConfirmQuit, Overlay.Settings -> {
                     it
                 }
             }
@@ -109,7 +109,7 @@ class KernelHolder(
                 when (it.overlay) {
                     Overlay.None -> if (it.run.playing) Overlay.Paused else Overlay.None
                     Overlay.Paused -> Overlay.None
-                    Overlay.ConfirmQuit -> Overlay.Paused
+                    Overlay.ConfirmQuit, Overlay.Settings -> Overlay.Paused
                 }
             it.copy(overlay = overlay)
         }
@@ -121,6 +121,10 @@ class KernelHolder(
 
     fun onAskQuit() {
         mutableState.update { it.copy(overlay = Overlay.ConfirmQuit) }
+    }
+
+    fun onSettings() {
+        mutableState.update { it.copy(overlay = Overlay.Settings) }
     }
 }
 

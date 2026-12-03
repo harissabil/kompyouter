@@ -588,6 +588,7 @@ object Script {
     const val REMIX_GAMBLE_GLITCHY = "now we're talking_"
     const val REMIX_COMBO_MAX = "ok that's kind of impressive_"
     const val REMIX_BOSS = "boss time. good luck. not really_"
+    const val REMIX_FINISH = "ok. you win. for real_"
 
     val ending =
         listOf(

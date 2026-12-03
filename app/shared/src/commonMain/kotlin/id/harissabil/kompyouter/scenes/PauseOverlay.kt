@@ -21,6 +21,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
 import id.harissabil.kompyouter.core.game.QuitTarget
 import id.harissabil.kompyouter.core.story.Labels
 import id.harissabil.kompyouter.input.arrowKeyFocus
@@ -34,7 +35,7 @@ import id.harissabil.kompyouter.theme.Viewport
 import id.harissabil.kompyouter.theme.drawSticker
 import id.harissabil.kompyouter.theme.withStage
 
-enum class MenuChoice { Resume, Restart, Quit, ConfirmQuit, KeepPlaying }
+enum class MenuChoice { Resume, Restart, Settings, Quit, ConfirmQuit, KeepPlaying }
 
 data class MenuButton(
     val choice: MenuChoice,
@@ -50,7 +51,7 @@ private const val TITLE_GAP = 30f
 private const val CHIP_WIDTH = 104f
 private const val CHIP_HEIGHT = 44f
 private const val CHIP_MARGIN = 20f
-private const val DIM_ALPHA = 0.6f
+private const val DIM_ALPHA = 0.78f
 
 fun pauseChipBounds(safe: Rect): Rect =
     Rect(
@@ -66,7 +67,7 @@ fun menuButtons(
 ): List<MenuButton> {
     val entries =
         when (overlay) {
-            Overlay.None -> {
+            Overlay.None, Overlay.Settings -> {
                 emptyList()
             }
 
@@ -74,6 +75,7 @@ fun menuButtons(
                 listOf(
                     Triple(MenuChoice.Resume, Labels.Pause.RESUME, Palette.KompyLime),
                     Triple(MenuChoice.Restart, Labels.Pause.RESTART, Palette.Cream),
+                    Triple(MenuChoice.Settings, Labels.Pause.SETTINGS, Palette.Cream),
                     Triple(MenuChoice.Quit, Labels.Pause.quit(quitTo), Palette.Cream),
                 )
             }
@@ -96,7 +98,7 @@ fun menuButtons(
 
 private fun titleSize(overlay: Overlay): Float =
     when (overlay) {
-        Overlay.None, Overlay.Paused -> 130f
+        Overlay.None, Overlay.Paused, Overlay.Settings -> 130f
         Overlay.ConfirmQuit -> 96f
     }
 
@@ -130,7 +132,7 @@ fun PauseOverlay(
 ) {
     val title =
         when (overlay) {
-            Overlay.None -> return
+            Overlay.None, Overlay.Settings -> return
             Overlay.Paused -> Labels.Pause.PAUSED
             Overlay.ConfirmQuit -> Labels.Pause.quitQuestion(quitTo)
         }
@@ -183,3 +185,5 @@ fun PauseOverlay(
         }
     }
 }
+
+val PAUSE_BLUR = 10.dp
