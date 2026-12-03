@@ -73,7 +73,9 @@ class PartyServer(
                         }
                     }
 
-                    is ClientMessage.Host, is ClientMessage.Join, ClientMessage.Ready, is ClientMessage.Result, null -> {
+                    is ClientMessage.Host, is ClientMessage.Join, ClientMessage.Ready, is ClientMessage.Result,
+                    null,
+                    -> {
                         Unit
                     }
                 }
@@ -124,7 +126,9 @@ class PartyServer(
                         lock.withLock { apply(room, Party.ready(room.state, join.playerId)) }
                     }
 
-                    is ClientMessage.Host, is ClientMessage.Join, ClientMessage.Start, ClientMessage.PlayAgain, is ClientMessage.Settings, null -> {
+                    is ClientMessage.Host, is ClientMessage.Join, ClientMessage.Start, ClientMessage.PlayAgain,
+                    is ClientMessage.Settings, null,
+                    -> {
                         Unit
                     }
                 }
