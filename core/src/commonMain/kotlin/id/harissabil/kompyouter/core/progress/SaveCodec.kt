@@ -24,6 +24,6 @@ object SaveCodec {
             } catch (broken: IllegalArgumentException) {
                 return SaveData()
             }
-        return if (decoded.version == VERSION) decoded else SaveData()
+        return if (decoded.version == VERSION) decoded.caughtUp() else SaveData()
     }
 }

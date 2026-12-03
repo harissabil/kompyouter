@@ -17,6 +17,9 @@ data class SaveData(
     val clears: Map<MicrogameId, Int> = emptyMap(),
     val hostsMet: Set<District> = emptySet(),
     val storyStarted: Boolean = false,
+    val prologueDone: Boolean = false,
+    val tutorialDone: Boolean = false,
+    val openedCards: Set<Int> = emptySet(),
     val kernelReached: Boolean = false,
     val kernelCleared: Boolean = false,
     val settings: Settings = Settings(),
@@ -48,6 +51,17 @@ data class SaveData(
     }
 
     fun startStory(): SaveData = copy(storyStarted = true)
+
+    fun finishPrologue(): SaveData = copy(prologueDone = true).withUnlocks()
+
+    fun finishTutorial(): SaveData = copy(prologueDone = true, tutorialDone = true).withUnlocks()
+
+    internal fun caughtUp(): SaveData = if (hostsMet.isNotEmpty() && !tutorialDone) finishTutorial() else this
+
+    fun openCard(number: Int): SaveData = copy(openedCards = openedCards + number)
+
+    val newCards: Set<Int>
+        get() = kompydex - openedCards
 
     fun reachKernel(): SaveData = copy(kernelReached = true).withUnlocks()
 

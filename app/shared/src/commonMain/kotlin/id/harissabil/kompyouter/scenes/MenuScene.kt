@@ -92,16 +92,18 @@ private val playTriangle = svgPath("M60 36 L84 51 L60 66 Z")
 @Composable
 fun MenuScene(
     onStory: (Offset) -> Unit,
+    onKompydex: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    StageBox(modifier) { viewport -> MenuSceneContent(viewport, onStory, onBack) }
+    StageBox(modifier) { viewport -> MenuSceneContent(viewport, onStory, onKompydex, onBack) }
 }
 
 @Composable
 private fun MenuSceneContent(
     viewport: Viewport,
     onStory: (Offset) -> Unit,
+    onKompydex: () -> Unit,
     onBack: () -> Unit,
 ) {
     val measurer = rememberTextMeasurer()
@@ -154,7 +156,7 @@ private fun MenuSceneContent(
             )
             translate(786f, 438f) { drawArcadeScreen() }
         }
-        MenuTile(kompydexTile, viewport, onClick = {}, locked = true) {
+        MenuTile(kompydexTile, viewport, onClick = onKompydex) {
             drawSmallTile(
                 kompydexTile,
                 Palette.InterTeal,
@@ -166,6 +168,15 @@ private fun MenuSceneContent(
                 type,
             )
             translate(1082f, 432f) { drawCards() }
+            if (save.newCards.isNotEmpty()) {
+                inkCircle(
+                    kompydexTile.right - 16f,
+                    kompydexTile.top + 16f,
+                    13f,
+                    Palette.GlitchPink,
+                    5f,
+                )
+            }
         }
         StickerTile(
             bounds = remixButton,

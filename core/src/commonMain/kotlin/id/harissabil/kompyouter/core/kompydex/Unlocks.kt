@@ -50,6 +50,8 @@ object Unlocks {
             District.CodeLibrary to 39,
         )
 
+    private val prologueCards = listOf(33, 53, 54)
+    private val tutorialCards = listOf(34)
     private val kernelReachedCards = listOf(31, 40)
     private val kernelClearedCards = listOf(32, 46)
 
@@ -65,6 +67,8 @@ object Unlocks {
                 .flatten()
                 .forEach(::add)
             hosts.filterKeys { it in save.hostsMet }.values.forEach(::add)
+            if (save.prologueDone) addAll(prologueCards)
+            if (save.tutorialDone) addAll(tutorialCards)
             if (save.kernelReached) addAll(kernelReachedCards)
             if (save.kernelCleared) addAll(kernelClearedCards)
         }

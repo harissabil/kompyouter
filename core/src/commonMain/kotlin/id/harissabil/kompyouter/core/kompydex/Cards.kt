@@ -1,6 +1,7 @@
 package id.harissabil.kompyouter.core.kompydex
 
 import id.harissabil.kompyouter.core.game.MicrogameId
+import id.harissabil.kompyouter.core.progress.SaveData
 
 enum class Diagram {
     BinarySwitches,
@@ -114,6 +115,20 @@ object Cards {
                 "every calculation your computer does goes through circuits built from adders.",
                 Diagram.CarrySum,
                 "Boss: Full Adder.",
+            ),
+            CardDetail.Character(
+                33,
+                "Kompy",
+                "monitor",
+                "Hosts the entire city. Currently in safe mode. Coping.",
+                "The monitor shows what the computer is doing. Without one, you'd be guessing.",
+            ),
+            CardDetail.Character(
+                34,
+                "YOU",
+                "cursor",
+                "Small, brand new, and somehow always knows what to do.",
+                "The cursor is how you point at things. The mouse was demonstrated publicly in 1968.",
             ),
             CardDetail.Character(
                 35,
@@ -415,7 +430,70 @@ object Cards {
                 "let's see you fix all of it at once_",
             ),
             CardDetail.Item(52, "Kernel key", "Five fragments, one key. Opens the deepest part of the system."),
+            CardDetail.Item(
+                53,
+                "Safe mode",
+                "A computer starts in safe mode with only the basics, so a broken part can't stop it from starting.",
+            ),
+            CardDetail.Item(54, "03:14 AM", "The time Glitch struck. Three-fourteen, like the start of pi."),
+            CardDetail.Item(
+                55,
+                "Bit flip",
+                "Radiation from space can flip a single bit in memory. Important computers use memory that detects and fixes it.",
+            ),
+            CardDetail.Item(
+                56,
+                "Fuzzing",
+                "Testers feed programs random, broken input on purpose to find crashes. Glitch calls this \"playing\".",
+            ),
+            CardDetail.Item(
+                57,
+                "Endianness",
+                "Some computers store a number's bytes biggest-first, others smallest-first. Mix them up and numbers come out scrambled.",
+            ),
+            CardDetail.Item(
+                58,
+                "Integer overflow",
+                "A number stored in a fixed number of bits wraps around when it gets too big, like a car's odometer rolling over.",
+            ),
+            CardDetail.Item(
+                59,
+                "Heisenbug",
+                "A bug that disappears when you try to look at it, often because watching it changes the timing.",
+            ),
+            CardDetail.Item(
+                60,
+                "Rubber duck debugging",
+                "Explaining your code line by line, even to a toy duck, is a real way programmers find bugs.",
+            ),
+            CardDetail.Item(
+                61,
+                "The mirror world",
+                "Many games let players invert their controls in the settings. Glitch just doesn't ask first.",
+            ),
+            CardDetail.Item(
+                62,
+                "Patched",
+                "Fixing a bug in software that's already shipped is called a **patch**. Glitch has been patched. Mostly.",
+            ),
         ).associateBy { it.number }
+
+    private const val YOU = 34
+    private const val YOU_AFTER_ENDING = "It was you all along. Yes, you."
+
+    fun detail(
+        number: Int,
+        save: SaveData,
+    ): CardDetail {
+        val detail = details.getValue(number)
+        return if (number == YOU && save.kernelCleared &&
+            detail is CardDetail.Character
+        ) {
+            detail.copy(bio = YOU_AFTER_ENDING)
+        } else {
+            detail
+        }
+    }
 
     val whatJustHappened: Map<MicrogameId, String> =
         mapOf(

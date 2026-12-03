@@ -3,6 +3,7 @@ package id.harissabil.kompyouter.core.story
 import id.harissabil.kompyouter.core.game.District
 import id.harissabil.kompyouter.core.game.GlitchEffect
 import id.harissabil.kompyouter.core.game.MicrogameId
+import id.harissabil.kompyouter.core.kompydex.KompydexTab
 import id.harissabil.kompyouter.core.microgames.BitFlipPlay
 import id.harissabil.kompyouter.core.microgames.CacheCatchPlay
 import id.harissabil.kompyouter.core.microgames.ClockTickPlay
@@ -223,6 +224,30 @@ object Labels {
             loop: Int,
             loops: Int,
         ): String = "$name  $loop/$loops"
+    }
+
+    object Kompydex {
+        const val NEW = "NEW!"
+        const val IN_REAL_LIFE = "In real life"
+
+        fun found(
+            found: Int,
+            total: Int,
+        ): String = "$found of $total found"
+
+        fun foundIn(place: String): String = "Found in: $place"
+
+        fun tab(tab: KompydexTab): String =
+            when (tab) {
+                KompydexTab.Silicon -> "Silicon"
+                KompydexTab.Os -> "OS"
+                KompydexTab.Network -> "Network"
+                KompydexTab.Memory -> "Memory"
+                KompydexTab.Code -> "Code"
+                KompydexTab.Cast -> "Cast"
+                KompydexTab.Story -> "Story"
+                KompydexTab.Remix -> "Remix"
+            }
     }
 
     object Credits {

@@ -49,6 +49,7 @@ import id.harissabil.kompyouter.scenes.CutsceneScene
 import id.harissabil.kompyouter.scenes.GuidedBitFlipScene
 import id.harissabil.kompyouter.scenes.IntroCardScene
 import id.harissabil.kompyouter.scenes.KernelScene
+import id.harissabil.kompyouter.scenes.KompydexScene
 import id.harissabil.kompyouter.scenes.MapScene
 import id.harissabil.kompyouter.scenes.MenuScene
 import id.harissabil.kompyouter.scenes.RecapScene
@@ -90,6 +91,7 @@ private sealed interface Scene {
         val pageOffset: Int = 0,
         val pageCount: Int = panels.size,
         val track: Track = Track.Map,
+        val reached: Milestone? = null,
     ) : Scene
 
     data class Kernel(
@@ -99,6 +101,8 @@ private sealed interface Scene {
     ) : Scene
 
     data object Credits : Scene
+
+    data object Kompydex : Scene
 
     data class Guided(
         val then: Scene,
@@ -121,13 +125,22 @@ private sealed interface Scene {
     ) : Scene
 }
 
+private enum class Milestone { Prologue, Tutorial }
+
 private fun tutorial(): Scene {
     val pages = Script.tutorialStart.size + Script.tutorialEnd.size
-    val tutorialEnd = Scene.Cutscene(Script.tutorialEnd, Scene.Map, Script.tutorialStart.size, pages)
+    val tutorialEnd =
+        Scene.Cutscene(
+            Script.tutorialEnd,
+            Scene.Map,
+            Script.tutorialStart.size,
+            pages,
+            reached = Milestone.Tutorial,
+        )
     return Scene.Cutscene(Script.tutorialStart, Scene.Guided(tutorialEnd), 0, pages)
 }
 
-private fun storyOpening(): Scene = Scene.Cutscene(Script.prologue, tutorial())
+private fun storyOpening(): Scene = Scene.Cutscene(Script.prologue, tutorial(), reached = Milestone.Prologue)
 
 private fun ending(): Scene = Scene.Cutscene(Script.ending, Scene.Credits, track = Track.Ending)
 
@@ -260,7 +273,9 @@ fun App(
                         PlayMusic(Track.Credits)
                     }
 
-                    Scene.Menu, Scene.Map, is Scene.IntroCard, is Scene.Guided, is Scene.Results, is Scene.Recap -> {
+                    Scene.Menu, Scene.Map, Scene.Kompydex, is Scene.IntroCard, is Scene.Guided, is Scene.Results,
+                    is Scene.Recap,
+                    -> {
                         PlayMusic(
                             Track.Map,
                         )
@@ -286,8 +301,13 @@ fun App(
                                     save.update { it.startStory() }
                                     go(if (started) Scene.Map else storyOpening(), Transition.Iris(tileCenter))
                                 },
+                                onKompydex = { go(Scene.Kompydex, back) },
                                 onBack = { go(Scene.Title, back) },
                             )
+                        }
+
+                        Scene.Kompydex -> {
+                            KompydexScene(onBack = { go(Scene.Menu, back) })
                         }
 
                         Scene.Map -> {
@@ -335,7 +355,14 @@ fun App(
                             key(current) {
                                 CutsceneScene(
                                     panels = current.panels,
-                                    onDone = { go(current.then, back) },
+                                    onDone = {
+                                        when (current.reached) {
+                                            Milestone.Prologue -> save.update { it.finishPrologue() }
+                                            Milestone.Tutorial -> save.update { it.finishTutorial() }
+                                            null -> Unit
+                                        }
+                                        go(current.then, back)
+                                    },
                                     pageOffset = current.pageOffset,
                                     pageCount = current.pageCount,
                                 )
