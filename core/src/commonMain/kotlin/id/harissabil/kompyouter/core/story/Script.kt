@@ -552,6 +552,7 @@ object Script {
             KernelBreak("pink is the new everything_", "Don't panic! I'm panicking enough for both of us!"),
             KernelBreak("press me. or me. or me_", "Almost there!"),
             KernelBreak("cleanup on every aisle_", "Last one! Last one!"),
+            KernelBreak("no more tricks. just me_", "This is it! Everything you've got!"),
         )
 
     val kernelEnd =

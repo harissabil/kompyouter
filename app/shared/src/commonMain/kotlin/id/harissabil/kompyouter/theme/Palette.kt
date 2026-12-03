@@ -128,4 +128,5 @@ object Palette {
     val KernelDust = Color(0xFF5A3C70)
     val KernelMound = Color(0xFF3A2350)
     val JarGlass = Color(0xFFCFF6FF)
+    val LifeLost = Color(0xFF4A3D60)
 }

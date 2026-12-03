@@ -40,7 +40,6 @@ private const val FAKE_HALF_HEIGHT = 34f
 private const val JUNK_PIECES = 14
 private const val JUNK_SIZE = 16f
 private const val JUNK_SPAN = 1_400f
-private const val STICKER_RADIUS = 52f
 private val junkLanes = listOf(175f, 625f)
 
 private val fakeSpots =
@@ -246,44 +245,6 @@ private fun DrawScope.drawJunk(nowMillis: Long) {
             Offset(x, y - JUNK_SIZE / 2),
             Size(JUNK_SIZE, JUNK_SIZE),
         )
-    }
-}
-
-private val flipArrows = svgPath("M-18 -4 L-18 -22 M-26 -14 L-18 -24 L-10 -14 M18 4 L18 22 M10 14 L18 24 L26 14")
-
-fun DrawScope.drawEffectSticker(
-    effect: GlitchEffect,
-    center: Offset,
-) {
-    rotate(-8f, center) {
-        drawCircle(Palette.Ink, STICKER_RADIUS, center + Offset(0f, 7f))
-        inkCircle(center.x, center.y, STICKER_RADIUS, Palette.Cream, 6f)
-        translate(center.x, center.y) {
-            when (effect) {
-                GlitchEffect.UpsideDown -> {
-                    inkLine(flipArrows, 7f, Palette.GlitchPink)
-                }
-
-                GlitchEffect.ColourSwap -> {
-                    inkRect(-30f, -16f, 28f, 32f, Palette.BitsyYellow, 5f, radius = 6f)
-                    inkRect(2f, -16f, 28f, 32f, Palette.GlitchPink, 5f, radius = 6f)
-                }
-
-                GlitchEffect.FakeButtons -> {
-                    drawRoundRect(Palette.Ink, Offset(-30f, -14f), Size(60f, 32f), CornerRadius(10f))
-                    inkRect(-30f, -20f, 60f, 32f, Palette.GlitchPink, 5f, radius = 10f)
-                }
-
-                GlitchEffect.Junk -> {
-                    listOf(Offset(-24f, -16f), Offset(4f, -4f), Offset(-10f, 12f), Offset(16f, 16f)).forEachIndexed {
-                        index,
-                        spot,
-                        ->
-                        drawRect(if (index == 1) Palette.GlitchCyan else Palette.GlitchPink, spot, Size(14f, 14f))
-                    }
-                }
-            }
-        }
     }
 }
 

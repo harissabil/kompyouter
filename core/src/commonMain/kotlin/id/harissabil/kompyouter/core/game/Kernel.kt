@@ -18,10 +18,18 @@ enum class GlitchEffect {
         }
 }
 
-data class KernelPhase(
-    val district: District,
-    val effect: GlitchEffect?,
-)
+sealed interface KernelPhase {
+    val effect: GlitchEffect?
+
+    data class Home(
+        val district: District,
+        override val effect: GlitchEffect?,
+    ) : KernelPhase
+
+    data object Core : KernelPhase {
+        override val effect: GlitchEffect? = null
+    }
+}
 
 sealed interface KernelBeat<out P> {
     val startedAtMillis: Long
@@ -75,7 +83,11 @@ data class KernelRun<P>(
         get() = if (phase < KernelPanic.FIRST_L2_PHASE) Level.One else Level.Two
 
     val effect: GlitchEffect?
-        get() = KernelPanic.phases[phase].let { phase -> phase.effect?.takeIf { it.fairOn(phase.district) } }
+        get() =
+            when (val current = KernelPanic.phases[phase]) {
+                is KernelPhase.Home -> current.effect?.takeIf { it.fairOn(current.district) }
+                KernelPhase.Core -> null
+            }
 }
 
 class KernelPanic<P>(
@@ -106,8 +118,12 @@ class KernelPanic<P>(
         attempt: Int,
         nowMillis: Long,
     ): KernelRun<P> {
-        val pool = pools.getValue(phases[phase].district)
-        val games = pool.shuffled(Random(seed + phase * PHASE_SEED + attempt)).take(GAMES_PER_PHASE)
+        val random = Random(seed + phase * PHASE_SEED + attempt)
+        val games =
+            when (val current = phases[phase]) {
+                is KernelPhase.Home -> pools.getValue(current.district).shuffled(random).take(GAMES_PER_PHASE)
+                KernelPhase.Core -> coreGames(random)
+            }
         return KernelRun(
             seed,
             replay,
@@ -149,7 +165,7 @@ class KernelPanic<P>(
                         run.copy(beat = KernelBeat.GameOver(nowMillis))
                     }
 
-                    run.played < GAMES_PER_PHASE -> {
+                    run.played < run.games.size -> {
                         run.copy(
                             beat = KernelBeat.Between(nowMillis, reaction(beat.outcome)),
                         )
@@ -220,11 +236,25 @@ class KernelPanic<P>(
         )
     }
 
+    private fun coreGames(random: Random): List<MicrogameId> {
+        val drawn = pools.flatMap { (district, pool) -> pool.map { district to it } }.shuffled(random)
+        return (1..CORE_GAMES)
+            .runningFold(emptyList<Pair<District, MicrogameId>>()) { picked, _ ->
+                picked +
+                    drawn.first { (district, id) ->
+                        district != picked.lastOrNull()?.first &&
+                            picked.none { it.second == id }
+                    }
+            }.last()
+            .map { it.second }
+    }
+
     private fun reaction(outcome: Outcome): Reaction = if (outcome == Outcome.Won) Reaction.Happy else Reaction.Panicked
 
     companion object {
         const val STARTING_LIVES = 4
         const val GAMES_PER_PHASE = 3
+        const val CORE_GAMES = 4
         const val FIRST_L2_PHASE = 2
         const val RESULT_MILLIS = 500L
         const val BETWEEN_MILLIS = 1_800L
@@ -235,11 +265,12 @@ class KernelPanic<P>(
 
         val phases =
             listOf(
-                KernelPhase(District.SiliconStreet, null),
-                KernelPhase(District.OsDiner, GlitchEffect.UpsideDown),
-                KernelPhase(District.NetworkDocks, GlitchEffect.ColourSwap),
-                KernelPhase(District.MemoryLane, GlitchEffect.FakeButtons),
-                KernelPhase(District.CodeLibrary, GlitchEffect.Junk),
+                KernelPhase.Home(District.SiliconStreet, null),
+                KernelPhase.Home(District.OsDiner, GlitchEffect.UpsideDown),
+                KernelPhase.Home(District.NetworkDocks, GlitchEffect.ColourSwap),
+                KernelPhase.Home(District.MemoryLane, GlitchEffect.FakeButtons),
+                KernelPhase.Home(District.CodeLibrary, GlitchEffect.Junk),
+                KernelPhase.Core,
             )
 
         fun breakMillis(phase: Int): Long = if (phase == 0) READY_MILLIS else BREAK_MILLIS

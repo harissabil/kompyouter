@@ -213,7 +213,7 @@ class KernelPanicTest {
     }
 
     @Test
-    fun perfectPlayClearsAllFivePhasesAtFirstClearAndReplayTempos() {
+    fun perfectPlayClearsAllSixPhasesAtFirstClearAndReplayTempos() {
         listOf(false, true).forEach { replay ->
             (0L until 25L).forEach { seed ->
                 val finished = playOut(kernel.start(seed, replay, 0), perfect = true)
@@ -224,25 +224,41 @@ class KernelPanicTest {
     }
 
     @Test
-    fun eachPhasePlaysThreeDifferentGamesFromItsDistrict() {
-        KernelPanic.phases.indices.forEach { phase ->
+    fun eachDistrictPhasePlaysThreeDifferentGamesFromItsDistrict() {
+        KernelPanic.phases.forEachIndexed { phase, kernelPhase ->
+            if (kernelPhase !is KernelPhase.Home) return@forEachIndexed
             val run = kernel.startAt(11, phase, 0)
-            val district = KernelPanic.phases[phase].district
             assertEquals(3, run.games.toSet().size)
-            assertTrue(run.games.all { it in Microgames.plans.getValue(district).pool })
+            assertTrue(run.games.all { it in pools.getValue(kernelPhase.district) })
         }
+    }
+
+    @Test
+    fun theCorePlaysFourDifferentNonBossGamesNeverTwoFromOneDistrictInARow() {
+        val core = KernelPanic.phases.indexOf(KernelPhase.Core)
+        assertEquals(KernelPanic.phases.lastIndex, core)
+        val districtOf = pools.flatMap { (district, pool) -> pool.map { it to district } }.toMap()
+        (0L until 200L).forEach { seed ->
+            val games = kernel.startAt(seed, core, 0).games
+            assertEquals(4, games.toSet().size, "seed $seed")
+            assertTrue(games.all { it in districtOf }, "seed $seed")
+            games.zipWithNext().forEach { (a, b) ->
+                assertTrue(districtOf.getValue(a) != districtOf.getValue(b), "seed $seed")
+            }
+        }
+        assertEquals(null, kernel.startAt(1, core, 0).effect)
     }
 
     @Test
     fun tempoAndLevelFollowThePhasesAndReplaysGoOneStepFaster() {
         val speeds = KernelPanic.phases.indices.map { kernel.startAt(1, it, 0).tempo.speed }
-        assertEquals(listOf(1f, 1f, 1.25f, 1.25f, 1.5f), speeds)
+        assertEquals(listOf(1.25f, 1.25f, 1.5f, 1.5f, 1.75f, 1.75f), speeds)
         val levels = KernelPanic.phases.indices.map { kernel.startAt(1, it, 0).level }
-        assertEquals(listOf(Level.One, Level.One, Level.Two, Level.Two, Level.Two), levels)
+        assertEquals(listOf(Level.One, Level.One, Level.Two, Level.Two, Level.Two, Level.Two), levels)
         val replay = kernel.start(1, replay = true, 0)
-        assertEquals(1.25f, replay.tempo.speed)
+        assertEquals(1.5f, replay.tempo.speed)
         assertEquals(
-            listOf(1.25f, 1.25f, 1.5f, 1.5f, 1.75f),
+            listOf(1.5f, 1.5f, 1.75f, 1.75f, 2f, 2f),
             KernelPanic.phases.indices.map {
                 Tempo.forKernel(it, true).speed
             },
@@ -273,10 +289,17 @@ class KernelPanicTest {
     fun eachEffectLastsOnlyItsOwnPhaseAndIsFairThere() {
         val effects = KernelPanic.phases.indices.map { kernel.startAt(1, it, 0).effect }
         assertEquals(
-            listOf(null, GlitchEffect.UpsideDown, GlitchEffect.ColourSwap, GlitchEffect.FakeButtons, GlitchEffect.Junk),
+            listOf(
+                null,
+                GlitchEffect.UpsideDown,
+                GlitchEffect.ColourSwap,
+                GlitchEffect.FakeButtons,
+                GlitchEffect.Junk,
+                null,
+            ),
             effects,
         )
-        KernelPanic.phases.forEach { phase ->
+        KernelPanic.phases.filterIsInstance<KernelPhase.Home>().forEach { phase ->
             phase.effect?.let { assertTrue(it.fairOn(phase.district), "$it on ${phase.district}") }
         }
         assertTrue(!GlitchEffect.UpsideDown.fairOn(District.CodeLibrary))

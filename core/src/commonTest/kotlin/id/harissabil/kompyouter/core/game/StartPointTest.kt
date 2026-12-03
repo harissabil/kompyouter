@@ -19,6 +19,7 @@ class StartPointTest {
         assertEquals(StartPoint.Tutorial, StartPoints.parse("Tutorial"))
         assertEquals(StartPoint.Kernel(phase = null), StartPoints.parse("kernel"))
         assertEquals(StartPoint.Kernel(phase = 2), StartPoints.parse("kernel:3"))
+        assertEquals(StartPoint.Kernel(phase = 5), StartPoints.parse("kernel:6"))
         assertEquals(StartPoint.Ending, StartPoints.parse("ending"))
         assertEquals(StartPoint.Credits, StartPoints.parse("credits"))
     }
@@ -34,7 +35,7 @@ class StartPointTest {
             "docks:boss:extra",
             "prologue:boss",
             "kernel:0",
-            "kernel:6",
+            "kernel:7",
             "kernel:x",
         ).forEach {
             assertNull(StartPoints.parse(it), it)

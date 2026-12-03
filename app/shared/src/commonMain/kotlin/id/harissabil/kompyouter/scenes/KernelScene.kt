@@ -17,8 +17,11 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.key.Key
@@ -32,6 +35,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import id.harissabil.kompyouter.art.KompyFace
 import id.harissabil.kompyouter.art.drawGlitchPostmanFace
 import id.harissabil.kompyouter.art.drawGlitchStanding
 import id.harissabil.kompyouter.audio.LocalSoundPlayer
@@ -41,6 +45,7 @@ import id.harissabil.kompyouter.audio.Track
 import id.harissabil.kompyouter.core.game.Gesture
 import id.harissabil.kompyouter.core.game.KernelBeat
 import id.harissabil.kompyouter.core.game.KernelPanic
+import id.harissabil.kompyouter.core.game.KernelPhase
 import id.harissabil.kompyouter.core.game.Outcome
 import id.harissabil.kompyouter.core.game.ScenePoint
 import id.harissabil.kompyouter.core.story.Labels
@@ -51,7 +56,6 @@ import id.harissabil.kompyouter.input.BackPress
 import id.harissabil.kompyouter.input.sceneGestures
 import id.harissabil.kompyouter.microgames.FrameState
 import id.harissabil.kompyouter.microgames.drawBossTag
-import id.harissabil.kompyouter.microgames.drawEffectSticker
 import id.harissabil.kompyouter.microgames.drawMicrogame
 import id.harissabil.kompyouter.microgames.drawMicrogameFrame
 import id.harissabil.kompyouter.microgames.drawWithEffect
@@ -64,9 +68,11 @@ import id.harissabil.kompyouter.theme.StageBox
 import id.harissabil.kompyouter.theme.Sticker
 import id.harissabil.kompyouter.theme.StickerButton
 import id.harissabil.kompyouter.theme.Viewport
+import id.harissabil.kompyouter.theme.drawDots
 import id.harissabil.kompyouter.theme.drawSticker
 import id.harissabil.kompyouter.theme.inkCircle
 import id.harissabil.kompyouter.theme.inkLine
+import id.harissabil.kompyouter.theme.inkPath
 import id.harissabil.kompyouter.theme.inkRect
 import id.harissabil.kompyouter.theme.measureSticker
 import id.harissabil.kompyouter.theme.onStage
@@ -78,13 +84,28 @@ private val window = Rect(120f, 175f, 920f, 625f)
 private val windowScale = window.width / STAGE_WIDTH
 private val sceneViewport = Rect(0f, 0f, STAGE_WIDTH, STAGE_HEIGHT)
 private val phaseColors =
-    listOf(Palette.BitsyYellow, Palette.SchedOrange, Palette.PaxBlue, Palette.GaryPurple, Palette.InterTeal)
+    listOf(
+        Palette.BitsyYellow,
+        Palette.SchedOrange,
+        Palette.PaxBlue,
+        Palette.GaryPurple,
+        Palette.InterTeal,
+        Palette.White,
+    )
 private val glitchFeet = Offset(1085f, 650f)
 private const val GLITCH_LINE_CHARACTERS = 17
 private const val GLITCH_LINE_RIGHT = 1240f
 private const val GLITCH_LINE_BOTTOM = 250f
 private const val GLITCH_LINE_HEIGHT = 34f
-private val effectStickerSpot = Offset(520f, 520f)
+private const val TERMINAL_TEXT_WIDTH = 244f
+private const val NEXT_PHASE_TEXT_WIDTH = 560f
+private const val TERMINAL_LINE_HEIGHT = 38f
+private const val BREAK_GLITCH_SCALE = 1.2156f
+private val breakInset = Rect(40f, 420f, 210f, 590f)
+private val lifeCursor = svgPath("M0 0 L0 220 L54 172 L92 254 L136 234 L98 154 L170 154 Z")
+private val laughEyes = svgPath("M84 146 Q98 132 112 146 M156 146 Q170 132 184 146")
+private val laughMouth = svgPath("M74 176 Q134 252 194 176 Z")
+private val laughTeeth = svgPath("M86 182 L98 196 L110 184 L122 200 L134 184 L146 200 L158 184 L170 196 L182 182")
 private val glitchIconFace = svgPath("M-12 -6 L-5 -2 L-12 2 M12 -6 L5 -2 L12 2 M-11 9 L-5 5 L0 9 L5 5 L11 9")
 
 @Composable
@@ -231,13 +252,18 @@ private fun DrawScope.drawKernel(
     val beat = run.beat
     val beatMillis = state.nowMillis - beat.startedAtMillis
     drawRect(Palette.KernelDark, viewport.screen.topLeft, viewport.screen.size)
+    drawDots(viewport.screen, 30f, 3f, Palette.KernelMound, Offset.Zero)
+    if (beat is KernelBeat.Break) {
+        drawBreak(run, viewport, measurer, type)
+        return
+    }
     val playing =
         when (beat) {
             is KernelBeat.Play -> beat.id to beat.play
             is KernelBeat.Result -> beat.id to beat.play
             is KernelBeat.Break, is KernelBeat.Between, is KernelBeat.Defeated, is KernelBeat.GameOver -> null
         }
-    drawGlitch(run.phase, beat is KernelBeat.Break, measurer, type)
+    drawGlitch(run.phase, measurer, type)
     drawRoundRect(Palette.Ink, window.topLeft + Offset(0f, 10f), window.size, CornerRadius(26f))
     drawRoundRect(
         Palette.Cream,
@@ -286,16 +312,10 @@ private fun DrawScope.drawKernel(
         }
     } else {
         drawRoundRect(Palette.KernelMound, window.topLeft, window.size, CornerRadius(22f))
-        drawLives(run.lives)
+        drawLives(run.lives, Offset(window.center.x - 110f, window.center.y - 40f))
     }
     drawBossTag(viewport, measurer, type, Labels.Kernel.progress(run.phase + 1, KernelPanic.phases.size))
     drawPhaseLights(run.phase, viewport)
-    if (beat is KernelBeat.Break &&
-        run.phase > 0
-    ) {
-        drawKompyShout(Script.kernelBreaks[run.phase - 1].kompy, measurer, type)
-        run.effect?.let { drawEffectSticker(it, effectStickerSpot) }
-    }
     if (beat is KernelBeat.GameOver) {
         drawRect(Palette.CrashBlue, viewport.screen.topLeft, viewport.screen.size, alpha = 0.85f)
         drawSticker(
@@ -307,27 +327,129 @@ private fun DrawScope.drawKernel(
     }
 }
 
-private fun DrawScope.drawGlitch(
-    phase: Int,
-    breaking: Boolean,
+private fun glitchLine(phase: Int): String =
+    if (phase == 0) {
+        Script.kernelIntro
+            .last()
+            .lines
+            .last()
+            .text
+    } else {
+        Script.kernelBreaks[phase - 1].glitch
+    }
+
+private fun phaseName(phase: Int): String =
+    when (val current = KernelPanic.phases[phase]) {
+        is KernelPhase.Home -> Labels.district(current.district)
+        KernelPhase.Core -> Labels.Kernel.CORE
+    }
+
+private fun DrawScope.drawBreak(
+    run: KernelPlayRun,
+    viewport: Viewport,
     measurer: TextMeasurer,
     type: GameType,
 ) {
-    val size = if (breaking) 1.25f else 1f
-    posed(glitchFeet, -4f, size, size, Offset(130f, 300f)) {
+    drawRect(Palette.TerminalShadow, viewport.screen.topLeft, viewport.screen.size, alpha = 0.35f)
+    val title = Labels.Kernel.phaseTitle(run.phase + 1, KernelPanic.phases.size, phaseName(run.phase))
+    val titleStyle = Sticker(type.display, 44f, Palette.Cream, outline = 10f, shadow = 0f)
+    val titleWidth = measureSticker(measurer, title, titleStyle).width
+    drawSticker(
+        measurer,
+        title,
+        titleStyle,
+        Offset(viewport.safe.left + 60f + titleWidth / 2f, viewport.safe.top + 66f),
+    )
+    drawPhaseLights(run.phase, viewport)
+    drawLaughingGlitch(measurer, type)
+    drawTerminalLine(glitchLine(run.phase), measurer, type)
+    drawLives(run.lives, Offset(60f, 600f))
+    if (run.phase == 0) return
+    drawNextPhase(Labels.Kernel.trick(KernelPanic.phases[run.phase].effect), measurer, type)
+    drawKompyInset(KompyFace.Shocked, breakInset)
+    drawSpeech(
+        Line(Speaker.Kompy, Script.kernelBreaks[run.phase - 1].kompy),
+        Offset(240f, 420f),
+        380f,
+        Tail.Left,
+        measurer,
+        type,
+        32f,
+    )
+}
+
+private fun DrawScope.drawNextPhase(
+    trick: String,
+    measurer: TextMeasurer,
+    type: GameType,
+) {
+    val label = Sticker(type.display, 30f, Palette.Ink, outline = 0f, shadow = 0f)
+    val full = Sticker(type.display, 96f, Palette.Cream, outline = 14f, shadow = 0f)
+    val fullWidth = measureSticker(measurer, trick, full).width
+    val name = full.copy(fontSize = full.fontSize * minOf(1f, NEXT_PHASE_TEXT_WIDTH / fullWidth))
+    val nameSize = measureSticker(measurer, trick, name)
+    val labelWidth = measureSticker(measurer, Labels.Kernel.NEXT_PHASE, label).width
+    val box = Rect(300f, 150f, 300f + nameSize.width + 72f, 150f + 40f + nameSize.height + 6f)
+    rotate(-5f, box.center) {
+        drawRoundRect(Palette.Ink, box.topLeft + Offset(0f, 12f), box.size, CornerRadius(26f))
+        inkRect(box.left, box.top, box.width, box.height, Palette.GlitchPink, 9f, radius = 26f)
+        drawSticker(measurer, Labels.Kernel.NEXT_PHASE, label, Offset(box.left + 36f + labelWidth / 2f, box.top + 26f))
+        drawSticker(measurer, trick, name, Offset(box.center.x, box.top + 40f + nameSize.height / 2f))
+    }
+}
+
+private fun DrawScope.drawTerminalLine(
+    text: String,
+    measurer: TextMeasurer,
+    type: GameType,
+) {
+    val style = Sticker(type.terminal, 36f, Palette.GlitchPink, outline = 0f, shadow = 0f)
+    val lines = if (measureSticker(measurer, text, style).width > TERMINAL_TEXT_WIDTH) twoLines(text) else listOf(text)
+    val box = Rect(960f, 200f, 1260f, 200f + 26f + lines.size * TERMINAL_LINE_HEIGHT + 6f)
+    drawRoundRect(Palette.TerminalShadow, box.topLeft + Offset(0f, 8f), box.size, CornerRadius(14f))
+    drawRoundRect(Palette.Ink, box.topLeft, box.size, CornerRadius(14f))
+    drawRoundRect(Palette.GlitchPink, box.topLeft, box.size, CornerRadius(14f), style = Stroke(6f))
+    lines.forEachIndexed { index, line ->
+        val width = measureSticker(measurer, line, style).width
+        val center =
+            Offset(
+                box.left + 22f + width / 2f,
+                box.top + 16f + TERMINAL_LINE_HEIGHT / 2f + index * TERMINAL_LINE_HEIGHT,
+            )
+        drawSticker(measurer, line, style.copy(fill = Palette.GlitchCyan), center + Offset(-3f, 2f))
+        drawSticker(measurer, line, style, center)
+    }
+}
+
+private fun DrawScope.drawLaughingGlitch(
+    measurer: TextMeasurer,
+    type: GameType,
+) {
+    posed(Offset(900f, 620f), 0f, BREAK_GLITCH_SCALE, BREAK_GLITCH_SCALE, Offset(132.9f, 321.6f)) {
+        rotate(-10f, Offset(130f, 160f)) {
+            drawGlitchStanding(Offset.Zero)
+            inkLine(laughEyes, 8f)
+            inkPath(laughMouth, Palette.Ink, 7f)
+            inkPath(laughTeeth, Palette.Cream, 4f)
+        }
+        val laugh = Sticker(type.display, 34f, Palette.GlitchCyan, outline = 5f, shadow = 0f)
+        val width = measureSticker(measurer, Labels.Kernel.LAUGH, laugh).width
+        listOf(Offset(220f, 28f), Offset(236f, 78f)).forEach { at ->
+            drawSticker(measurer, Labels.Kernel.LAUGH, laugh, at + Offset(width / 2f, 0f))
+        }
+    }
+}
+
+private fun DrawScope.drawGlitch(
+    phase: Int,
+    measurer: TextMeasurer,
+    type: GameType,
+) {
+    posed(glitchFeet, -4f, 1f, 1f, Offset(130f, 300f)) {
         drawGlitchStanding(Offset.Zero)
         drawGlitchPostmanFace()
     }
-    val text =
-        if (phase == 0) {
-            Script.kernelIntro
-                .last()
-                .lines
-                .last()
-                .text
-        } else {
-            Script.kernelBreaks[phase - 1].glitch
-        }
+    val text = glitchLine(phase)
     val lines = if (text.length > GLITCH_LINE_CHARACTERS) twoLines(text) else listOf(text)
     val style = Sticker(type.terminal, 34f, Palette.GlitchPink, outline = 0f, shadow = 0f)
     lines.forEachIndexed { index, line ->
@@ -358,37 +480,30 @@ private fun DrawScope.drawPhaseLights(
         when {
             index < phase -> inkCircle(center.x, center.y, 13f, color, 5f)
             index == phase -> inkCircle(center.x, center.y, 18f, color, 5f, Palette.Cream)
-            else -> inkCircle(center.x, center.y, 13f, Palette.DotIdle, 5f)
+            else -> inkCircle(center.x, center.y, 13f, Palette.InkSoft, 5f)
         }
-    }
-}
-
-private fun DrawScope.drawLives(lives: Int) {
-    repeat(KernelPanic.STARTING_LIVES) { index ->
-        val left = window.center.x - 130f + index * 70f
-        if (index < lives) {
-            inkRect(left, window.center.y - 24f, 52f, 44f, Palette.KompyLime, 6f, radius = 10f)
-        } else {
-            inkRect(
-                left,
-                window.center.y - 24f,
-                52f,
-                44f,
-                Palette.KernelMound,
-                5f,
-                radius = 10f,
-                dashes = floatArrayOf(4f, 10f),
+        if (index == phaseColors.lastIndex) {
+            drawCircle(
+                Palette.GlitchPink,
+                if (index == phase) 25f else 20f,
+                center,
+                style = Stroke(4f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 5f))),
             )
         }
     }
 }
 
-private fun DrawScope.drawKompyShout(
-    shout: String,
-    measurer: TextMeasurer,
-    type: GameType,
+private fun DrawScope.drawLives(
+    lives: Int,
+    origin: Offset,
 ) {
-    drawSpeech(Line(Speaker.Kompy, shout), Offset(180f, 250f), 520f, Tail.Down, measurer, type, 30f)
+    repeat(KernelPanic.STARTING_LIVES) { index ->
+        translate(origin.x + index * 58f, origin.y) {
+            scale(0.36f, Offset.Zero) {
+                inkPath(lifeCursor, if (index < lives) Palette.White else Palette.LifeLost, 20f)
+            }
+        }
+    }
 }
 
 private fun DrawScope.drawGlitchIcon(center: Offset) {

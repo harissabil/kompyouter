@@ -1,6 +1,7 @@
 package id.harissabil.kompyouter.core.story
 
 import id.harissabil.kompyouter.core.game.District
+import id.harissabil.kompyouter.core.game.GlitchEffect
 import id.harissabil.kompyouter.core.game.MicrogameId
 import id.harissabil.kompyouter.core.microgames.BitFlipPlay
 import id.harissabil.kompyouter.core.microgames.CacheCatchPlay
@@ -240,6 +241,25 @@ object Labels {
         ): String = "$NAME  $phase/$phases"
 
         fun retryPhase(phase: Int): String = "Retry phase $phase"
+
+        const val CORE = "Kernel Core"
+        const val NEXT_PHASE = "next phase"
+        const val LAUGH = "ha"
+
+        fun phaseTitle(
+            phase: Int,
+            phases: Int,
+            name: String,
+        ): String = "Phase $phase of $phases: $name"
+
+        fun trick(effect: GlitchEffect?): String =
+            when (effect) {
+                GlitchEffect.UpsideDown -> "Upside down!"
+                GlitchEffect.ColourSwap -> "Pink swap!"
+                GlitchEffect.FakeButtons -> "Fake buttons!"
+                GlitchEffect.Junk -> "Junk!"
+                null -> "No more tricks!"
+            }
     }
 
     object System {

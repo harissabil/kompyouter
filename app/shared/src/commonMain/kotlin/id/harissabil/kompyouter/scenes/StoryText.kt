@@ -254,8 +254,10 @@ fun DrawScope.drawCaptionBox(
     drawSticker(measurer, caption, text, box.center + Offset(0f, 1f))
 }
 
-fun DrawScope.drawKompyInset(face: KompyFace) {
-    val box = insetSpot
+fun DrawScope.drawKompyInset(
+    face: KompyFace,
+    box: Rect = insetSpot,
+) {
     drawRoundRect(Palette.Ink, box.topLeft + Offset(0f, SHADOW), box.size, CornerRadius(24f))
     inkRect(
         box.left + BORDER / 2,
