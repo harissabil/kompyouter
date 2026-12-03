@@ -108,7 +108,6 @@ object Labels {
         const val BIT_ONE = "1"
         const val BIT_ZERO = "0"
         const val PLUS = "+"
-        const val CARRY = "carry"
         const val NOW_SHOWING = "now showing"
         const val TARGET = "target"
         const val YOUR_PIXEL = "your pixel"
