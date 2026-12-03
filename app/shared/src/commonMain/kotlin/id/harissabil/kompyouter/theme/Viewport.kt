@@ -1,11 +1,19 @@
 package id.harissabil.kompyouter.theme
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -15,6 +23,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import id.harissabil.kompyouter.art.drawYouCursor
+import id.harissabil.kompyouter.input.hiddenSystemCursor
+import id.harissabil.kompyouter.input.mouseTracking
 
 const val STAGE_WIDTH = 1280f
 const val STAGE_HEIGHT = 720f
@@ -53,6 +64,8 @@ fun viewport(
     return Viewport(scale, offset, screen, safe)
 }
 
+val LocalStageMouse = compositionLocalOf<Offset?> { null }
+
 @Composable
 fun StageBox(
     modifier: Modifier = Modifier,
@@ -60,7 +73,20 @@ fun StageBox(
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         val size = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
-        content(viewport(size, WindowInsets.displayCutout, LocalDensity.current, LocalLayoutDirection.current))
+        val viewport = viewport(size, WindowInsets.displayCutout, LocalDensity.current, LocalLayoutDirection.current)
+        var mouse by remember { mutableStateOf<Offset?>(null) }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .hiddenSystemCursor()
+                .mouseTracking(viewport) { mouse = it }
+                .drawWithContent {
+                    drawContent()
+                    mouse?.let { at -> withStage(viewport) { drawYouCursor(at) } }
+                },
+        ) {
+            CompositionLocalProvider(LocalStageMouse provides mouse) { content(viewport) }
+        }
     }
 }
 

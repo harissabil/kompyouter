@@ -33,7 +33,6 @@ import id.harissabil.kompyouter.core.story.Line
 import id.harissabil.kompyouter.core.story.Script
 import id.harissabil.kompyouter.core.story.Speaker
 import id.harissabil.kompyouter.input.backKey
-import id.harissabil.kompyouter.input.youCursor
 import id.harissabil.kompyouter.kompydex.drawDiagram
 import id.harissabil.kompyouter.theme.GameType
 import id.harissabil.kompyouter.theme.Ink
@@ -99,7 +98,7 @@ private fun ResultsContent(
     LaunchedEffect(Unit) { firstFocus.requestFocus() }
     val crashed = summary.mode == RunMode.Story && !summary.stageCleared
     val label = Sticker(type.display, 34f, Palette.Ink, outline = 0f, shadow = 0f)
-    Box(Modifier.fillMaxSize().backKey(onCity).youCursor(viewport)) {
+    Box(Modifier.fillMaxSize().backKey(onCity)) {
         Canvas(Modifier.fillMaxSize()) {
             val shown = if (reduceMotion) Long.MAX_VALUE / 4 else time
             if (crashed) {

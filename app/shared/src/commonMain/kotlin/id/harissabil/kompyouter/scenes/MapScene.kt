@@ -16,6 +16,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -45,11 +46,11 @@ import id.harissabil.kompyouter.core.story.DistrictState
 import id.harissabil.kompyouter.core.story.Labels
 import id.harissabil.kompyouter.input.arrowKeyFocus
 import id.harissabil.kompyouter.input.backKey
-import id.harissabil.kompyouter.input.youCursor
 import id.harissabil.kompyouter.progress.LocalGameSave
 import id.harissabil.kompyouter.theme.GameType
 import id.harissabil.kompyouter.theme.Ink
 import id.harissabil.kompyouter.theme.LocalGameType
+import id.harissabil.kompyouter.theme.LocalStageMouse
 import id.harissabil.kompyouter.theme.Motion
 import id.harissabil.kompyouter.theme.Palette
 import id.harissabil.kompyouter.theme.StageBox
@@ -211,22 +212,28 @@ private fun MapSceneContent(
         }
     }
     val zoomCenter = look(state.selected).tile.center
+    val mouse = LocalStageMouse.current
     Box(
         Modifier
             .fillMaxSize()
             .backKey(onBack)
             .arrowKeyFocus()
-            .youCursor(viewport) {
-                open.firstOrNull()?.let { district ->
-                    val badge = look(district).badge
-                    drawYouArrow(
-                        Offset(
-                            badge.x + 32f,
-                            badge.y - 44f + bob(idleMillis, Motion.BOB_UNITS, Motion.BOB_PERIOD_MILLIS),
-                        ),
-                        YOU_CURSOR_HEIGHT,
-                        tiltDegrees = -14f,
-                    )
+            .drawWithContent {
+                drawContent()
+                if (mouse == null) {
+                    withStage(viewport) {
+                        open.firstOrNull()?.let { district ->
+                            val badge = look(district).badge
+                            drawYouArrow(
+                                Offset(
+                                    badge.x + 32f,
+                                    badge.y - 44f + bob(idleMillis, Motion.BOB_UNITS, Motion.BOB_PERIOD_MILLIS),
+                                ),
+                                YOU_CURSOR_HEIGHT,
+                                tiltDegrees = -14f,
+                            )
+                        }
+                    }
                 }
             },
     ) {

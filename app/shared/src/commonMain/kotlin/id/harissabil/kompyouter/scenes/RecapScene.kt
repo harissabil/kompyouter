@@ -33,7 +33,6 @@ import id.harissabil.kompyouter.core.kompydex.Cards
 import id.harissabil.kompyouter.core.story.Labels
 import id.harissabil.kompyouter.input.backKey
 import id.harissabil.kompyouter.input.sceneGestures
-import id.harissabil.kompyouter.input.youCursor
 import id.harissabil.kompyouter.kompydex.diagramFor
 import id.harissabil.kompyouter.kompydex.drawDiagram
 import id.harissabil.kompyouter.theme.GameType
@@ -157,7 +156,7 @@ private fun RecapContent(
             }
         }
     }
-    Box(Modifier.fillMaxSize().backKey(onDone).youCursor(viewport)) {
+    Box(Modifier.fillMaxSize().backKey(onDone)) {
         Canvas(Modifier.fillMaxSize().sceneGestures(viewport, onGesture = onGesture, onDrag = onDrag)) {
             val idle = if (reduceMotion) 0L else time
             onStage(viewport) {

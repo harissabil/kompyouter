@@ -58,7 +58,6 @@ import id.harissabil.kompyouter.core.story.Script
 import id.harissabil.kompyouter.input.BackPress
 import id.harissabil.kompyouter.input.OnFullscreenExit
 import id.harissabil.kompyouter.input.sceneGestures
-import id.harissabil.kompyouter.input.youCursor
 import id.harissabil.kompyouter.microgames.Drag
 import id.harissabil.kompyouter.microgames.FrameState
 import id.harissabil.kompyouter.microgames.drawMicrogame
@@ -217,7 +216,6 @@ private fun StageSceneContent(
     Box(
         Modifier
             .fillMaxSize()
-            .youCursor(viewport)
             .onKeyEvent { event ->
                 val pauseKey = event.key == Key.Escape || event.key == Key.P
                 if (pauseKey && event.type == KeyEventType.KeyDown) holder.onBack()

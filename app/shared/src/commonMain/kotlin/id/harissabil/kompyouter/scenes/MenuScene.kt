@@ -36,7 +36,6 @@ import id.harissabil.kompyouter.core.story.Labels
 import id.harissabil.kompyouter.core.story.MenuCopy
 import id.harissabil.kompyouter.input.arrowKeyFocus
 import id.harissabil.kompyouter.input.backKey
-import id.harissabil.kompyouter.input.youCursor
 import id.harissabil.kompyouter.progress.LocalGameSave
 import id.harissabil.kompyouter.theme.FocusPointer
 import id.harissabil.kompyouter.theme.GameType
@@ -128,8 +127,7 @@ private fun MenuSceneContent(
         Modifier
             .fillMaxSize()
             .backKey(onBack)
-            .arrowKeyFocus()
-            .youCursor(viewport),
+            .arrowKeyFocus(),
     ) {
         Canvas(Modifier.fillMaxSize()) {
             drawBackdrop(viewport, idleMillis)

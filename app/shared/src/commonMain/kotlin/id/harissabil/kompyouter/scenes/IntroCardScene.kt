@@ -26,7 +26,6 @@ import id.harissabil.kompyouter.art.drawPaxHero
 import id.harissabil.kompyouter.core.story.IntroCard
 import id.harissabil.kompyouter.core.story.Labels
 import id.harissabil.kompyouter.input.backKey
-import id.harissabil.kompyouter.input.youCursor
 import id.harissabil.kompyouter.theme.GameType
 import id.harissabil.kompyouter.theme.Ink
 import id.harissabil.kompyouter.theme.LocalGameType
@@ -80,7 +79,7 @@ private fun IntroCardContent(
     val time by rememberSceneMillis()
     val nextFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { nextFocus.requestFocus() }
-    Box(Modifier.fillMaxSize().backKey(onNext).youCursor(viewport)) {
+    Box(Modifier.fillMaxSize().backKey(onNext)) {
         Canvas(Modifier.fillMaxSize()) {
             drawIntroCard(
                 card,

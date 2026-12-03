@@ -9,7 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -40,13 +39,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import id.harissabil.kompyouter.art.KompyFace
 import id.harissabil.kompyouter.art.drawKompyFront
-import id.harissabil.kompyouter.art.drawYouCursor
 import id.harissabil.kompyouter.audio.LocalSoundPlayer
 import id.harissabil.kompyouter.audio.SoundId
 import id.harissabil.kompyouter.core.story.Labels
 import id.harissabil.kompyouter.core.story.TitleCopy
-import id.harissabil.kompyouter.input.hiddenSystemCursor
-import id.harissabil.kompyouter.input.mouseTracking
 import id.harissabil.kompyouter.theme.GameType
 import id.harissabil.kompyouter.theme.LocalGameType
 import id.harissabil.kompyouter.theme.Palette
@@ -116,7 +112,6 @@ private fun TitleSceneContent(
     val reduceMotion = rememberReduceMotion()
     val sounds = LocalSoundPlayer.current
     val start by rememberUpdatedState(onStart)
-    var mouse by remember { mutableStateOf<Offset?>(null) }
     val focus = remember { FocusRequester() }
     var timeMillis by remember { mutableLongStateOf(0L) }
     var pressedAt by remember { mutableLongStateOf(Long.MIN_VALUE) }
@@ -137,8 +132,6 @@ private fun TitleSceneContent(
     Box(
         Modifier
             .fillMaxSize()
-            .hiddenSystemCursor()
-            .mouseTracking(viewport) { mouse = it }
             .focusRequester(focus)
             .focusable()
             .onKeyEvent { event ->
@@ -161,9 +154,6 @@ private fun TitleSceneContent(
                 val bounce = if (reduceMotion) 0f else emblemBounce(timeMillis - pressedAt)
                 drawTitle(viewport, measurer, type, idleMillis, timeMillis, bounce)
             }
-        }
-        Canvas(Modifier.fillMaxSize()) {
-            withStage(viewport) { mouse?.let(::drawYouCursor) }
         }
     }
 }
@@ -197,10 +187,17 @@ private fun DrawScope.drawTitle(
             youWobble = 0f,
             backing = Palette.White,
         )
-        if (!glitchFlickering(timeMillis)) {
-            drawRect(Palette.GlitchCyan, Offset(1130f, 262f), Size(18f, 18f))
-            inkRect(1136f, 256f, 18f, 18f, Palette.GlitchPink, 4f)
-        }
+        val flicker = glitchFlickering(timeMillis)
+        val jitter = if (flicker) Offset(if (timeMillis / 40 % 2 == 0L) 5f else -4f, -3f) else Offset.Zero
+        val (echo, body) =
+            if (flicker) {
+                Palette.GlitchPink to Palette.GlitchCyan
+            } else {
+                Palette.GlitchCyan to
+                    Palette.GlitchPink
+            }
+        drawRect(echo, Offset(1130f, 262f) + jitter, Size(18f, 18f))
+        inkRect(1136f + jitter.x, 256f + jitter.y, 18f, 18f, body, 4f)
     }
     val pulse =
         if (idleMillis ==

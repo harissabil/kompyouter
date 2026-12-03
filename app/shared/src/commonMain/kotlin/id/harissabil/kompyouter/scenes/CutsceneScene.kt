@@ -38,7 +38,6 @@ import id.harissabil.kompyouter.core.story.Panel
 import id.harissabil.kompyouter.core.story.Speaker
 import id.harissabil.kompyouter.core.story.StoryCue
 import id.harissabil.kompyouter.input.backKey
-import id.harissabil.kompyouter.input.youCursor
 import id.harissabil.kompyouter.theme.GameType
 import id.harissabil.kompyouter.theme.Ink
 import id.harissabil.kompyouter.theme.LocalGameType
@@ -142,7 +141,7 @@ private fun CutsceneContent(
             }
         }
     }
-    Box(Modifier.fillMaxSize().backKey(onDone).youCursor(viewport)) {
+    Box(Modifier.fillMaxSize().backKey(onDone)) {
         Box(Modifier.fillMaxSize().focusRequester(tapFocus).pressable(press, tap))
         Canvas(Modifier.fillMaxSize()) {
             onStage(viewport) {

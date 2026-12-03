@@ -30,7 +30,6 @@ import id.harissabil.kompyouter.core.story.Line
 import id.harissabil.kompyouter.core.story.Speaker
 import id.harissabil.kompyouter.input.backKey
 import id.harissabil.kompyouter.input.sceneGestures
-import id.harissabil.kompyouter.input.youCursor
 import id.harissabil.kompyouter.microgames.drawBitFlip
 import id.harissabil.kompyouter.theme.LocalGameType
 import id.harissabil.kompyouter.theme.Palette
@@ -84,7 +83,7 @@ private fun GuidedBitFlipContent(
             }
         }
     }
-    Box(Modifier.fillMaxSize().backKey(onDone).youCursor(viewport)) {
+    Box(Modifier.fillMaxSize().backKey(onDone)) {
         Canvas(
             Modifier
                 .fillMaxSize()
