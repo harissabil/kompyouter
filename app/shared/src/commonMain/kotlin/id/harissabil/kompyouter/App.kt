@@ -361,7 +361,7 @@ fun App(
                                         DistrictState.Corrupted
                                 }
                             PartyHostScene(
-                                districts = unlocked,
+                                unlocked = unlocked,
                                 runKey = current.runKey,
                                 onBack = { go(Scene.PartyChoice, back) },
                             )

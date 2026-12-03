@@ -32,6 +32,7 @@ import id.harissabil.kompyouter.core.microgames.TrafficJamPlay
 import id.harissabil.kompyouter.core.microgames.UntanglePlay
 import id.harissabil.kompyouter.core.microgames.silicon.Channel
 import id.harissabil.kompyouter.core.party.JoinRefusal
+import id.harissabil.kompyouter.core.party.PartySpeed
 
 object Labels {
     object Title {
@@ -259,7 +260,7 @@ object Labels {
         const val JOIN_LINE = "Play on this phone."
         const val JOIN_NOTE = "Phones join with the code."
         const val HOST_TITLE = "Party time"
-        const val HOST_HINT = "Open Kompyouter on your phone, tap Party, and type this code."
+        const val HOST_HINT = "Open **kompyouter.dev** on your phone, tap Party, and type this code."
         const val OPEN_SLOT = "Open slot"
         const val READY = "Ready"
         const val NOT_READY = "Picking a name"
@@ -276,6 +277,53 @@ object Labels {
         const val LOST = "Lost the connection"
         const val HOST_LEFT = "The big screen left"
         const val MENU = "Menu"
+        const val ROUNDS = "Rounds"
+        const val SPEED = "Speed"
+        const val GAMES = "Games"
+        const val LOCKED_HINT = "Locked districts can't be picked yet."
+        const val EVERYONE_ELSE = "Everyone else"
+        const val PLAY_AGAIN = "Play again"
+        const val LEAVE = "Leave"
+        const val WAITING = "Waiting for the big screen"
+
+        fun speed(speed: PartySpeed): String =
+            when (speed) {
+                PartySpeed.Chill -> "Chill"
+                PartySpeed.Normal -> "Normal"
+                PartySpeed.Spicy -> "Spicy"
+            }
+
+        fun district(district: District): String =
+            when (district) {
+                District.SiliconStreet -> "Silicon"
+                District.OsDiner -> "OS"
+                District.NetworkDocks -> "Network"
+                District.MemoryLane -> "Memory"
+                District.CodeLibrary -> "Code"
+            }
+
+        fun nextRound(seconds: Int): String = "Next round in $seconds"
+
+        fun finalResults(seconds: Int): String = "Final results in $seconds"
+
+        fun ofRounds(rounds: Int): String = "of $rounds"
+
+        fun wins(name: String): String = "$name wins!"
+
+        fun roundStanding(
+            place: Int,
+            gain: Int,
+            total: Int,
+        ): String = "${ordinal(place)} place · +$gain · ${grouped(total)} pts"
+
+        fun placed(place: Int): String = "You placed ${ordinal(place)}!"
+
+        fun total(points: Int): String = grouped(points)
+
+        fun everyoneElse(
+            place: Int,
+            name: String,
+        ): String = "$place. $name"
 
         fun rounds(
             rounds: Int,
@@ -303,15 +351,9 @@ object Labels {
             round: Int,
         ): String = "$name, round $round"
 
-        fun gain(
-            name: String,
-            points: Int,
-        ): String = "$name +$points"
+        fun roundPoints(points: Int): String = "+$points"
 
-        fun standing(
-            place: Int,
-            points: Int,
-        ): String {
+        private fun ordinal(place: Int): String {
             val suffix =
                 when {
                     place % 100 in 11..13 -> "th"
@@ -320,15 +362,16 @@ object Labels {
                     place % 10 == 3 -> "rd"
                     else -> "th"
                 }
-            val grouped =
-                points
-                    .toString()
-                    .reversed()
-                    .chunked(3)
-                    .joinToString(",")
-                    .reversed()
-            return "$place$suffix place, $grouped pts"
+            return "$place$suffix"
         }
+
+        private fun grouped(points: Int): String =
+            points
+                .toString()
+                .reversed()
+                .chunked(3)
+                .joinToString(",")
+                .reversed()
 
         fun refusal(reason: JoinRefusal): String =
             when (reason) {

@@ -10,14 +10,17 @@ import id.harissabil.kompyouter.core.microgames.Microgames
 import id.harissabil.kompyouter.core.party.ClientMessage
 import id.harissabil.kompyouter.core.party.CursorColor
 import id.harissabil.kompyouter.core.party.JoinRefusal
+import id.harissabil.kompyouter.core.party.MatchSettings
 import id.harissabil.kompyouter.core.party.Party
 import id.harissabil.kompyouter.core.party.PartyPlayer
+import id.harissabil.kompyouter.core.party.PartySpeed
 import id.harissabil.kompyouter.core.party.ServerMessage
 import id.harissabil.kompyouter.core.story.PartyLines
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlin.random.Random
 
 sealed interface HostView {
     data object Connecting : HostView
@@ -38,6 +41,12 @@ sealed interface HostView {
     data class Results(
         val results: ServerMessage.RoundResults,
         val comment: String,
+        val placesBefore: Map<String, Int>,
+        val nextAtMillis: Long,
+    ) : HostView
+
+    data class Podium(
+        val players: List<PartyPlayer>,
     ) : HostView
 }
 
@@ -47,15 +56,16 @@ data class HostState(
 )
 
 class PartyHostHolder(
-    districts: List<District>,
+    unlocked: List<District>,
 ) : ViewModel() {
     private val link = PartyLink(viewModelScope)
     private val mutableState = MutableStateFlow(HostState(HostView.Connecting, 0))
     val state: StateFlow<HostState> = mutableState.asStateFlow()
     private var players: List<PartyPlayer> = emptyList()
+    private var previousLast: String? = null
 
     init {
-        link.open("host", ClientMessage.Host(DEFAULT_ROUNDS, districts), ::onMessage) {
+        link.open("host", ClientMessage.Host(unlocked), ::onMessage) {
             mutableState.update { it.copy(view = HostView.Lost) }
         }
     }
@@ -67,13 +77,29 @@ class PartyHostHolder(
                     is ServerMessage.Lobby -> {
                         players = message.players
                         when (val current = state.view) {
-                            is HostView.Round -> current.copy(players = message.players)
-                            is HostView.Results -> current
-                            HostView.Connecting, HostView.Lost, is HostView.Lobby -> HostView.Lobby(message)
+                            is HostView.Round -> {
+                                current.copy(players = message.players)
+                            }
+
+                            is HostView.Results, is HostView.Podium -> {
+                                if (message.players.all {
+                                        it.score == 0
+                                    }
+                                ) {
+                                    HostView.Lobby(message)
+                                } else {
+                                    current
+                                }
+                            }
+
+                            HostView.Connecting, HostView.Lost, is HostView.Lobby -> {
+                                HostView.Lobby(message)
+                            }
                         }
                     }
 
                     is ServerMessage.RoundStart -> {
+                        if (message.round == 0) previousLast = null
                         HostView.Round(message, state.nowMillis + message.inMillis, players, emptyMap())
                     }
 
@@ -82,11 +108,22 @@ class PartyHostHolder(
                     }
 
                     is ServerMessage.RoundResults -> {
+                        val before = Party.places(players)
+                        val comment =
+                            PartyLines.roundComment(
+                                message.round,
+                                message.rounds,
+                                message.gains,
+                                message.players,
+                                previousLast,
+                            )
+                        previousLast = PartyLines.lastPlace(message.players)
                         players = message.players
-                        HostView.Results(
-                            message,
-                            PartyLines.roundComment(message.round, message.gains, message.players),
-                        )
+                        HostView.Results(message, comment, before, state.nowMillis + message.nextInMillis)
+                    }
+
+                    is ServerMessage.Podium -> {
+                        HostView.Podium(message.players)
                     }
 
                     is ServerMessage.Refused, ServerMessage.HostLeft -> {
@@ -97,6 +134,28 @@ class PartyHostHolder(
         }
     }
 
+    private fun changeSettings(change: (MatchSettings) -> MatchSettings) {
+        val lobby = (mutableState.value.view as? HostView.Lobby)?.lobby ?: return
+        link.send(ClientMessage.Settings(change(lobby.settings)))
+    }
+
+    fun onRounds(rounds: Int) = changeSettings { it.copy(rounds = rounds) }
+
+    fun onSpeed(speed: PartySpeed) = changeSettings { it.copy(speed = speed) }
+
+    fun onDistrict(district: District) =
+        changeSettings { settings ->
+            val districts =
+                if (district in
+                    settings.districts
+                ) {
+                    settings.districts - district
+                } else {
+                    settings.districts + district
+                }
+            settings.copy(districts = District.entries.filter { it in districts })
+        }
+
     fun onFrame(nowMillis: Long) {
         mutableState.update { it.copy(nowMillis = nowMillis) }
     }
@@ -105,12 +164,12 @@ class PartyHostHolder(
         link.send(ClientMessage.Start)
     }
 
-    override fun onCleared() {
-        link.close()
+    fun onPlayAgain() {
+        link.send(ClientMessage.PlayAgain)
     }
 
-    private companion object {
-        const val DEFAULT_ROUNDS = 10
+    override fun onCleared() {
+        link.close()
     }
 }
 
@@ -130,7 +189,7 @@ sealed interface PhoneView {
 
     data class Lobby(
         val players: List<PartyPlayer>,
-        val rounds: Int,
+        val settings: MatchSettings,
     ) : PhoneView
 
     data class Playing(
@@ -144,6 +203,10 @@ sealed interface PhoneView {
     data class Results(
         val results: ServerMessage.RoundResults,
     ) : PhoneView
+
+    data class Podium(
+        val players: List<PartyPlayer>,
+    ) : PhoneView
 }
 
 data class PhoneState(
@@ -154,11 +217,12 @@ data class PhoneState(
 class PartyPhoneHolder(
     private val playerId: String,
     name: String,
+    private val random: Random,
 ) : ViewModel() {
     private val link = PartyLink(viewModelScope)
     private val mutableState = MutableStateFlow(PhoneState(PhoneView.Form("", name, CursorColor.Lime, null), 0))
-    private var players: List<PartyPlayer> = emptyList()
     val state: StateFlow<PhoneState> = mutableState.asStateFlow()
+    private var players: List<PartyPlayer> = emptyList()
 
     fun onCode(code: String) =
         updateForm {
@@ -166,6 +230,12 @@ class PartyPhoneHolder(
         }
 
     fun onName(name: String) = updateForm { it.copy(name = name.take(Party.NAME_LIMIT)) }
+
+    fun onDice(): String {
+        val name = (PartyLines.diceNames - (mutableState.value.view as? PhoneView.Form)?.name.orEmpty()).random(random)
+        onName(name)
+        return name
+    }
 
     fun onColor(color: CursorColor) = updateForm { it.copy(color = color) }
 
@@ -196,22 +266,19 @@ class PartyPhoneHolder(
                 when (message) {
                     is ServerMessage.Lobby -> {
                         players = message.players
-                        if (state.view is PhoneView.Playing ||
-                            state.view is PhoneView.Results
-                        ) {
-                            state.view
-                        } else {
-                            PhoneView.Lobby(message.players, message.rounds)
-                        }
+                        val inMatch = state.view is PhoneView.Playing || state.view is PhoneView.Results
+                        if (inMatch) state.view else PhoneView.Lobby(message.players, message.settings)
                     }
 
                     is ServerMessage.RoundStart -> {
+                        val speed = message.settings.speed
+                        val level = Party.level(speed, message.round, message.settings.rounds)
                         val play =
                             Microgames.start(
                                 message.game,
                                 message.seed,
-                                Party.tempo(message.round),
-                                Party.level(message.round, message.rounds),
+                                Party.tempo(speed, message.round),
+                                level,
                             )
                         PhoneView.Playing(message, state.nowMillis + message.inMillis, play, outcome = null, players)
                     }
@@ -219,6 +286,10 @@ class PartyPhoneHolder(
                     is ServerMessage.RoundResults -> {
                         players = message.players
                         PhoneView.Results(message)
+                    }
+
+                    is ServerMessage.Podium -> {
+                        PhoneView.Podium(message.players)
                     }
 
                     is ServerMessage.Refused -> {

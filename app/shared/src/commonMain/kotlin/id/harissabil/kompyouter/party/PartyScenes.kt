@@ -18,6 +18,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -35,6 +36,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import id.harissabil.kompyouter.art.KompyFace
+import id.harissabil.kompyouter.art.drawKompyFront
 import id.harissabil.kompyouter.core.game.District
 import id.harissabil.kompyouter.core.game.MicrogameId
 import id.harissabil.kompyouter.core.game.Outcome
@@ -42,7 +45,10 @@ import id.harissabil.kompyouter.core.microgames.Microgames
 import id.harissabil.kompyouter.core.party.CursorColor
 import id.harissabil.kompyouter.core.party.Party
 import id.harissabil.kompyouter.core.party.PartyPlayer
+import id.harissabil.kompyouter.core.party.PartySpeed
+import id.harissabil.kompyouter.core.party.ServerMessage
 import id.harissabil.kompyouter.core.story.Labels
+import id.harissabil.kompyouter.core.story.PartyLines
 import id.harissabil.kompyouter.input.BackPress
 import id.harissabil.kompyouter.input.sceneGestures
 import id.harissabil.kompyouter.microgames.Drag
@@ -53,6 +59,7 @@ import id.harissabil.kompyouter.scenes.BackChip
 import id.harissabil.kompyouter.scenes.backChipBounds
 import id.harissabil.kompyouter.scenes.drawHostIcon
 import id.harissabil.kompyouter.scenes.hostOf
+import id.harissabil.kompyouter.scenes.posed
 import id.harissabil.kompyouter.theme.GameType
 import id.harissabil.kompyouter.theme.Ink
 import id.harissabil.kompyouter.theme.LocalGameType
@@ -68,21 +75,38 @@ import id.harissabil.kompyouter.theme.drawSticker
 import id.harissabil.kompyouter.theme.inkCircle
 import id.harissabil.kompyouter.theme.inkPath
 import id.harissabil.kompyouter.theme.inkRect
+import id.harissabil.kompyouter.theme.measureParagraph
 import id.harissabil.kompyouter.theme.measureSticker
 import id.harissabil.kompyouter.theme.onStage
 import id.harissabil.kompyouter.theme.rememberReduceMotion
 import id.harissabil.kompyouter.theme.stageBounds
 import id.harissabil.kompyouter.theme.svgPath
+import kotlin.random.Random
 
 private val cursorShape = svgPath("M0 0 L0 220 L54 172 L92 254 L136 234 L98 154 L170 154 Z")
 private val cursorEyes = svgPath("M44 92 L44 104 M78 108 L78 120")
 private val cursorSmile = svgPath("M40 140 Q60 156 84 146")
+private const val PHONE_HEIGHT_DP = 500f
 private val choiceHost = Rect(120f, 190f, 610f, 560f)
 private val choiceJoin = Rect(670f, 190f, 1160f, 560f)
-private val startBounds = Rect(1046f, 600f, 1246f, 680f)
+private val startBounds = Rect(1000f, 600f, 1240f, 680f)
+private val playAgainBounds = Rect(760f, 620f, 1050f, 690f)
+private val leaveBounds = Rect(1070f, 620f, 1250f, 690f)
+private const val SEGMENT_LEFT = 180f
+private val speedWidths = mapOf(PartySpeed.Chill to 78f, PartySpeed.Normal to 96f, PartySpeed.Spicy to 82f)
+private val chipWidths =
+    mapOf(
+        District.SiliconStreet to 82f,
+        District.OsDiner to 46f,
+        District.NetworkDocks to 96f,
+        District.MemoryLane to 94f,
+        District.CodeLibrary to 66f,
+    )
 private val codeRow = Rect(100f, 200f, 640f, 330f)
 private val nameField = Rect(100f, 370f, 640f, 440f)
 private val joinBounds = Rect(100f, 590f, 380f, 666f)
+private val diceBounds = Rect(656f, 370f, 726f, 440f)
+private val diePips = listOf(Offset(18f, 18f), Offset(52f, 18f), Offset(35f, 35f), Offset(18f, 52f), Offset(52f, 52f))
 private val readyBounds = Rect(300f, 468f, 640f, 548f)
 private val menuBounds = Rect(500f, 430f, 780f, 506f)
 
@@ -160,9 +184,11 @@ fun PartyChoiceScene(
                 }
             }
             BackChip(backChipBounds(viewport), viewport, onBack)
+            val phoneSized = viewport.screen.height * viewport.scale / LocalDensity.current.density < PHONE_HEIGHT_DP
+            val (hostTile, joinTile) = if (phoneSized) choiceJoin to choiceHost else choiceHost to choiceJoin
             listOf(
-                Triple(choiceHost, Labels.Party.BIG_SCREEN to Labels.Party.BIG_SCREEN_LINE, onHost),
-                Triple(choiceJoin, Labels.Party.JOIN to Labels.Party.JOIN_LINE, onJoin),
+                Triple(hostTile, Labels.Party.BIG_SCREEN to Labels.Party.BIG_SCREEN_LINE, onHost),
+                Triple(joinTile, Labels.Party.JOIN to Labels.Party.JOIN_LINE, onJoin),
             ).forEachIndexed { index, (bounds, words, onClick) ->
                 StickerTile(
                     bounds = bounds,
@@ -238,12 +264,12 @@ fun PartyChoiceScene(
 
 @Composable
 fun PartyHostScene(
-    districts: List<District>,
+    unlocked: List<District>,
     runKey: Int,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val holder = viewModel(key = "party-host-$runKey") { PartyHostHolder(districts) }
+    val holder = viewModel(key = "party-host-$runKey") { PartyHostHolder(unlocked) }
     val state by holder.state.collectAsStateWithLifecycle()
     val measurer = rememberTextMeasurer()
     val type = LocalGameType.current
@@ -264,7 +290,7 @@ fun PartyHostScene(
                         }
 
                         is HostView.Lobby -> {
-                            drawHostLobby(viewport, view, districts.size, measurer, type)
+                            drawHostLobby(viewport, view.lobby, measurer, type)
                         }
 
                         is HostView.Round -> {
@@ -279,27 +305,169 @@ fun PartyHostScene(
                         }
 
                         is HostView.Results -> {
-                            drawHostResults(viewport, view, measurer, type)
+                            drawHostResults(viewport, view, state.nowMillis, measurer, type)
+                        }
+
+                        is HostView.Podium -> {
+                            drawHostPodium(viewport, view.players, measurer, type)
                         }
                     }
                 }
             }
-            val view = state.view
-            if (view is HostView.Lobby) {
-                StickerButton(
-                    label = Labels.Party.START,
-                    labelSticker = Sticker(type.display, 44f, Palette.Ink, outline = 0f, shadow = 0f),
-                    fill = Palette.KompyLime,
-                    bounds = startBounds,
-                    viewport = viewport,
-                    onClick = holder::onStart,
-                    primary = view.lobby.players.any { it.connected },
-                )
+            when (val view = state.view) {
+                is HostView.Lobby -> {
+                    LobbySettings(viewport, view.lobby, holder, type)
+                    StickerButton(
+                        label = Labels.Party.START,
+                        labelSticker = Sticker(type.display, 44f, Palette.Ink, outline = 0f, shadow = 0f),
+                        fill = Palette.KompyLime,
+                        bounds = startBounds,
+                        viewport = viewport,
+                        onClick = holder::onStart,
+                        primary = view.lobby.players.any { it.connected },
+                    )
+                    BackChip(backChipBounds(viewport), viewport, onBack)
+                }
+
+                is HostView.Podium -> {
+                    StickerButton(
+                        label = Labels.Party.PLAY_AGAIN,
+                        labelSticker = Sticker(type.display, 38f, Palette.Ink, outline = 0f, shadow = 0f),
+                        fill = Palette.KompyLime,
+                        bounds = playAgainBounds,
+                        viewport = viewport,
+                        onClick = holder::onPlayAgain,
+                        primary = true,
+                    )
+                    StickerButton(
+                        label = Labels.Party.LEAVE,
+                        labelSticker = Sticker(type.display, 38f, Palette.Ink, outline = 0f, shadow = 0f),
+                        fill = Palette.Cream,
+                        bounds = leaveBounds,
+                        viewport = viewport,
+                        onClick = onBack,
+                    )
+                }
+
+                HostView.Lost -> {
+                    BackChip(backChipBounds(viewport), viewport, onBack)
+                }
+
+                HostView.Connecting, is HostView.Round, is HostView.Results -> {
+                    Unit
+                }
             }
-            if (view is HostView.Lobby || view == HostView.Lost) BackChip(backChipBounds(viewport), viewport, onBack)
         }
     }
 }
+
+@Composable
+private fun LobbySettings(
+    viewport: Viewport,
+    lobby: ServerMessage.Lobby,
+    holder: PartyHostHolder,
+    type: GameType,
+) {
+    val settings = lobby.settings
+    val measurer = rememberTextMeasurer()
+    val label = Sticker(type.body, 20f, Palette.Ink, outline = 0f, shadow = 0f, weight = FontWeight.ExtraBold)
+    Party.roundChoices.forEachIndexed { index, rounds ->
+        val bounds = Rect(SEGMENT_LEFT + index * 50f, 376f, SEGMENT_LEFT + 50f + index * 50f, 420f)
+        StickerTile(bounds = bounds, radius = 12f, viewport = viewport, onClick = { holder.onRounds(rounds) }) {
+            drawSegment(bounds, rounds.toString(), rounds == settings.rounds, label, measurer)
+        }
+    }
+    var left = SEGMENT_LEFT
+    PartySpeed.entries.forEach { speed ->
+        val width = speedWidths.getValue(speed)
+        val bounds = Rect(left, 424f, left + width, 468f)
+        StickerTile(bounds = bounds, radius = 12f, viewport = viewport, onClick = { holder.onSpeed(speed) }) {
+            drawSegment(bounds, Labels.Party.speed(speed), speed == settings.speed, label, measurer)
+        }
+        left += width
+    }
+    left = SEGMENT_LEFT
+    District.entries.forEach { district ->
+        val width = chipWidths.getValue(district)
+        val bounds = Rect(left, 474f, left + width, 514f)
+        val open = district in lobby.unlocked
+        StickerTile(bounds = bounds, radius = 10f, viewport = viewport, onClick = {
+            holder.onDistrict(district)
+        }, locked = !open) {
+            drawDistrictChip(bounds, district, open, district in settings.districts, label, measurer)
+        }
+        left += width + 9f
+    }
+}
+
+private fun DrawScope.drawSegment(
+    bounds: Rect,
+    text: String,
+    chosen: Boolean,
+    label: Sticker,
+    measurer: TextMeasurer,
+) {
+    if (chosen) {
+        drawRoundRect(
+            Palette.Ink,
+            bounds.topLeft + Offset(4f, 4f),
+            Size(bounds.width - 8f, bounds.height - 8f),
+            CornerRadius(10f),
+        )
+    }
+    drawSticker(measurer, text, label.copy(fill = if (chosen) Palette.Cream else Palette.Ink), bounds.center)
+}
+
+private fun DrawScope.drawDistrictChip(
+    bounds: Rect,
+    district: District,
+    open: Boolean,
+    on: Boolean,
+    label: Sticker,
+    measurer: TextMeasurer,
+) {
+    val text = Labels.Party.district(district)
+    when {
+        !open -> {
+            inkRect(
+                bounds.left,
+                bounds.top,
+                bounds.width,
+                bounds.height,
+                Palette.Paper,
+                4f,
+                radius = 10f,
+                dashes = floatArrayOf(8f, 6f),
+            )
+            drawSticker(measurer, text, label.copy(fill = Palette.TraceDead, fontSize = 17f), bounds.center)
+        }
+
+        on -> {
+            inkRect(bounds.left, bounds.top, bounds.width, bounds.height, districtFill(district), 5f, radius = 10f)
+            drawSticker(measurer, text, label.copy(fill = districtText(district), fontSize = 17f), bounds.center)
+        }
+
+        else -> {
+            inkRect(bounds.left, bounds.top, bounds.width, bounds.height, Palette.Paper, 5f, radius = 10f)
+            drawSticker(measurer, text, label.copy(fill = Palette.TraceDead, fontSize = 17f), bounds.center)
+        }
+    }
+}
+
+private fun districtFill(district: District): Color =
+    when (district) {
+        District.SiliconStreet -> Palette.BitsyYellow
+        District.OsDiner -> Palette.SchedOrange
+        District.NetworkDocks -> Palette.PaxBlue
+        District.MemoryLane -> Palette.GaryPurple
+        District.CodeLibrary -> Palette.InterTeal
+    }
+
+private fun districtText(district: District): Color =
+    when (district) {
+        District.SiliconStreet, District.OsDiner, District.CodeLibrary -> Palette.Ink
+        District.NetworkDocks, District.MemoryLane -> Palette.Cream
+    }
 
 private fun DrawScope.drawNotice(
     viewport: Viewport,
@@ -316,10 +484,42 @@ private fun DrawScope.drawNotice(
     )
 }
 
+private fun DrawScope.drawKompyFigure(
+    feet: Offset,
+    size: Float,
+    face: KompyFace,
+) = posed(feet, 0f, size, size, Offset(152f, 282f)) { drawKompyFront(face) }
+
+private fun DrawScope.drawBubble(
+    measurer: TextMeasurer,
+    text: String,
+    sticker: Sticker,
+    left: Float,
+    top: Float,
+    maxWidth: Float,
+    tailX: Float?,
+) {
+    val size = measureParagraph(measurer, text, sticker, maxWidth - 48f, lineHeight = 1.2f)
+    val box = Rect(left, top, left + size.width + 48f, top + size.height + 40f)
+    drawRoundRect(Palette.Ink, box.topLeft + Offset(0f, 8f), box.size, CornerRadius(24f))
+    inkRect(box.left, box.top, box.width, box.height, Palette.Cream, 7f, radius = 24f)
+    tailX?.let { x ->
+        val tail =
+            Path().apply {
+                moveTo(x - 18f, box.bottom - 4f)
+                lineTo(x + 18f, box.bottom - 4f)
+                lineTo(x - 4f, box.bottom + 34f)
+                close()
+            }
+        inkPath(tail, Palette.Cream, 6f)
+        drawRect(Palette.Cream, Offset(x - 15f, box.bottom - 9f), Size(30f, 8f))
+    }
+    drawRichParagraph(measurer, text, sticker, Offset(box.left + 24f, box.top + 20f), maxWidth - 48f, lineHeight = 1.2f)
+}
+
 private fun DrawScope.drawHostLobby(
     viewport: Viewport,
-    view: HostView.Lobby,
-    districtCount: Int,
+    lobby: ServerMessage.Lobby,
     measurer: TextMeasurer,
     type: GameType,
 ) {
@@ -328,31 +528,48 @@ private fun DrawScope.drawHostLobby(
     drawLeftText(
         measurer,
         Labels.Party.HOST_TITLE,
-        Sticker(type.display, 70f, Palette.Cream, outline = 14f, shadow = 8f),
+        Sticker(type.display, 64f, Palette.Cream, outline = 14f, shadow = 8f),
         chip.right + 18f,
-        70f,
+        chip.center.y + 6f,
     )
-    drawRichParagraph(
-        measurer,
-        Labels.Party.HOST_HINT,
-        Sticker(type.body, 24f, Palette.Ink, outline = 0f, shadow = 0f, weight = FontWeight.ExtraBold),
-        Offset(48f, 140f),
-        540f,
-        lineHeight = 1.25f,
-    )
-    view.lobby.code.forEachIndexed { index, letter ->
-        val center = Offset(108f + index * 135f, 290f)
+    val bold = Sticker(type.body, 22f, Palette.Ink, outline = 0f, shadow = 0f, weight = FontWeight.ExtraBold)
+    drawRichParagraph(measurer, Labels.Party.HOST_HINT, bold, Offset(46f, 112f), 560f, lineHeight = 1.25f)
+    lobby.code.forEachIndexed { index, letter ->
+        val center = Offset(102f + index * 131f, 255f)
         rotate(if (index % 2 == 0) -3f else 2f, center) {
-            drawRoundRect(Palette.Ink, Offset(center.x - 60f, center.y - 62f), Size(120f, 140f), CornerRadius(16f))
-            inkRect(center.x - 60f, center.y - 72f, 120f, 140f, Palette.Cream, Ink.BOLD, radius = 16f)
+            drawRoundRect(Palette.Ink, Offset(center.x - 56f, center.y - 52f), Size(112f, 125f), CornerRadius(16f))
+            inkRect(center.x - 56f, center.y - 62f, 112f, 125f, Palette.Cream, Ink.BOLD, radius = 16f)
             drawSticker(
                 measurer,
                 letter.toString(),
-                Sticker(type.display, 84f, Palette.Ink, outline = 0f, shadow = 0f),
+                Sticker(type.display, 76f, Palette.Ink, outline = 0f, shadow = 0f),
                 center,
             )
         }
     }
+    val settingsPanel = Rect(40f, 350f, 620f, 560f)
+    drawRoundRect(Palette.Ink, settingsPanel.topLeft + Offset(10f, 12f), settingsPanel.size, CornerRadius(24f))
+    inkRect(
+        settingsPanel.left,
+        settingsPanel.top,
+        settingsPanel.width,
+        settingsPanel.height,
+        Palette.Paper,
+        8f,
+        radius = 24f,
+    )
+    listOf(Labels.Party.ROUNDS to 398f, Labels.Party.SPEED to 446f, Labels.Party.GAMES to 494f).forEach { (text, y) ->
+        drawLeftText(measurer, text, bold.copy(fontSize = 20f), 64f, y)
+    }
+    inkRect(SEGMENT_LEFT - 4f, 372f, 158f, 52f, Palette.Paper, 5f, radius = 14f)
+    inkRect(SEGMENT_LEFT - 4f, 420f, speedWidths.values.sum() + 8f, 52f, Palette.Paper, 5f, radius = 14f)
+    drawLeftText(
+        measurer,
+        Labels.Party.LOCKED_HINT,
+        bold.copy(fontSize = 15f, fill = Palette.TraceDead, weight = FontWeight.Bold),
+        SEGMENT_LEFT,
+        532f,
+    )
     val panel = Rect(690f, 50f, 1240f, 560f)
     drawRoundRect(Palette.Ink, panel.topLeft + Offset(10f, 14f), panel.size, CornerRadius(28f))
     inkRect(panel.left, panel.top, panel.width, panel.height, Palette.Paper, 9f, radius = 28f)
@@ -364,7 +581,7 @@ private fun DrawScope.drawHostLobby(
                 712f + (index % 2) * 262f + 242f,
                 72f + (index / 2) * 120f + 104f,
             )
-        val player = view.lobby.players.getOrNull(index)
+        val player = lobby.players.getOrNull(index)
         if (player == null) {
             inkRect(
                 slot.left,
@@ -376,21 +593,13 @@ private fun DrawScope.drawHostLobby(
                 radius = 20f,
                 dashes = floatArrayOf(12f, 9f),
             )
-            drawSticker(
-                measurer,
-                Labels.Party.OPEN_SLOT,
-                Sticker(type.body, 22f, Palette.TraceDead, outline = 0f, shadow = 0f, weight = FontWeight.ExtraBold),
-                slot.center,
-            )
+            drawSticker(measurer, Labels.Party.OPEN_SLOT, bold.copy(fill = Palette.TraceDead), slot.center)
         } else {
             drawPlayerSlot(slot, player, measurer, type)
         }
     }
-    val pill = Labels.Party.rounds(view.lobby.rounds, districtCount)
-    val pillSticker = Sticker(type.body, 22f, Palette.Cream, outline = 0f, shadow = 0f, weight = FontWeight.ExtraBold)
-    val width = measureSticker(measurer, pill, pillSticker).width + 40f
-    drawRoundRect(Palette.Ink, Offset(680f, 614f), Size(width, 50f), CornerRadius(25f))
-    drawSticker(measurer, pill, pillSticker, Offset(680f + width / 2f, 639f))
+    drawKompyFigure(Offset(92f, 700f), 0.4f, KompyFace.Happy)
+    drawBubble(measurer, PartyLines.lobbyLine(lobby.players.size), bold, 170f, 600f, 440f, tailX = null)
 }
 
 private fun DrawScope.drawPlayerSlot(
@@ -442,8 +651,8 @@ private fun DrawScope.drawHostRound(
         Microgames.start(
             start.game,
             start.seed,
-            Party.tempo(start.round),
-            Party.level(start.round, start.rounds),
+            Party.tempo(start.settings.speed, start.round),
+            Party.level(start.settings.speed, start.round, start.settings.rounds),
         )
     val sinceStart = (nowMillis - view.startsAtMillis).coerceAtLeast(0)
     drawMicrogame(play, viewport, sinceStart, null, measurer, type, reduceMotion)
@@ -480,47 +689,158 @@ private fun DrawScope.drawHostRound(
 private fun DrawScope.drawHostResults(
     viewport: Viewport,
     view: HostView.Results,
+    nowMillis: Long,
     measurer: TextMeasurer,
     type: GameType,
 ) {
     drawPartyBackdrop(viewport, Palette.SchedOrange)
     val results = view.results
+    val bold = Sticker(type.body, 26f, Palette.Ink, outline = 0f, shadow = 0f, weight = FontWeight.ExtraBold)
+    val title = Labels.Party.roundTitle(results.round + 1)
+    val titleSticker = Sticker(type.display, 70f, Palette.Cream, outline = 14f, shadow = 8f)
+    val titleWidth = measureSticker(measurer, title, titleSticker).width
+    drawLeftText(measurer, title, titleSticker, 34f, 64f)
+    val district =
+        Microgames.plans.entries
+            .first { results.game in it.value.pool }
+            .key
+    val gameName = Labels.microgame(results.game)
+    val gameSticker = bold.copy(fontSize = 22f, fill = districtText(district))
+    val gameWidth = measureSticker(measurer, gameName, gameSticker).width + 36f
+    val pillLeft = 34f + titleWidth + 22f
+    drawRoundRect(Palette.Ink, Offset(pillLeft, 40f), Size(gameWidth, 50f), CornerRadius(12f))
+    inkRect(pillLeft, 34f, gameWidth, 50f, districtFill(district), 5f, radius = 12f)
+    drawSticker(measurer, gameName, gameSticker, Offset(pillLeft + gameWidth / 2f, 59f))
     drawLeftText(
         measurer,
-        Labels.Party.roundTitle(results.round + 1),
-        Sticker(type.display, 70f, Palette.Cream, outline = 14f, shadow = 8f),
-        60f,
-        80f,
+        Labels.Party.ofRounds(results.rounds),
+        bold.copy(fontSize = 22f),
+        pillLeft + gameWidth + 18f,
+        61f,
     )
-    val best = (results.gains.maxOfOrNull { it.points } ?: 0).coerceAtLeast(1)
-    results.gains.forEachIndexed { index, gain ->
-        val player = results.players.first { it.id == gain.playerId }
-        val width = 220f + 440f * gain.points / best
-        val top = 150f + index * 66f
-        inkRect(60f, top, width, 52f, player.color.fill(), 6f, radius = 12f)
+    val panel = Rect(40f, 130f, 800f, 550f)
+    drawRoundRect(Palette.Ink, panel.topLeft + Offset(10f, 14f), panel.size, CornerRadius(28f))
+    inkRect(panel.left, panel.top, panel.width, panel.height, Palette.Paper, 9f, radius = 28f)
+    val places = Party.places(results.players)
+    val step = minOf(92f, 380f / results.players.size.coerceAtLeast(1))
+    val bestGain = (results.gains.maxOfOrNull { it.points } ?: 0).coerceAtLeast(1)
+    val big = Sticker(type.display, if (step < 70f) 30f else 40f, Palette.Ink, outline = 0f, shadow = 0f)
+    results.players.forEachIndexed { index, player ->
+        val y = panel.top + 30f + step / 2f + index * step
+        val place = places.getValue(player.id)
+        drawSticker(measurer, place.toString(), big, Offset(92f, y))
+        drawPartyCursor(Offset(132f, y - 26f), 52f, player.color, face = false)
+        drawLeftText(measurer, player.name, bold, 185f, y)
+        val gain = results.gains.firstOrNull { it.playerId == player.id }?.points ?: 0
+        val barWidth = 60f + 210f * gain / bestGain
+        inkRect(320f, y - 20f, barWidth, 40f, player.color.fill(), 5f, radius = 12f)
+        drawLeftText(measurer, Labels.Party.roundPoints(gain), bold.copy(fontSize = 18f), 334f, y)
+        val total = Labels.Party.total(player.score)
+        val totalWidth = measureSticker(measurer, total, big).width
+        drawSticker(measurer, total, big, Offset(733f - totalWidth / 2f, y))
+        val before = view.placesBefore[player.id]
+        if (results.round > 0 && before != null && before != place) {
+            val up = before > place
+            val arrow =
+                Path().apply {
+                    if (up) {
+                        moveTo(755f, y - 6f)
+                        lineTo(763f, y + 6f)
+                        lineTo(747f, y + 6f)
+                    } else {
+                        moveTo(755f, y + 6f)
+                        lineTo(763f, y - 6f)
+                        lineTo(747f, y - 6f)
+                    }
+                    close()
+                }
+            drawPath(arrow, if (up) Palette.Board else Palette.GlitchPink)
+        }
+    }
+    val failed = results.gains.none { it.outcome == Outcome.Won }
+    drawKompyFigure(Offset(1065f, 560f), 0.82f, if (failed) KompyFace.Shocked else KompyFace.Cheer)
+    drawBubble(measurer, view.comment, bold, 843f, 150f, 400f, tailX = 1020f)
+    val seconds = ((view.nextAtMillis - nowMillis + 999) / 1000).coerceIn(1, 5).toInt()
+    val countdown = if (results.last) Labels.Party.finalResults(seconds) else Labels.Party.nextRound(seconds)
+    val pill = Sticker(type.display, 30f, Palette.Cream, outline = 0f, shadow = 0f)
+    val width = measureSticker(measurer, countdown, pill).width + 48f
+    drawRoundRect(Palette.Ink, Offset(40f, 600f), Size(width, 56f), CornerRadius(28f))
+    drawSticker(measurer, countdown, pill, Offset(40f + width / 2f, 628f))
+}
+
+private fun DrawScope.drawHostPodium(
+    viewport: Viewport,
+    players: List<PartyPlayer>,
+    measurer: TextMeasurer,
+    type: GameType,
+) {
+    drawPartyBackdrop(viewport, Palette.BitsyYellow)
+    val places = Party.places(players)
+    val ranked = players.sortedByDescending { it.score }
+    val winner = ranked.firstOrNull()?.name.orEmpty()
+    drawSticker(
+        measurer,
+        Labels.Party.wins(winner),
+        Sticker(type.display, 96f, Palette.Cream, outline = 18f, shadow = 10f),
+        Offset(640f, 78f),
+    )
+    val bold = Sticker(type.body, 26f, Palette.Ink, outline = 0f, shadow = 0f, weight = FontWeight.ExtraBold)
+    val blocks =
+        listOf(
+            Rect(470f, 320f, 710f, 580f) to Palette.KompyLime,
+            Rect(230f, 380f, 470f, 580f) to Palette.Case,
+            Rect(710f, 440f, 950f, 580f) to Palette.SchedOrange,
+        )
+    ranked.take(3).forEachIndexed { index, player ->
+        val (block, fill) = blocks[index]
+        inkRect(block.left, block.top, block.width, block.height, fill, 9f)
+        val place = places.getValue(player.id)
+        drawSticker(
+            measurer,
+            place.toString(),
+            Sticker(type.display, 96f, Palette.Ink, outline = 0f, shadow = 0f),
+            Offset(
+                block.center.x,
+                block.top + 80f,
+            ),
+        )
+        drawPartyCursor(Offset(block.center.x - 28f, block.top - 175f), 80f, player.color, face = false)
+        drawSticker(measurer, player.name, bold, Offset(block.center.x, block.top - 66f))
+        drawSticker(measurer, Labels.Party.total(player.score), bold, Offset(block.center.x, block.top - 30f))
+    }
+    val others = ranked.drop(3)
+    if (others.isNotEmpty()) {
+        val list = Rect(990f, 200f, 1240f, 220f + 60f + others.size * 44f)
+        drawRoundRect(Palette.Ink, list.topLeft + Offset(10f, 12f), list.size, CornerRadius(24f))
+        inkRect(list.left, list.top, list.width, list.height, Palette.Paper, 8f, radius = 24f)
         drawLeftText(
             measurer,
-            Labels.Party.gain(player.name, gain.points),
-            Sticker(type.body, 26f, Palette.Ink, outline = 0f, shadow = 0f, weight = FontWeight.ExtraBold),
-            80f,
-            top + 27f,
+            Labels.Party.EVERYONE_ELSE,
+            bold.copy(fontSize = 18f, fill = Palette.TraceDead),
+            1014f,
+            240f,
         )
+        others.forEachIndexed { index, player ->
+            val y = 285f + index * 44f
+            drawPartyCursor(Offset(1014f, y - 18f), 32f, player.color, face = false)
+            drawLeftText(
+                measurer,
+                Labels.Party.everyoneElse(places.getValue(player.id), player.name),
+                bold.copy(fontSize = 20f),
+                1054f,
+                y,
+            )
+            val total = Labels.Party.total(player.score)
+            drawSticker(
+                measurer,
+                total,
+                bold.copy(fontSize = 20f),
+                Offset(1216f - measureSticker(measurer, total, bold.copy(fontSize = 20f)).width / 2f, y),
+            )
+        }
     }
-    val bubble = Rect(820f, 190f, 1220f, 420f)
-    drawRoundRect(Palette.Ink, bubble.topLeft + Offset(0f, 10f), bubble.size, CornerRadius(26f))
-    inkRect(bubble.left, bubble.top, bubble.width, bubble.height, Palette.Cream, 7f, radius = 26f)
-    drawRichParagraph(
-        measurer,
-        view.comment,
-        Sticker(type.body, 28f, Palette.Ink, outline = 0f, shadow = 0f, weight = FontWeight.ExtraBold),
-        Offset(bubble.left + 28f, bubble.top + 26f),
-        bubble.width - 56f,
-        lineHeight = 1.2f,
-    )
-    inkRect(940f, 450f, 150f, 120f, Palette.Case, Ink.BOLD, radius = 20f)
-    inkRect(958f, 466f, 114f, 76f, Palette.KompyLime, 6f, radius = 12f)
-    inkCircle(996f, 498f, 7f, Palette.Ink, 0f)
-    inkCircle(1034f, 498f, 7f, Palette.Ink, 0f)
+    drawKompyFigure(Offset(115f, 440f), 0.5f, KompyFace.Cheer)
+    drawBubble(measurer, PartyLines.podiumLine(winner), bold.copy(fontSize = 20f), 30f, 150f, 260f, tailX = null)
 }
 
 @Composable
@@ -532,7 +852,7 @@ fun PartyPhoneScene(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val holder = viewModel(key = "party-phone-$runKey") { PartyPhoneHolder(playerId, name) }
+    val holder = viewModel(key = "party-phone-$runKey") { PartyPhoneHolder(playerId, name, Random.Default) }
     val state by holder.state.collectAsStateWithLifecycle()
     val measurer = rememberTextMeasurer()
     val type = LocalGameType.current
@@ -575,7 +895,7 @@ fun PartyPhoneScene(
                             drawPhoneCard(
                                 viewport,
                                 me(view.players, playerId),
-                                Labels.Party.lobbyRounds(view.rounds),
+                                Labels.Party.lobbyRounds(view.settings.rounds),
                                 null,
                                 measurer,
                                 type,
@@ -597,6 +917,10 @@ fun PartyPhoneScene(
 
                         is PhoneView.Results -> {
                             drawPhoneResults(viewport, view, playerId, measurer, type)
+                        }
+
+                        is PhoneView.Podium -> {
+                            drawPhonePodium(viewport, view.players, playerId, measurer, type)
                         }
                     }
                 }
@@ -631,7 +955,7 @@ fun PartyPhoneScene(
                     )
                 }
 
-                PhoneView.Connecting, is PhoneView.Playing, is PhoneView.Results -> {
+                PhoneView.Connecting, is PhoneView.Playing, is PhoneView.Results, is PhoneView.Podium -> {
                     Unit
                 }
             }
@@ -714,6 +1038,18 @@ private fun JoinFields(
         onClick = holder::onJoin,
         primary = form.code.length == 4 && form.name.isNotBlank(),
     )
+    StickerTile(bounds = diceBounds, radius = 14f, viewport = viewport, onClick = { onName(holder.onDice()) }) {
+        inkRect(
+            diceBounds.left,
+            diceBounds.top,
+            diceBounds.width,
+            diceBounds.height,
+            Palette.Cream,
+            Ink.BOLD,
+            radius = 14f,
+        )
+        diePips.forEach { pip -> drawCircle(Palette.Ink, 6f, diceBounds.topLeft + pip) }
+    }
 }
 
 private fun DrawScope.drawJoinForm(
@@ -872,9 +1208,43 @@ private fun DrawScope.drawPhoneResults(
     type: GameType,
 ) {
     val results = view.results
-    val ranked = results.players.sortedByDescending { it.score }
     val me = results.players.firstOrNull { it.id == playerId }
-    val place = ranked.indexOfFirst { it.id == playerId } + 1
-    val standing = me?.let { Labels.Party.standing(place, it.score) }
+    val place = Party.places(results.players)[playerId] ?: results.players.size
+    val gain = results.gains.firstOrNull { it.playerId == playerId }?.points ?: 0
+    val standing = me?.let { Labels.Party.roundStanding(place, gain, it.score) }
     drawPhoneCard(viewport, me, Labels.Party.round(results.round + 1, results.rounds), standing, measurer, type)
+}
+
+private fun DrawScope.drawPhonePodium(
+    viewport: Viewport,
+    players: List<PartyPlayer>,
+    playerId: String,
+    measurer: TextMeasurer,
+    type: GameType,
+) {
+    drawRect(Palette.BitsyYellow, viewport.screen.topLeft, viewport.screen.size)
+    val me = players.firstOrNull { it.id == playerId }
+    drawPartyCursor(Offset(40f, 90f), 330f, me?.color ?: CursorColor.Lime, face = true)
+    drawLeftText(
+        measurer,
+        me?.name.orEmpty(),
+        Sticker(type.display, 60f, Palette.Cream, outline = 12f, shadow = 6f),
+        300f,
+        190f,
+    )
+    val place = Party.places(players)[playerId] ?: players.size
+    drawLeftText(
+        measurer,
+        Labels.Party.placed(place),
+        Sticker(type.display, 76f, Palette.Ink, outline = 0f, shadow = 0f),
+        300f,
+        300f,
+    )
+    drawLeftText(
+        measurer,
+        Labels.Party.WAITING,
+        Sticker(type.body, 28f, Palette.Ink, outline = 0f, shadow = 0f, weight = FontWeight.ExtraBold),
+        300f,
+        390f,
+    )
 }

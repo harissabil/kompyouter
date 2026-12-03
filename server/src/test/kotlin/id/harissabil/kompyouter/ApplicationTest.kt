@@ -50,7 +50,7 @@ class ApplicationTest {
             application { module(webRoot = null) }
             val client = party()
             val host = client.webSocketSession("/party/host")
-            host.say(ClientMessage.Host(rounds = 5, districts = listOf(District.SiliconStreet)))
+            host.say(ClientMessage.Host(listOf(District.SiliconStreet)))
             val code = assertIs<ServerMessage.Lobby>(host.hear()).code
             val phone = client.webSocketSession("/party/${code.lowercase()}")
             phone.say(ClientMessage.Join("phone-1", "Rina", CursorColor.Pink))
@@ -77,7 +77,7 @@ class ApplicationTest {
             stray.say(ClientMessage.Join("p", "Sari", CursorColor.Blue))
             assertEquals(ServerMessage.Refused(JoinRefusal.NoRoom), stray.hear())
             val host = client.webSocketSession("/party/host")
-            host.say(ClientMessage.Host(rounds = 10, districts = emptyList()))
+            host.say(ClientMessage.Host(emptyList()))
             val code = assertIs<ServerMessage.Lobby>(host.hear()).code
             val phone = client.webSocketSession("/party/$code")
             phone.say(ClientMessage.Join("p", "Sari", CursorColor.Blue))

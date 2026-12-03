@@ -13,6 +13,16 @@ import kotlinx.serialization.json.Json
 enum class CursorColor { Lime, Pink, Blue, Yellow, Orange, Purple, Teal, Cream }
 
 @Serializable
+enum class PartySpeed { Chill, Normal, Spicy }
+
+@Serializable
+data class MatchSettings(
+    val rounds: Int,
+    val speed: PartySpeed,
+    val districts: List<District>,
+)
+
+@Serializable
 data class PartyPlayer(
     val id: String,
     val name: String,
@@ -37,8 +47,13 @@ sealed interface ClientMessage {
     @Serializable
     @SerialName("host")
     data class Host(
-        val rounds: Int,
-        val districts: List<District>,
+        val unlocked: List<District>,
+    ) : ClientMessage
+
+    @Serializable
+    @SerialName("settings")
+    data class Settings(
+        val settings: MatchSettings,
     ) : ClientMessage
 
     @Serializable
@@ -58,6 +73,10 @@ sealed interface ClientMessage {
     data object Start : ClientMessage
 
     @Serializable
+    @SerialName("playAgain")
+    data object PlayAgain : ClientMessage
+
+    @Serializable
     @SerialName("result")
     data class Result(
         val round: Int,
@@ -72,7 +91,8 @@ sealed interface ServerMessage {
     @SerialName("lobby")
     data class Lobby(
         val code: String,
-        val rounds: Int,
+        val settings: MatchSettings,
+        val unlocked: List<District>,
         val players: List<PartyPlayer>,
     ) : ServerMessage
 
@@ -80,7 +100,7 @@ sealed interface ServerMessage {
     @SerialName("round")
     data class RoundStart(
         val round: Int,
-        val rounds: Int,
+        val settings: MatchSettings,
         val game: MicrogameId,
         val seed: Long,
         val inMillis: Long,
@@ -98,7 +118,18 @@ sealed interface ServerMessage {
     data class RoundResults(
         val round: Int,
         val rounds: Int,
+        val game: MicrogameId,
         val gains: List<RoundGain>,
+        val players: List<PartyPlayer>,
+        val nextInMillis: Long,
+    ) : ServerMessage {
+        val last: Boolean
+            get() = round + 1 >= rounds
+    }
+
+    @Serializable
+    @SerialName("podium")
+    data class Podium(
         val players: List<PartyPlayer>,
     ) : ServerMessage
 

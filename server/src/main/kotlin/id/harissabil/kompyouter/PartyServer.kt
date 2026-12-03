@@ -55,7 +55,28 @@ class PartyServer(
         try {
             for (frame in session.incoming) {
                 val message = (frame as? Frame.Text)?.readText()?.let(PartyJson::decodeClient)
-                if (message is ClientMessage.Start) lock.withLock { apply(room, Party.start(room.state, clock())) }
+                when (message) {
+                    ClientMessage.Start -> {
+                        lock.withLock { apply(room, Party.start(room.state, clock())) }
+                    }
+
+                    ClientMessage.PlayAgain -> {
+                        lock.withLock { apply(room, Party.playAgain(room.state)) }
+                    }
+
+                    is ClientMessage.Settings -> {
+                        lock.withLock {
+                            apply(
+                                room,
+                                Party.settings(room.state, message.settings),
+                            )
+                        }
+                    }
+
+                    is ClientMessage.Host, is ClientMessage.Join, ClientMessage.Ready, is ClientMessage.Result, null -> {
+                        Unit
+                    }
+                }
             }
         } finally {
             lock.withLock {
@@ -103,7 +124,7 @@ class PartyServer(
                         lock.withLock { apply(room, Party.ready(room.state, join.playerId)) }
                     }
 
-                    is ClientMessage.Host, is ClientMessage.Join, ClientMessage.Start, null -> {
+                    is ClientMessage.Host, is ClientMessage.Join, ClientMessage.Start, ClientMessage.PlayAgain, is ClientMessage.Settings, null -> {
                         Unit
                     }
                 }

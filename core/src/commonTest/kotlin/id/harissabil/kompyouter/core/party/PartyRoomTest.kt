@@ -2,9 +2,11 @@ package id.harissabil.kompyouter.core.party
 
 import id.harissabil.kompyouter.core.game.District
 import id.harissabil.kompyouter.core.game.Level
+import id.harissabil.kompyouter.core.game.MicrogameId
 import id.harissabil.kompyouter.core.game.Outcome
 import id.harissabil.kompyouter.core.microgames.Microgames
 import id.harissabil.kompyouter.core.story.Labels
+import id.harissabil.kompyouter.core.story.PartyLines
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,7 +18,7 @@ class PartyRoomTest {
         Party.open(
             "K7QX",
             seed = 42,
-            ClientMessage.Host(rounds = 10, districts = listOf(District.SiliconStreet)),
+            ClientMessage.Host(listOf(District.SiliconStreet)),
         )
 
     private fun PartyRoom.with(vararg names: String): PartyRoom =
@@ -122,19 +124,37 @@ class PartyRoomTest {
     }
 
     @Test
-    fun tempoRisesEveryThreeRoundsUpToOnePointFiveAndTheSecondHalfIsLevelTwo() {
+    fun speedPresetsSetTheTempoRangeAndLevels() {
+        fun speeds(speed: PartySpeed) = (0 until 10).map { Party.tempo(speed, it).speed }
+        assertEquals(listOf(1f, 1f, 1f, 1.25f, 1.25f, 1.25f, 1.5f, 1.5f, 1.5f, 1.5f), speeds(PartySpeed.Chill))
         assertEquals(
-            listOf(1f, 1f, 1f, 1.25f, 1.25f, 1.25f, 1.5f, 1.5f, 1.5f, 1.5f),
-            (0 until 10).map {
-                Party.tempo(it).speed
+            listOf(1.25f, 1.25f, 1.25f, 1.5f, 1.5f, 1.5f, 1.75f, 1.75f, 1.75f, 1.75f),
+            speeds(PartySpeed.Normal),
+        )
+        assertEquals(listOf(1.5f, 1.5f, 1.5f, 1.75f, 1.75f, 1.75f, 2f, 2f, 2f, 2f), speeds(PartySpeed.Spicy))
+        assertEquals(
+            listOf(Level.One, Level.One, Level.Two, Level.Two),
+            listOf(0, 4, 5, 9).map {
+                Party.level(PartySpeed.Chill, it, 10)
             },
         )
-        assertEquals(listOf(Level.One, Level.One, Level.Two, Level.Two), listOf(0, 4, 5, 9).map { Party.level(it, 10) })
+        assertEquals(
+            listOf(Level.One, Level.One, Level.Two, Level.Two),
+            listOf(0, 1, 2, 9).map {
+                Party.level(PartySpeed.Normal, it, 10)
+            },
+        )
+        assertEquals(
+            listOf(Level.Two, Level.Two, Level.Three, Level.Three),
+            listOf(0, 6, 7, 9).map {
+                Party.level(PartySpeed.Spicy, it, 10)
+            },
+        )
     }
 
     @Test
     fun theSameRoomSeedGivesTheSameRoundsAndCodesUseNoLookalikes() {
-        val other = Party.open("ABCD", seed = 42, ClientMessage.Host(10, listOf(District.SiliconStreet)))
+        val other = Party.open("ABCD", seed = 42, ClientMessage.Host(listOf(District.SiliconStreet)))
         assertEquals((0 until 5).map { Party.game(room, it, null) }, (0 until 5).map { Party.game(other, it, null) })
         assertEquals(Party.roundSeed(room, 3), Party.roundSeed(other, 3))
         repeat(200) { seed ->
@@ -148,7 +168,15 @@ class PartyRoomTest {
     fun messagesSurviveTheWireAndBrokenInputIsRejected() {
         val message = ClientMessage.Join("p1", "Rina", CursorColor.Pink)
         assertEquals(message, PartyJson.decodeClient(PartyJson.encode(message)))
-        val results = ServerMessage.RoundResults(0, 10, listOf(RoundGain("p1", Outcome.Won, 420)), emptyList())
+        val results =
+            ServerMessage.RoundResults(
+                0,
+                10,
+                MicrogameId.BitFlip,
+                listOf(RoundGain("p1", Outcome.Won, 420)),
+                emptyList(),
+                5_000,
+            )
         assertEquals(results, PartyJson.decodeServer(PartyJson.encode(results)))
         assertEquals(null, PartyJson.decodeClient("""{"type":"join","name":3}"""))
         assertEquals(null, PartyJson.decodeClient("not json"))
@@ -166,9 +194,127 @@ class PartyRoomTest {
 
     @Test
     fun standingsReadNaturally() {
-        assertEquals("1st place, 420 pts", Labels.Party.standing(1, 420))
-        assertEquals("2nd place, 1,240 pts", Labels.Party.standing(2, 1_240))
-        assertEquals("3rd place, 0 pts", Labels.Party.standing(3, 0))
-        assertEquals("8th place, 12,000 pts", Labels.Party.standing(8, 12_000))
+        assertEquals("1st place · +420 · 420 pts", Labels.Party.roundStanding(1, 420, 420))
+        assertEquals("2nd place · +0 · 1,240 pts", Labels.Party.roundStanding(2, 0, 1_240))
+        assertEquals("3rd place · +100 · 0 pts", Labels.Party.roundStanding(3, 100, 0))
+        assertEquals("You placed 11th!", Labels.Party.placed(11))
+        assertEquals("12,000", Labels.Party.total(12_000))
+    }
+
+    private fun PartyRoom.playOut(nowMillis: Long): Step {
+        var step = Party.start(this, nowMillis)
+        var now = nowMillis
+        while (step.room.phase != PartyPhase.Podium) {
+            now += 1_000
+            val phase = step.room.phase
+            step =
+                if (phase is PartyPhase.Playing && now >= phase.startsAtMillis) {
+                    step.room.players.fold(Step(step.room, emptyList())) { current, player ->
+                        Party.result(
+                            current.room,
+                            player.id,
+                            ClientMessage.Result(phase.round, Outcome.Won, 1_000),
+                            now,
+                        )
+                    }
+                } else {
+                    Party.tick(step.room, now)
+                }
+        }
+        return step
+    }
+
+    @Test
+    fun theLastResultsCountDownToThePodiumAndPlayAgainReturnsToTheLobbyReady() {
+        val five =
+            Party
+                .settings(
+                    room.with("Rina", "Bayu"),
+                    MatchSettings(5, PartySpeed.Chill, listOf(District.SiliconStreet)),
+                ).room
+        val podium = five.playOut(0)
+        assertIs<ServerMessage.Podium>(podium.out.single().message)
+        val again = Party.playAgain(podium.room)
+        assertEquals(PartyPhase.Lobby, again.room.phase)
+        assertEquals(listOf(0, 0), again.room.players.map { it.score })
+        assertTrue(again.room.players.all { it.ready })
+        assertEquals(5, again.room.settings.rounds)
+        val late =
+            Party
+                .join(podium.room, ClientMessage.Join("new", "Sari", CursorColor.Pink))
+                .out
+                .single()
+                .message
+        assertEquals(ServerMessage.Refused(JoinRefusal.Started), late)
+        assertIs<ServerMessage.Lobby>(
+            Party
+                .join(again.room, ClientMessage.Join("new", "Sari", CursorColor.Pink))
+                .out
+                .single()
+                .message,
+        )
+    }
+
+    @Test
+    fun resultsAlwaysCarryACountdownAndKnowWhenTheyAreTheLast() {
+        val one =
+            Party
+                .settings(
+                    room.with("Rina"),
+                    MatchSettings(5, PartySpeed.Normal, listOf(District.SiliconStreet)),
+                ).room
+        val started = Party.start(one, 0).room
+        val message =
+            Party
+                .result(started, "p0", ClientMessage.Result(0, Outcome.Won, 1_000), 4_000)
+                .out
+                .last()
+                .message
+        val results = assertIs<ServerMessage.RoundResults>(message)
+        assertEquals(Party.RESULTS_MILLIS, results.nextInMillis)
+        assertEquals(false, results.last)
+        assertEquals(true, results.copy(round = 4).last)
+    }
+
+    @Test
+    fun settingsOnlyChangeInTheLobbyAndKeepAtLeastOneUnlockedDistrict() {
+        val host = Party.open("ABCD", 1, ClientMessage.Host(listOf(District.SiliconStreet, District.OsDiner)))
+        assertEquals(
+            MatchSettings(10, PartySpeed.Normal, listOf(District.SiliconStreet, District.OsDiner)),
+            host.settings,
+        )
+        val picked =
+            Party
+                .settings(
+                    host,
+                    MatchSettings(15, PartySpeed.Spicy, listOf(District.OsDiner, District.CodeLibrary)),
+                ).room
+        assertEquals(MatchSettings(15, PartySpeed.Spicy, listOf(District.OsDiner)), picked.settings)
+        assertEquals(picked, Party.settings(picked, MatchSettings(15, PartySpeed.Spicy, emptyList())).room)
+        assertEquals(picked, Party.settings(picked, MatchSettings(7, PartySpeed.Spicy, listOf(District.OsDiner))).room)
+        val playing = Party.start(picked.with("Rina"), 0)
+        assertEquals(
+            playing.room,
+            Party.settings(playing.room, MatchSettings(5, PartySpeed.Chill, listOf(District.OsDiner))).room,
+        )
+        val round = assertIs<ServerMessage.RoundStart>(playing.out.single().message)
+        assertEquals(PartySpeed.Spicy, round.settings.speed)
+        assertTrue(round.game in Microgames.plans.getValue(District.OsDiner).pool)
+    }
+
+    @Test
+    fun tiesSharePlacesAndNamesStayUnique() {
+        val players =
+            listOf(300, 500, 300, 100).mapIndexed {
+                index,
+                score,
+                ->
+                PartyPlayer("p$index", "n$index", CursorColor.Lime, score, true)
+            }
+        assertEquals(mapOf("p0" to 2, "p1" to 1, "p2" to 2, "p3" to 4), Party.places(players))
+        assertEquals("Rina2", Party.uniqueName("Rina", setOf("Rina")))
+        assertEquals("Spaceba2", Party.uniqueName("Spacebar", PartyLines.diceNames.toSet()))
+        assertEquals("Bitbot", Party.uniqueName("Pixel", setOf("Pixel")))
+        assertEquals(listOf("Rina", "Rina2"), room.with("Rina", "Rina").players.map { it.name })
     }
 }
