@@ -372,7 +372,7 @@ private fun LobbySettings(
     val measurer = rememberTextMeasurer()
     val label = Sticker(type.body, 20f, Palette.Ink, outline = 0f, shadow = 0f, weight = FontWeight.ExtraBold)
     Party.roundChoices.forEachIndexed { index, rounds ->
-        val bounds = Rect(SEGMENT_LEFT + index * 50f, 376f, SEGMENT_LEFT + 50f + index * 50f, 420f)
+        val bounds = Rect(SEGMENT_LEFT + index * 56f, 378f, SEGMENT_LEFT + 50f + index * 56f, 418f)
         StickerTile(bounds = bounds, radius = 12f, viewport = viewport, onClick = { holder.onRounds(rounds) }) {
             drawSegment(bounds, rounds.toString(), rounds == settings.rounds, label, measurer)
         }
@@ -380,11 +380,11 @@ private fun LobbySettings(
     var left = SEGMENT_LEFT
     PartySpeed.entries.forEach { speed ->
         val width = speedWidths.getValue(speed)
-        val bounds = Rect(left, 424f, left + width, 468f)
+        val bounds = Rect(left, 426f, left + width, 466f)
         StickerTile(bounds = bounds, radius = 12f, viewport = viewport, onClick = { holder.onSpeed(speed) }) {
             drawSegment(bounds, Labels.Party.speed(speed), speed == settings.speed, label, measurer)
         }
-        left += width
+        left += width + 6f
     }
     left = SEGMENT_LEFT
     District.entries.forEach { district ->
@@ -407,14 +407,15 @@ private fun DrawScope.drawSegment(
     label: Sticker,
     measurer: TextMeasurer,
 ) {
-    if (chosen) {
-        drawRoundRect(
-            Palette.Ink,
-            bounds.topLeft + Offset(4f, 4f),
-            Size(bounds.width - 8f, bounds.height - 8f),
-            CornerRadius(10f),
-        )
-    }
+    inkRect(
+        bounds.left,
+        bounds.top,
+        bounds.width,
+        bounds.height,
+        if (chosen) Palette.Ink else Palette.Paper,
+        4f,
+        radius = 10f,
+    )
     drawSticker(measurer, text, label.copy(fill = if (chosen) Palette.Cream else Palette.Ink), bounds.center)
 }
 
@@ -561,8 +562,6 @@ private fun DrawScope.drawHostLobby(
     listOf(Labels.Party.ROUNDS to 398f, Labels.Party.SPEED to 446f, Labels.Party.GAMES to 494f).forEach { (text, y) ->
         drawLeftText(measurer, text, bold.copy(fontSize = 20f), 64f, y)
     }
-    inkRect(SEGMENT_LEFT - 4f, 372f, 158f, 52f, Palette.Paper, 5f, radius = 14f)
-    inkRect(SEGMENT_LEFT - 4f, 420f, speedWidths.values.sum() + 8f, 52f, Palette.Paper, 5f, radius = 14f)
     drawLeftText(
         measurer,
         Labels.Party.LOCKED_HINT,
