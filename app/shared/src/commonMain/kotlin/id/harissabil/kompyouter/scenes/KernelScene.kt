@@ -50,6 +50,7 @@ import id.harissabil.kompyouter.core.game.KernelBeat
 import id.harissabil.kompyouter.core.game.KernelPanic
 import id.harissabil.kompyouter.core.game.KernelPhase
 import id.harissabil.kompyouter.core.game.Outcome
+import id.harissabil.kompyouter.core.game.QuitTarget
 import id.harissabil.kompyouter.core.game.ScenePoint
 import id.harissabil.kompyouter.core.story.Labels
 import id.harissabil.kompyouter.core.story.Line
@@ -214,6 +215,7 @@ private fun KernelContent(
             Overlay.Paused, Overlay.ConfirmQuit -> {
                 PauseOverlay(
                     overlay = state.overlay,
+                    quitTo = QuitTarget.Map,
                     viewport = viewport,
                     dropProgress = 1f,
                     firstFocus = remember { FocusRequester() },
@@ -319,6 +321,7 @@ private fun DrawScope.drawKernel(
                                 measurer,
                                 type,
                                 reduceMotion,
+                                hud = true,
                             )
                         }
                     }

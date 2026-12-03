@@ -641,7 +641,7 @@ private fun DrawScope.drawHostRound(
             Party.level(start.settings.speed, start.round, start.settings.rounds),
         )
     val sinceStart = (nowMillis - view.startsAtMillis).coerceAtLeast(0)
-    drawMicrogame(play, viewport, sinceStart, null, measurer, type, reduceMotion)
+    drawMicrogame(play, viewport, sinceStart, null, measurer, type, reduceMotion, hud = true)
     val left = (play.durationMillis - sinceStart).coerceAtLeast(0)
     val frame = FrameState(Labels.command(play), sinceStart, left.toFloat() / play.durationMillis, left, result = null)
     drawMicrogameFrame(frame, viewport, measurer, type, reduceMotion) { drawHostIcon(hostIconFor(start.game), it) }
@@ -1161,7 +1161,7 @@ private fun DrawScope.drawPhoneRound(
 ) {
     val play = view.play
     val sinceStart = (nowMillis - view.startsAtMillis).coerceAtLeast(0)
-    drawMicrogame(play, viewport, play.elapsedMillis, drag, measurer, type, reduceMotion)
+    drawMicrogame(play, viewport, play.elapsedMillis, drag, measurer, type, reduceMotion, hud = true)
     if (nowMillis >= view.startsAtMillis) {
         val left = (play.durationMillis - play.elapsedMillis).coerceAtLeast(0)
         val frame =

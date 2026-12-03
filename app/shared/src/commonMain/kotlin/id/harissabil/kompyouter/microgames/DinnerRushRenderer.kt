@@ -40,6 +40,7 @@ fun DrawScope.drawDinnerRush(
     idle: Long,
     measurer: TextMeasurer,
     type: GameType,
+    hud: Boolean,
 ) {
     val now = round.elapsedMillis
     drawDinerBackdrop(viewport.screen)
@@ -49,7 +50,7 @@ fun DrawScope.drawDinnerRush(
     drawDevice(Device.Phone, Offset(DinnerRush.phone.x, DinnerRush.phone.y), ringing?.left(now), idle)
     drawRegister(round, running?.takeIf { it.kind == RushEventKind.Thread }, now, idle, measurer, type)
     drawKitchen(round.kitchen, now, idle)
-    drawBossTag(viewport, measurer, type, Labels.microgame(MicrogameId.DinnerRush))
+    if (hud) drawBossTag(viewport, measurer, type, Labels.microgame(MicrogameId.DinnerRush))
 }
 
 private fun DrawScope.drawRegister(

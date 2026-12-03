@@ -69,4 +69,13 @@ class ArcadeTest {
             assertTrue(line.endsWith("."), "$game: $line")
         }
     }
+
+    @Test
+    fun quittingAnArcadeRunGoesBackToTheGalleryAndOtherRunsToTheMap() {
+        assertEquals(QuitTarget.Gallery, RunMode.Arcade(MicrogameId.Firewall).quitTarget)
+        assertEquals(
+            listOf(QuitTarget.Map, QuitTarget.Map),
+            listOf(RunMode.Story, RunMode.Endless).map { it.quitTarget },
+        )
+    }
 }

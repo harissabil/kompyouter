@@ -87,6 +87,8 @@ data class DistrictPlan(
     val boss: MicrogameId,
 )
 
+enum class QuitTarget { Map, Gallery }
+
 sealed interface RunMode {
     data object Story : RunMode
 
@@ -95,4 +97,11 @@ sealed interface RunMode {
     data class Arcade(
         val game: MicrogameId,
     ) : RunMode
+
+    val quitTarget: QuitTarget
+        get() =
+            when (this) {
+                Story, Endless -> QuitTarget.Map
+                is Arcade -> QuitTarget.Gallery
+            }
 }

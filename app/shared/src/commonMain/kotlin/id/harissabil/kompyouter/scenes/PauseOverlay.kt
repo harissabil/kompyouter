@@ -21,6 +21,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import id.harissabil.kompyouter.core.game.QuitTarget
 import id.harissabil.kompyouter.core.story.Labels
 import id.harissabil.kompyouter.input.arrowKeyFocus
 import id.harissabil.kompyouter.theme.LocalGameType
@@ -59,7 +60,10 @@ fun pauseChipBounds(safe: Rect): Rect =
         safe.top + CHIP_MARGIN + CHIP_HEIGHT,
     )
 
-fun menuButtons(overlay: Overlay): List<MenuButton> {
+fun menuButtons(
+    overlay: Overlay,
+    quitTo: QuitTarget,
+): List<MenuButton> {
     val entries =
         when (overlay) {
             Overlay.None -> {
@@ -70,14 +74,14 @@ fun menuButtons(overlay: Overlay): List<MenuButton> {
                 listOf(
                     Triple(MenuChoice.Resume, Labels.Pause.RESUME, Palette.KompyLime),
                     Triple(MenuChoice.Restart, Labels.Pause.RESTART, Palette.Cream),
-                    Triple(MenuChoice.Quit, Labels.Pause.QUIT, Palette.Cream),
+                    Triple(MenuChoice.Quit, Labels.Pause.quit(quitTo), Palette.Cream),
                 )
             }
 
             Overlay.ConfirmQuit -> {
                 listOf(
                     Triple(MenuChoice.KeepPlaying, Labels.Pause.KEEP_PLAYING, Palette.KompyLime),
-                    Triple(MenuChoice.ConfirmQuit, Labels.Pause.QUIT, Palette.GlitchPink),
+                    Triple(MenuChoice.ConfirmQuit, Labels.Pause.quit(quitTo), Palette.GlitchPink),
                 )
             }
         }
@@ -117,6 +121,7 @@ fun PauseChip(
 @Composable
 fun PauseOverlay(
     overlay: Overlay,
+    quitTo: QuitTarget,
     viewport: Viewport,
     dropProgress: Float,
     firstFocus: FocusRequester,
@@ -127,11 +132,11 @@ fun PauseOverlay(
         when (overlay) {
             Overlay.None -> return
             Overlay.Paused -> Labels.Pause.PAUSED
-            Overlay.ConfirmQuit -> Labels.Pause.QUIT_QUESTION
+            Overlay.ConfirmQuit -> Labels.Pause.quitQuestion(quitTo)
         }
     val type = LocalGameType.current
     val measurer = rememberTextMeasurer()
-    val buttons = menuButtons(overlay)
+    val buttons = menuButtons(overlay, quitTo)
     val titleCenterY = buttons.first().bounds.top - TITLE_GAP - titleSize(overlay) / 2
     Box(
         modifier.fillMaxSize().arrowKeyFocus(),

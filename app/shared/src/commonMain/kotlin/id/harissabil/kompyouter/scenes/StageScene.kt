@@ -244,6 +244,7 @@ private fun StageSceneContent(
             Overlay.Paused, Overlay.ConfirmQuit -> {
                 PauseOverlay(
                     overlay = overlay,
+                    quitTo = state.run.mode.quitTarget,
                     viewport = viewport,
                     dropProgress = drop.value,
                     firstFocus = menuFocus,
@@ -463,7 +464,7 @@ private fun DrawScope.drawPlay(
     type: GameType,
     reduceMotion: Boolean,
 ) {
-    drawMicrogame(play, viewport, effectsMillis, drag, measurer, type, reduceMotion)
+    drawMicrogame(play, viewport, effectsMillis, drag, measurer, type, reduceMotion, hud = true)
     val frame =
         FrameState(
             command = Labels.command(play),

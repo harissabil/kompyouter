@@ -36,6 +36,7 @@ fun DrawScope.drawInfiniteLoop(
     idle: Long,
     measurer: TextMeasurer,
     type: GameType,
+    hud: Boolean,
 ) {
     val now = round.elapsedMillis
     val fill = round.meter(now).coerceIn(0f, 1f)
@@ -113,13 +114,15 @@ fun DrawScope.drawInfiniteLoop(
             Offset(meter.center.x, meter.bottom + 26f),
         )
     }
-    val title =
-        Labels.Code.bossProgress(
-            Labels.microgame(MicrogameId.InfiniteLoop),
-            minOf(round.current + 1, round.loops.size),
-            round.loops.size,
-        )
-    drawBossTag(viewport, measurer, type, title)
+    if (hud) {
+        val title =
+            Labels.Code.bossProgress(
+                Labels.microgame(MicrogameId.InfiniteLoop),
+                minOf(round.current + 1, round.loops.size),
+                round.loops.size,
+            )
+        drawBossTag(viewport, measurer, type, title)
+    }
     round.loops.indices.forEach { index ->
         val color =
             when {

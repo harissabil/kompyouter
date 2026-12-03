@@ -548,7 +548,7 @@ fun App(
                         }
 
                         Scene.Credits -> {
-                            CreditsScene(onDone = { go(Scene.Map, back) })
+                            CreditsScene(onDone = { go(Scene.Title, back) })
                         }
                     }
                 }

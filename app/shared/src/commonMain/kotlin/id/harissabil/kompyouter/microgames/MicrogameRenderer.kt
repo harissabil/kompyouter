@@ -46,33 +46,34 @@ fun DrawScope.drawMicrogame(
     measurer: TextMeasurer,
     type: GameType,
     reduceMotion: Boolean,
+    hud: Boolean,
 ) {
     when (play) {
         is BitFlipPlay -> drawBitFlip(play.round, viewport.screen, effectsMillis, measurer, type)
         is GateKeeperPlay -> drawGateKeeper(play.round, viewport.screen, measurer, type)
         is ClockTickPlay -> drawClockTick(play.round, viewport.screen, measurer, type)
         is PixelMixPlay -> drawPixelMix(play.round, viewport.screen, measurer, type)
-        is FullAdderPlay -> drawFullAdder(play.round, viewport, measurer, type)
+        is FullAdderPlay -> drawFullAdder(play.round, viewport, measurer, type, hud)
         is CoreJugglePlay -> drawCoreJuggle(play.round, viewport.screen, effectsMillis)
         is LockItPlay -> drawLockIt(play.round, viewport.screen, effectsMillis, measurer, type)
         is InterruptPlay -> drawInterrupt(play.round, viewport.screen, effectsMillis)
         is UntanglePlay -> drawUntangle(play.round, viewport.screen, effectsMillis, measurer, type)
-        is DinnerRushPlay -> drawDinnerRush(play.round, viewport, effectsMillis, measurer, type)
+        is DinnerRushPlay -> drawDinnerRush(play.round, viewport, effectsMillis, measurer, type, hud)
         is PacketRushPlay -> drawPacketRush(play.round, viewport.screen, effectsMillis, reduceMotion)
         is FirewallPlay -> drawFirewall(play.round, viewport.screen, effectsMillis, reduceMotion)
         is LostPacketPlay -> drawLostPacket(play.round, viewport.screen, measurer, type)
         is NameLookupPlay -> drawNameLookup(play.round, viewport.screen, drag, measurer, type)
-        is TrafficJamPlay -> drawTrafficJam(play.round, viewport, effectsMillis, measurer, type, reduceMotion)
+        is TrafficJamPlay -> drawTrafficJam(play.round, viewport, effectsMillis, measurer, type, reduceMotion, hud)
         is SweepPlay -> drawSweep(play.round, viewport.screen, effectsMillis, measurer, type)
         is CacheCatchPlay -> drawCacheCatch(play.round, viewport.screen, measurer, type)
         is DefragPlay -> drawDefrag(play.round, viewport.screen, measurer, type)
         is StackTowerPlay -> drawStackTower(play.round, viewport.screen, effectsMillis, measurer, type)
-        is MemoryLeakPlay -> drawMemoryLeak(play.round, viewport, effectsMillis, measurer, type)
+        is MemoryLeakPlay -> drawMemoryLeak(play.round, viewport, effectsMillis, measurer, type, hud)
         is SameListPlay -> drawSameList(play.round, viewport.screen, measurer, type)
         is FindTheBugPlay -> drawFindTheBug(play.round, viewport.screen, measurer, type)
         is LoopCountPlay -> drawLoopCount(play.round, viewport.screen, effectsMillis, measurer, type)
         is MissingPiecePlay -> drawMissingPiece(play.round, viewport.screen, measurer, type)
-        is InfiniteLoopPlay -> drawInfiniteLoop(play.round, viewport, effectsMillis, measurer, type)
+        is InfiniteLoopPlay -> drawInfiniteLoop(play.round, viewport, effectsMillis, measurer, type, hud)
     }
 }
 

@@ -3,6 +3,7 @@ package id.harissabil.kompyouter.core.story
 import id.harissabil.kompyouter.core.game.District
 import id.harissabil.kompyouter.core.game.GlitchEffect
 import id.harissabil.kompyouter.core.game.MicrogameId
+import id.harissabil.kompyouter.core.game.QuitTarget
 import id.harissabil.kompyouter.core.kompydex.KompydexTab
 import id.harissabil.kompyouter.core.microgames.BitFlipPlay
 import id.harissabil.kompyouter.core.microgames.CacheCatchPlay
@@ -74,8 +75,19 @@ object Labels {
         const val PAUSED = "Paused"
         const val RESUME = "Resume"
         const val RESTART = "Restart"
-        const val QUIT = "Quit to map"
-        const val QUIT_QUESTION = "Quit to the map?"
+
+        fun quit(target: QuitTarget): String =
+            when (target) {
+                QuitTarget.Map -> "Quit to map"
+                QuitTarget.Gallery -> "Quit to gallery"
+            }
+
+        fun quitQuestion(target: QuitTarget): String =
+            when (target) {
+                QuitTarget.Map -> "Quit to the map?"
+                QuitTarget.Gallery -> "Quit to the gallery?"
+            }
+
         const val KEEP_PLAYING = "Keep playing"
     }
 

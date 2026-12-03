@@ -27,15 +27,18 @@ fun DrawScope.drawTrafficJam(
     measurer: TextMeasurer,
     type: GameType,
     reduceMotion: Boolean,
+    hud: Boolean,
 ) {
     drawBeltScene(round.houses, round.packets, round.elapsedMillis, viewport.screen, effectsMillis, reduceMotion)
-    val tally = Labels.Stage.jamTally(round.wrong, TrafficJam.WRONG_LIMIT, round.badIn)
-    val color = if (round.wrong > 0) Palette.GlitchPink else Palette.Cream
-    val text = Sticker(type.terminal, 30f, color, outline = 0f, shadow = 0f)
-    val size = measureSticker(measurer, tally, text)
-    drawRoundRect(Palette.Ink, Offset(80f, 520f), Size(size.width + 40f, 48f), CornerRadius(10f))
-    drawSticker(measurer, tally, text, Offset(100f + size.width / 2, 544f))
-    drawBossTag(viewport, measurer, type, Labels.microgame(MicrogameId.TrafficJam))
+    if (hud) {
+        val tally = Labels.Stage.jamTally(round.wrong, TrafficJam.WRONG_LIMIT, round.badIn)
+        val color = if (round.wrong > 0) Palette.GlitchPink else Palette.Cream
+        val text = Sticker(type.terminal, 30f, color, outline = 0f, shadow = 0f)
+        val size = measureSticker(measurer, tally, text)
+        drawRoundRect(Palette.Ink, Offset(80f, 520f), Size(size.width + 40f, 48f), CornerRadius(10f))
+        drawSticker(measurer, tally, text, Offset(100f + size.width / 2, 544f))
+        drawBossTag(viewport, measurer, type, Labels.microgame(MicrogameId.TrafficJam))
+    }
 }
 
 fun DrawScope.drawBossTag(

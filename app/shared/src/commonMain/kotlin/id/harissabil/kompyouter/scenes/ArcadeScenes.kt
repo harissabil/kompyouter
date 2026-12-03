@@ -276,6 +276,7 @@ fun ArcadeDetailScene(
                                     measurer,
                                     type,
                                     reduceMotion,
+                                    hud = false,
                                 )
                             }
                         }

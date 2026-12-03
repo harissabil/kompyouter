@@ -27,6 +27,7 @@ fun DrawScope.drawFullAdder(
     viewport: Viewport,
     measurer: TextMeasurer,
     type: GameType,
+    hud: Boolean,
 ) {
     drawSiliconBackdrop(viewport.screen)
     drawLedPanel(panel)
@@ -55,7 +56,7 @@ fun DrawScope.drawFullAdder(
     )
     val won = FullAdder.outcome(round) == Outcome.Won
     drawPanelFace(Offset(1010f, 260f), 0.83f, if (won) PanelFace.Calm else PanelFace.Alarm)
-    drawBossTag(viewport, measurer, type, Labels.microgame(MicrogameId.FullAdder))
+    if (hud) drawBossTag(viewport, measurer, type, Labels.microgame(MicrogameId.FullAdder))
 }
 
 private fun DrawScope.drawBitCell(

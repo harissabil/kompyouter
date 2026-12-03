@@ -41,6 +41,7 @@ fun DrawScope.drawMemoryLeak(
     idle: Long,
     measurer: TextMeasurer,
     type: GameType,
+    hud: Boolean,
 ) {
     drawChalkboard(viewport.screen)
     drawMeter(round, measurer, type)
@@ -76,7 +77,7 @@ fun DrawScope.drawMemoryLeak(
         drawEraser(middle + Offset(rub, 0f), -20f)
     }
     drawGaryBin(Offset(1222f, 390f), 0.6f)
-    drawBossTag(viewport, measurer, type, Labels.microgame(MicrogameId.MemoryLeak))
+    if (hud) drawBossTag(viewport, measurer, type, Labels.microgame(MicrogameId.MemoryLeak))
 }
 
 private fun DrawScope.drawMeter(
