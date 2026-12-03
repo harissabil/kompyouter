@@ -28,6 +28,8 @@ sealed interface StartPoint {
     data object Ending : StartPoint
 
     data object Credits : StartPoint
+
+    data object Remix : StartPoint
 }
 
 object StartPoints {
@@ -56,6 +58,7 @@ object StartPoints {
                     "kernel" -> StartPoint.Kernel(phase = null)
                     "ending" -> StartPoint.Ending
                     "credits" -> StartPoint.Credits
+                    "remix" -> StartPoint.Remix
                     else -> null
                 }
             }

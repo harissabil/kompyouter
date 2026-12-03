@@ -1,5 +1,6 @@
 package id.harissabil.kompyouter.theme
 
 interface SceneFlip {
-    val flipped: Boolean
+    val flipX: Boolean
+    val flipY: Boolean
 }

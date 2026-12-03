@@ -4,7 +4,7 @@ import id.harissabil.kompyouter.core.microgames.Microgames
 import id.harissabil.kompyouter.core.progress.SaveData
 
 object Arcade {
-    val tiles: Map<District, List<MicrogameId>> = Microgames.plans.mapValues { (_, plan) -> plan.pool + plan.boss }
+    val tiles: Map<District, List<MicrogameId>> = Microgames.plans.mapValues { (_, plan) -> plan.games }
 
     fun open(
         game: MicrogameId,

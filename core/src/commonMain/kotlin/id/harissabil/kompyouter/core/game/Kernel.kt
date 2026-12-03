@@ -1,21 +1,45 @@
 package id.harissabil.kompyouter.core.game
 
+import id.harissabil.kompyouter.core.microgames.Microgames
 import kotlin.random.Random
 
 enum class GlitchEffect {
+    Mirror,
     UpsideDown,
     ColourSwap,
     FakeButtons,
     Junk,
     ;
 
-    fun fairOn(district: District): Boolean =
+    fun fairOn(game: MicrogameId): Boolean =
         when (this) {
-            UpsideDown -> district != District.CodeLibrary
-            ColourSwap -> district == District.NetworkDocks
-            FakeButtons -> district == District.MemoryLane
-            Junk -> district == District.CodeLibrary
+            Mirror -> game !in readsInOrder && game != MicrogameId.Defrag
+            UpsideDown -> game !in readsInOrder
+            ColourSwap -> game in Microgames.plans.getValue(District.NetworkDocks).games
+            FakeButtons -> game in Microgames.plans.getValue(District.MemoryLane).games
+            Junk -> true
         }
+
+    fun fairOn(district: District): Boolean =
+        Microgames.plans
+            .getValue(district)
+            .games
+            .all(::fairOn)
+
+    private companion object {
+        val readsInOrder =
+            setOf(
+                MicrogameId.BitFlip,
+                MicrogameId.PixelMix,
+                MicrogameId.FullAdder,
+                MicrogameId.LostPacket,
+                MicrogameId.NameLookup,
+                MicrogameId.Sweep,
+                MicrogameId.CacheCatch,
+                MicrogameId.StackTower,
+                MicrogameId.MemoryLeak,
+            ) + Microgames.plans.getValue(District.CodeLibrary).games
+    }
 }
 
 sealed interface KernelPhase {

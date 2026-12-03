@@ -54,7 +54,8 @@ fun fakeButtons(id: MicrogameId): List<ScenePoint> = fakeSpots[id].orEmpty()
 
 private class EffectScope(
     private val base: DrawScope,
-    override val flipped: Boolean,
+    override val flipX: Boolean,
+    override val flipY: Boolean,
     private val swap: Pair<Color, Color>?,
 ) : DrawScope by base,
     SceneFlip {
@@ -172,16 +173,25 @@ fun DrawScope.drawWithEffect(
             drawScene()
         }
 
+        GlitchEffect.Mirror -> {
+            scale(-1f, 1f, Offset(STAGE_WIDTH / 2, STAGE_HEIGHT / 2)) {
+                EffectScope(this, flipX = true, flipY = false, swap = null).drawScene()
+            }
+        }
+
         GlitchEffect.UpsideDown -> {
-            scale(
-                1f,
-                -1f,
-                Offset(STAGE_WIDTH / 2, STAGE_HEIGHT / 2),
-            ) { EffectScope(this, flipped = true, swap = null).drawScene() }
+            scale(1f, -1f, Offset(STAGE_WIDTH / 2, STAGE_HEIGHT / 2)) {
+                EffectScope(this, flipX = false, flipY = true, swap = null).drawScene()
+            }
         }
 
         GlitchEffect.ColourSwap -> {
-            EffectScope(this, flipped = false, swap = Palette.BitsyYellow to Palette.GlitchPink).drawScene()
+            EffectScope(
+                this,
+                flipX = false,
+                flipY = false,
+                swap = Palette.BitsyYellow to Palette.GlitchPink,
+            ).drawScene()
         }
 
         GlitchEffect.FakeButtons -> {
@@ -256,7 +266,20 @@ sealed interface EffectTap {
     data object Laugh : EffectTap
 }
 
-private fun ScenePoint.flipped() = ScenePoint(x, STAGE_HEIGHT - y)
+fun effectOffset(
+    effect: GlitchEffect?,
+    offset: Offset,
+): Offset = effectPoint(effect, ScenePoint(offset.x, offset.y)).let { Offset(it.x, it.y) }
+
+fun effectPoint(
+    effect: GlitchEffect?,
+    point: ScenePoint,
+): ScenePoint =
+    when (effect) {
+        GlitchEffect.Mirror -> ScenePoint(STAGE_WIDTH - point.x, point.y)
+        GlitchEffect.UpsideDown -> ScenePoint(point.x, STAGE_HEIGHT - point.y)
+        null, GlitchEffect.ColourSwap, GlitchEffect.FakeButtons, GlitchEffect.Junk -> point
+    }
 
 fun effectTap(
     effect: GlitchEffect?,
@@ -264,11 +287,19 @@ fun effectTap(
     gesture: Gesture,
 ): EffectTap =
     when (effect) {
-        GlitchEffect.UpsideDown -> {
+        GlitchEffect.Mirror, GlitchEffect.UpsideDown -> {
             EffectTap.Pass(
                 when (gesture) {
-                    is Gesture.Tap -> Gesture.Tap(gesture.at.flipped())
-                    is Gesture.Swipe -> Gesture.Swipe(gesture.from.flipped(), gesture.to.flipped())
+                    is Gesture.Tap -> {
+                        Gesture.Tap(effectPoint(effect, gesture.at))
+                    }
+
+                    is Gesture.Swipe -> {
+                        Gesture.Swipe(
+                            effectPoint(effect, gesture.from),
+                            effectPoint(effect, gesture.to),
+                        )
+                    }
                 },
             )
         }

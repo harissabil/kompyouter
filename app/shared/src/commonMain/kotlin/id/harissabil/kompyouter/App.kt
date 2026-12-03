@@ -35,7 +35,9 @@ import id.harissabil.kompyouter.audio.rememberAudioOut
 import id.harissabil.kompyouter.core.game.Arcade
 import id.harissabil.kompyouter.core.game.Checkpoint
 import id.harissabil.kompyouter.core.game.District
+import id.harissabil.kompyouter.core.game.Lineup
 import id.harissabil.kompyouter.core.game.MicrogameId
+import id.harissabil.kompyouter.core.game.QuitTarget
 import id.harissabil.kompyouter.core.game.RunMode
 import id.harissabil.kompyouter.core.game.StartPoint
 import id.harissabil.kompyouter.core.microgames.Microgames
@@ -62,6 +64,8 @@ import id.harissabil.kompyouter.scenes.KompydexScene
 import id.harissabil.kompyouter.scenes.MapScene
 import id.harissabil.kompyouter.scenes.MenuScene
 import id.harissabil.kompyouter.scenes.RecapScene
+import id.harissabil.kompyouter.scenes.RemixHomeScene
+import id.harissabil.kompyouter.scenes.RemixOverScene
 import id.harissabil.kompyouter.scenes.ResultsScene
 import id.harissabil.kompyouter.scenes.RotateDeviceScene
 import id.harissabil.kompyouter.scenes.RunSummary
@@ -118,6 +122,12 @@ private sealed interface Scene {
 
     data object ArcadeGallery : Scene
 
+    data object RemixHome : Scene
+
+    data class RemixOver(
+        val summary: RunSummary,
+    ) : Scene
+
     data class ArcadeDetail(
         val game: MicrogameId,
     ) : Scene
@@ -140,7 +150,7 @@ private sealed interface Scene {
     ) : Scene
 
     data class Stage(
-        val district: District,
+        val lineup: Lineup,
         val mode: RunMode,
         val runKey: Int,
         val checkpoint: Checkpoint?,
@@ -159,11 +169,6 @@ private sealed interface Scene {
 private enum class Milestone { Prologue, Tutorial }
 
 private const val PARTY_ID_RADIX = 36
-
-private fun arcadeDistrict(game: MicrogameId): District =
-    Arcade.tiles.entries
-        .first { game in it.value }
-        .key
 
 private fun tutorial(): Scene {
     val pages = Script.tutorialStart.size + Script.tutorialEnd.size
@@ -199,9 +204,8 @@ private fun openingAt(start: StartPoint): Scene? =
         }
 
         is StartPoint.Boss -> {
-            Scene.Stage(start.district, RunMode.Story, 0, Checkpoint.Boss).takeIf {
-                start.district in
-                    Microgames.plans
+            Microgames.plans[start.district]?.let { plan ->
+                Scene.Stage(Lineup.Home(plan), RunMode.Story, 0, Checkpoint.Boss)
             }
         }
 
@@ -220,6 +224,10 @@ private fun openingAt(start: StartPoint): Scene? =
 
         StartPoint.Credits -> {
             Scene.Credits
+        }
+
+        StartPoint.Remix -> {
+            Scene.Cutscene(Script.remixIntro, Scene.RemixHome, track = Track.Kernel)
         }
     }
 
@@ -290,7 +298,11 @@ fun App(
                 val back = Transition.Stripe(Palette.KompyLime)
                 val stageFor = { district: District, mode: RunMode ->
                     runs += 1
-                    Scene.Stage(district, mode, runs, checkpoint = null)
+                    Scene.Stage(Lineup.Home(Microgames.plans.getValue(district)), mode, runs, checkpoint = null)
+                }
+                val remixStage = {
+                    runs += 1
+                    Scene.Stage(Lineup.Remix, RunMode.Remix, runs, checkpoint = null)
                 }
                 LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.hideApp(true) }
                 LifecycleEventEffect(Lifecycle.Event.ON_START) { player.hideApp(false) }
@@ -309,6 +321,10 @@ fun App(
 
                     Scene.Credits -> {
                         PlayMusic(Track.Credits)
+                    }
+
+                    Scene.RemixHome, is Scene.RemixOver -> {
+                        PlayMusic(Track.Kernel)
                     }
 
                     Scene.Menu, Scene.Map, Scene.Kompydex, Scene.PartyChoice, is Scene.PartyHost, is Scene.PartyPhone,
@@ -343,6 +359,13 @@ fun App(
                                 },
                                 onParty = { tileCenter -> go(Scene.PartyChoice, Transition.Iris(tileCenter)) },
                                 onArcade = { tileCenter -> go(Scene.ArcadeGallery, Transition.Iris(tileCenter)) },
+                                onRemix = { buttonCenter ->
+                                    val intro = Scene.Cutscene(Script.remixIntro, Scene.RemixHome, track = Track.Kernel)
+                                    go(
+                                        if (save.data.value.remixIntroSeen) Scene.RemixHome else intro,
+                                        Transition.Iris(buttonCenter),
+                                    )
+                                },
                                 onKompydex = { tileCenter -> go(Scene.Kompydex, Transition.Iris(tileCenter)) },
                                 onBack = { go(Scene.Title, back) },
                             )
@@ -465,7 +488,7 @@ fun App(
 
                         is Scene.Stage -> {
                             StageScene(
-                                district = current.district,
+                                lineup = current.lineup,
                                 mode = current.mode,
                                 runKey = current.runKey,
                                 checkpoint = current.checkpoint,
@@ -475,17 +498,39 @@ fun App(
                                         go(Scene.ArcadeOver(summary, mode.game), Transition.Cut)
                                         return@StageScene
                                     }
+                                    if (mode == RunMode.Remix) {
+                                        go(Scene.RemixOver(summary), Transition.Cut)
+                                        return@StageScene
+                                    }
                                     val results = Scene.Results(summary)
                                     val outro = Script.districts.getValue(summary.district).outro
                                     val clearedStory = summary.stageCleared && summary.mode == RunMode.Story
                                     go(if (clearedStory) Scene.Cutscene(outro, results) else results, Transition.Cut)
                                 },
                                 onQuit = {
-                                    go(
-                                        if (current.mode is RunMode.Arcade) Scene.ArcadeGallery else Scene.Map,
-                                        back,
-                                    )
+                                    val target =
+                                        when (current.mode.quitTarget) {
+                                            QuitTarget.Map -> Scene.Map
+                                            QuitTarget.Gallery -> Scene.ArcadeGallery
+                                            QuitTarget.Remix -> Scene.RemixHome
+                                        }
+                                    go(target, back)
                                 },
+                            )
+                        }
+
+                        Scene.RemixHome -> {
+                            RemixHomeScene(
+                                onPlay = { go(remixStage(), back) },
+                                onBack = { go(Scene.Menu, back) },
+                            )
+                        }
+
+                        is Scene.RemixOver -> {
+                            val summary = current.summary
+                            RemixOverScene(
+                                summary = summary,
+                                onContinue = { go(Scene.Recap(summary.played, Scene.RemixHome), back) },
                             )
                         }
 
@@ -501,7 +546,7 @@ fun App(
                                 game = current.game,
                                 onPlay = {
                                     go(
-                                        stageFor(arcadeDistrict(current.game), RunMode.Arcade(current.game)),
+                                        stageFor(Microgames.districtOf(current.game), RunMode.Arcade(current.game)),
                                         back,
                                     )
                                 },

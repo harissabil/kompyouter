@@ -14,17 +14,20 @@ sealed interface Beat<out P> {
         override val startedAtMillis: Long,
         val reaction: Reaction,
         val announcement: Announcement,
+        val modifier: GlitchEffect? = null,
     ) : Beat<Nothing> {
         val durationMillis: Long
             get() =
-                when (announcement) {
-                    Announcement.None -> Stage.BETWEEN_MILLIS
-                    Announcement.SpeedUp, Announcement.Boss -> Stage.SPEED_UP_MILLIS
+                when {
+                    modifier != null -> Stage.SPEED_UP_MILLIS
+                    announcement == Announcement.None -> Stage.BETWEEN_MILLIS
+                    else -> Stage.SPEED_UP_MILLIS
                 }
     }
 
     data class BossIntro(
         override val startedAtMillis: Long,
+        val boss: MicrogameId,
     ) : Beat<Nothing>
 
     data class Play<P>(
@@ -32,6 +35,7 @@ sealed interface Beat<out P> {
         val id: MicrogameId,
         val play: P,
         val boss: Boolean,
+        val effect: GlitchEffect? = null,
     ) : Beat<P>
 
     data class Result<P>(
@@ -40,6 +44,7 @@ sealed interface Beat<out P> {
         val play: P,
         val outcome: Outcome,
         val boss: Boolean,
+        val effect: GlitchEffect? = null,
     ) : Beat<P>
 
     data class StageClear(
@@ -69,13 +74,13 @@ data class Run<P>(
     fun tempoAt(cleared: Int): Tempo =
         when (mode) {
             RunMode.Story -> Tempo.forCleared(cleared)
-            RunMode.Endless -> Tempo.forEndless(cleared)
+            RunMode.Endless, RunMode.Remix -> Tempo.forEndless(cleared)
             is RunMode.Arcade -> Tempo.forArcade(cleared, boss = mode.game in Microgames.bosses)
         }
 
-    fun bossDue(boss: MicrogameId): Boolean {
+    fun bossDue(bosses: List<MicrogameId>): Boolean {
         if (mode is RunMode.Arcade) return false
-        val bossWins = wins.count { it == boss }
+        val bossWins = wins.count { it in bosses }
         return cleared - bossWins >= Stage.CLEARS_BEFORE_BOSS * (bossWins + 1)
     }
 
@@ -83,8 +88,28 @@ data class Run<P>(
         get() = beat is Beat.StageClear || beat is Beat.GameOver
 }
 
+sealed interface Lineup {
+    val pool: List<MicrogameId>
+    val bosses: List<MicrogameId>
+
+    data class Home(
+        val plan: DistrictPlan,
+    ) : Lineup {
+        override val pool: List<MicrogameId>
+            get() = plan.pool
+
+        override val bosses: List<MicrogameId>
+            get() = listOf(plan.boss)
+    }
+
+    data object Remix : Lineup {
+        override val pool: List<MicrogameId> = Microgames.plans.values.flatMap { it.pool }
+        override val bosses: List<MicrogameId> = Microgames.plans.values.map { it.boss }
+    }
+}
+
 class Stage<P>(
-    val plan: DistrictPlan,
+    val lineup: Lineup,
     private val rules: Rules<P>,
 ) {
     fun start(
@@ -126,8 +151,8 @@ class Stage<P>(
             is Beat.Between -> {
                 when {
                     beatMillis < beat.durationMillis -> run
-                    beat.announcement == Announcement.Boss -> run.copy(beat = Beat.BossIntro(nowMillis))
-                    else -> run.copy(beat = startPlay(run, nextMicrogame(run), boss = false, nowMillis))
+                    beat.announcement == Announcement.Boss -> run.copy(beat = Beat.BossIntro(nowMillis, nextBoss(run)))
+                    else -> run.copy(beat = startPlay(run, nextMicrogame(run), boss = false, nowMillis, beat.modifier))
                 }
             }
 
@@ -137,7 +162,7 @@ class Stage<P>(
                 ) {
                     run
                 } else {
-                    run.copy(beat = startPlay(run, plan.boss, boss = true, nowMillis))
+                    run.copy(beat = startPlay(run, beat.boss, boss = true, nowMillis, effect = null))
                 }
             }
 
@@ -187,6 +212,7 @@ class Stage<P>(
         id: MicrogameId,
         boss: Boolean,
         nowMillis: Long,
+        effect: GlitchEffect?,
     ): Beat.Play<P> {
         val tempo =
             when {
@@ -194,13 +220,27 @@ class Stage<P>(
                 run.mode == RunMode.Story -> Tempo.Slowest
                 else -> Tempo.forEndlessBoss(run.tempo)
             }
-        return Beat.Play(nowMillis, id, rules.start(id, roundSeed(run), tempo, run.level), boss)
+        return Beat.Play(nowMillis, id, rules.start(id, roundSeed(run), tempo, run.level), boss, effect)
+    }
+
+    private fun nextBoss(run: Run<P>): MicrogameId =
+        lineup.bosses.singleOrNull() ?: lineup.bosses[Random(roundSeed(run) + BOSS_SEED).nextInt(lineup.bosses.size)]
+
+    private fun modifier(run: Run<P>): GlitchEffect? {
+        val gameNumber = run.played.size + 1
+        if (run.mode != RunMode.Remix || gameNumber < FIRST_MODIFIED_GAME ||
+            (gameNumber - FIRST_MODIFIED_GAME) % 2 != 0
+        ) {
+            return null
+        }
+        val fair = REMIX_EFFECTS.filter { it.fairOn(nextMicrogame(run)) }
+        return fair.takeIf { it.isNotEmpty() }?.let { it[Random(roundSeed(run) + MODIFIER_SEED).nextInt(it.size)] }
     }
 
     private fun nextMicrogame(run: Run<P>): MicrogameId {
         val mode = run.mode
         if (mode is RunMode.Arcade) return mode.game
-        val choices = plan.pool.filter { it != run.played.lastOrNull() }
+        val choices = lineup.pool.filter { it != run.played.lastOrNull() }
         return choices[Random(roundSeed(run)).nextInt(choices.size)]
     }
 
@@ -221,7 +261,7 @@ class Stage<P>(
             cleared = if (outcome == Outcome.Won) run.cleared + 1 else run.cleared,
             played = run.played + beat.id,
             wins = if (outcome == Outcome.Won) run.wins + beat.id else run.wins,
-            beat = Beat.Result(nowMillis, beat.id, play, outcome, beat.boss),
+            beat = Beat.Result(nowMillis, beat.id, play, outcome, beat.boss, beat.effect),
         )
     }
 
@@ -232,12 +272,13 @@ class Stage<P>(
     ): Beat.Between {
         val announcement =
             when {
-                run.bossDue(plan.boss) -> Announcement.Boss
+                run.bossDue(lineup.bosses) -> Announcement.Boss
                 outcome == Outcome.Won && run.tempo != run.tempoAt(run.cleared - 1) -> Announcement.SpeedUp
                 else -> Announcement.None
             }
         val reaction = if (outcome == Outcome.Won) Reaction.Happy else Reaction.Panicked
-        return Beat.Between(nowMillis, reaction, announcement)
+        val modifier = if (announcement == Announcement.Boss) null else modifier(run)
+        return Beat.Between(nowMillis, reaction, announcement, modifier)
     }
 
     private fun roundSeed(run: Run<P>): Long = Random(run.seed + run.played.size).nextLong()
@@ -250,5 +291,9 @@ class Stage<P>(
         const val BETWEEN_MILLIS = 1_800L
         const val SPEED_UP_MILLIS = 2_600L
         const val BOSS_INTRO_MILLIS = 3_200L
+        const val FIRST_MODIFIED_GAME = 5
+        val REMIX_EFFECTS = listOf(GlitchEffect.Mirror, GlitchEffect.UpsideDown, GlitchEffect.Junk)
+        private const val BOSS_SEED = 7_919L
+        private const val MODIFIER_SEED = 104_729L
     }
 }

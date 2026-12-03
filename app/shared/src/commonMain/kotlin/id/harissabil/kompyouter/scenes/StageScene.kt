@@ -45,6 +45,8 @@ import id.harissabil.kompyouter.core.game.Announcement
 import id.harissabil.kompyouter.core.game.Beat
 import id.harissabil.kompyouter.core.game.Checkpoint
 import id.harissabil.kompyouter.core.game.District
+import id.harissabil.kompyouter.core.game.GlitchEffect
+import id.harissabil.kompyouter.core.game.Lineup
 import id.harissabil.kompyouter.core.game.MicrogameId
 import id.harissabil.kompyouter.core.game.Outcome
 import id.harissabil.kompyouter.core.game.Reaction
@@ -62,6 +64,8 @@ import id.harissabil.kompyouter.microgames.Drag
 import id.harissabil.kompyouter.microgames.FrameState
 import id.harissabil.kompyouter.microgames.drawMicrogame
 import id.harissabil.kompyouter.microgames.drawMicrogameFrame
+import id.harissabil.kompyouter.microgames.drawWithEffect
+import id.harissabil.kompyouter.microgames.effectOffset
 import id.harissabil.kompyouter.progress.LocalGameSave
 import id.harissabil.kompyouter.theme.GameType
 import id.harissabil.kompyouter.theme.LocalGameType
@@ -96,7 +100,7 @@ private const val RESULT_HOLD_MILLIS = 1_000L
 
 @Composable
 fun StageScene(
-    district: District,
+    lineup: Lineup,
     mode: RunMode,
     runKey: Int,
     checkpoint: Checkpoint?,
@@ -106,18 +110,22 @@ fun StageScene(
 ) {
     val holder =
         viewModel(key = "stage-$runKey") {
-            StageHolder(Microgames.plans.getValue(district), mode, checkpoint, Random.Default)
+            StageHolder(lineup, mode, checkpoint, Random.Default)
+        }
+    val home =
+        when (lineup) {
+            is Lineup.Home -> lineup.plan.district
+            Lineup.Remix -> null
         }
     StageBox(modifier) { viewport ->
-        StageSceneContent(viewport, district, Script.districts.getValue(district), onFinished, onQuit, holder)
+        StageSceneContent(viewport, home, onFinished, onQuit, holder)
     }
 }
 
 @Composable
 private fun StageSceneContent(
     viewport: Viewport,
-    district: District,
-    script: DistrictScript,
+    home: District?,
     onFinished: (RunSummary) -> Unit,
     onQuit: () -> Unit,
     holder: StageHolder,
@@ -133,8 +141,6 @@ private fun StageSceneContent(
     BackPress(holder::onBack)
     OnFullscreenExit(holder::onPause)
     val measurer = rememberTextMeasurer()
-    val bossName = Labels.microgame(Microgames.plans.getValue(district).boss)
-    val host = hostOf(district)
     val type = LocalGameType.current
     val reduceMotion = rememberReduceMotion()
     var drag by remember { mutableStateOf<Drag?>(null) }
@@ -172,6 +178,7 @@ private fun StageSceneContent(
         if (!ended) return@LaunchedEffect
         val run = state.run
         val stageCleared = run.beat is Beat.StageClear
+        val district = home ?: Microgames.districtOf(run.played.last())
         val before = save.data.value
         save.update { it.recordRunEnd(district, run.mode, run.cleared, run.wins, run.played, stageCleared) }
         val after = save.data.value
@@ -179,6 +186,7 @@ private fun StageSceneContent(
         val previousBest =
             when (mode) {
                 is RunMode.Arcade -> before.highScores[mode.game] ?: 0
+                RunMode.Remix -> before.remixBest
                 RunMode.Story, RunMode.Endless -> before.districts[district]?.bestRuns?.firstOrNull() ?: 0
             }
         delay(END_HOLD_MILLIS)
@@ -197,7 +205,7 @@ private fun StageSceneContent(
     }
     val drop = remember { Animatable(0f) }
     val overlay = state.overlay
-    PlayMusic(stageTrack(host, state.run.beat), state.run.tempo.speed)
+    PlayMusic(home?.let { stageTrack(hostOf(it), state.run.beat) } ?: remixTrack(state.run.beat), state.run.tempo.speed)
     LaunchedEffect(overlay) { sounds.pauseScene(overlay != Overlay.None) }
     DisposableEffect(sounds) { onDispose { sounds.pauseScene(false) } }
     LaunchedEffect(overlay) {
@@ -234,7 +242,7 @@ private fun StageSceneContent(
                 .focusable()
                 .sceneGestures(viewport, onGesture = holder::onGesture, onDrag = onDrag),
         ) {
-            onStage(viewport) { drawStage(host, state, script, bossName, drag, viewport, measurer, type, reduceMotion) }
+            onStage(viewport) { drawStage(home, state, drag, viewport, measurer, type, reduceMotion) }
         }
         when (overlay) {
             Overlay.None -> {
@@ -263,11 +271,35 @@ private fun StageSceneContent(
     }
 }
 
-private fun DrawScope.drawStage(
-    host: Host,
+private fun hostFor(game: MicrogameId): Host = hostOf(Microgames.districtOf(game))
+
+private fun DrawScope.drawBetween(
+    home: District?,
     state: StageState,
-    script: DistrictScript,
-    bossName: String,
+    beat: Beat.Between,
+    beatMillis: Long,
+    viewport: Viewport,
+    measurer: TextMeasurer,
+    type: GameType,
+    reduceMotion: Boolean,
+) {
+    if (home == null) {
+        drawRemixBetween(state.run, beat, beatMillis, viewport, measurer, type, reduceMotion)
+    } else {
+        val host = hostOf(home)
+        drawBetweenBeat(
+            betweenState(host, state, Script.districts.getValue(home), beat, beatMillis),
+            viewport,
+            measurer,
+            type,
+            reduceMotion,
+        )
+    }
+}
+
+private fun DrawScope.drawStage(
+    home: District?,
+    state: StageState,
     drag: Drag?,
     viewport: Viewport,
     measurer: TextMeasurer,
@@ -277,12 +309,13 @@ private fun DrawScope.drawStage(
     val run = state.run
     val beatMillis = state.nowMillis - run.beat.startedAtMillis
     val previous = state.previousBeat
+    val wipeColor = home?.let { hostOf(it).colors.back } ?: Palette.GlitchPink
     when (val beat = run.beat) {
         is Beat.Between -> {
             val half = Motion.STAGE_WIPE_MILLIS / 2
             if (previous is Beat.Result && beatMillis < half) {
                 drawResultBeat(
-                    host,
+                    hostFor(previous.id),
                     previous,
                     Motion.HIT_STOP_MILLIS + Motion.FAIL_SHAKE_MILLIS.toLong(),
                     viewport,
@@ -290,41 +323,41 @@ private fun DrawScope.drawStage(
                     type,
                     reduceMotion,
                 )
-                drawStripeWipe(viewport.screen, beatMillis.toFloat() / half, host.colors.back, reduceMotion)
+                drawStripeWipe(viewport.screen, beatMillis.toFloat() / half, wipeColor, reduceMotion)
             } else {
-                drawBetweenBeat(
-                    betweenState(host, state, script, beat, beatMillis),
-                    viewport,
-                    measurer,
-                    type,
-                    reduceMotion,
-                )
+                drawBetween(home, state, beat, beatMillis, viewport, measurer, type, reduceMotion)
                 if (previous is Beat.Result && beatMillis < half * 2) {
-                    drawStripeWipe(
-                        viewport.screen,
-                        1f + (beatMillis - half).toFloat() / half,
-                        host.colors.back,
-                        reduceMotion,
-                    )
+                    drawStripeWipe(viewport.screen, 1f + (beatMillis - half).toFloat() / half, wipeColor, reduceMotion)
                 }
             }
         }
 
         is Beat.BossIntro -> {
-            drawBossIntro(host, beatMillis, bossName, script.bossIntro, viewport, measurer, type, reduceMotion)
+            val district = Microgames.districtOf(beat.boss)
+            drawBossIntro(
+                hostOf(district),
+                beatMillis,
+                Labels.microgame(beat.boss),
+                Script.districts.getValue(district).bossIntro,
+                viewport,
+                measurer,
+                type,
+                reduceMotion,
+            )
         }
 
         is Beat.Play -> {
             val slam = if (reduceMotion) 1f else lerp(1.12f, 1f, progress(beatMillis, Motion.SLIDE_OUT_MILLIS))
             scale(slam, Offset(STAGE_WIDTH / 2, STAGE_HEIGHT / 2)) {
                 drawPlay(
-                    host,
+                    hostFor(beat.id),
                     beat.id,
                     beat.play,
                     beatMillis,
                     null,
                     beat.play.elapsedMillis,
                     drag,
+                    beat.effect,
                     viewport,
                     measurer,
                     type,
@@ -335,22 +368,36 @@ private fun DrawScope.drawStage(
                 val out = easeIn(progress(beatMillis, Motion.SLIDE_OUT_MILLIS))
                 val shift = if (reduceMotion) 0f else -viewport.screen.width * out
                 translate(shift, 0f) {
-                    val held = betweenState(host, state, script, previous, Motion.LIFE_FALL_MILLIS.toLong())
-                    drawBetweenBeat(held, viewport, measurer, type, reduceMotion)
+                    drawBetween(
+                        home,
+                        state,
+                        previous,
+                        Motion.LIFE_FALL_MILLIS.toLong(),
+                        viewport,
+                        measurer,
+                        type,
+                        reduceMotion,
+                    )
                 }
             }
         }
 
         is Beat.Result -> {
-            drawResultBeat(host, beat, beatMillis, viewport, measurer, type, reduceMotion)
+            drawResultBeat(hostFor(beat.id), beat, beatMillis, viewport, measurer, type, reduceMotion)
         }
 
         is Beat.StageClear -> {
             val last = previous as? Beat.Result
-            if (last !=
-                null
-            ) {
-                drawResultBeat(host, last, beatMillis + RESULT_HOLD_MILLIS, viewport, measurer, type, reduceMotion)
+            if (last != null) {
+                drawResultBeat(
+                    hostFor(last.id),
+                    last,
+                    beatMillis + RESULT_HOLD_MILLIS,
+                    viewport,
+                    measurer,
+                    type,
+                    reduceMotion,
+                )
             }
             drawStripeWipe(
                 viewport.screen,
@@ -365,12 +412,18 @@ private fun DrawScope.drawStage(
             val flickering = last != null && beatMillis < Motion.GAME_OVER_FLICKER_MILLIS && !reduceMotion
             when {
                 flickering && (beatMillis / (Motion.GAME_OVER_FLICKER_MILLIS / 4)) % 2 == 0L -> {
-                    drawResultBeat(host, last, Long.MAX_VALUE / 2, viewport, measurer, type, reduceMotion)
+                    drawResultBeat(hostFor(last.id), last, Long.MAX_VALUE / 2, viewport, measurer, type, reduceMotion)
                 }
 
                 else -> {
                     drawRect(
-                        if (flickering) Palette.Ink else Palette.CrashBlue,
+                        if (flickering) {
+                            Palette.Ink
+                        } else if (home == null) {
+                            Palette.RemixNight
+                        } else {
+                            Palette.CrashBlue
+                        },
                         viewport.screen.topLeft,
                         viewport.screen.size,
                     )
@@ -443,6 +496,7 @@ private fun DrawScope.drawResultBeat(
             beat.outcome,
             beat.play.elapsedMillis + beatMillis,
             null,
+            beat.effect,
             viewport,
             measurer,
             type,
@@ -459,12 +513,16 @@ private fun DrawScope.drawPlay(
     outcome: Outcome?,
     effectsMillis: Long,
     drag: Drag?,
+    effect: GlitchEffect?,
     viewport: Viewport,
     measurer: TextMeasurer,
     type: GameType,
     reduceMotion: Boolean,
 ) {
-    drawMicrogame(play, viewport, effectsMillis, drag, measurer, type, reduceMotion, hud = true)
+    val sceneDrag = drag?.let { Drag(effectOffset(effect, it.from), effectOffset(effect, it.at)) }
+    drawWithEffect(effect, id, effectsMillis, measurer, type) {
+        drawMicrogame(play, viewport, effectsMillis, sceneDrag, measurer, type, reduceMotion, hud = true)
+    }
     val frame =
         FrameState(
             command = Labels.command(play),
@@ -496,6 +554,12 @@ private fun stageTrack(
         is Beat.GameOver -> null
     }
 }
+
+private fun remixTrack(beat: Beat<MicrogamePlay<*>>): Track? =
+    when (beat) {
+        is Beat.GameOver -> null
+        is Beat.Between, is Beat.BossIntro, is Beat.Play, is Beat.Result, is Beat.StageClear -> Track.Kernel
+    }
 
 private fun hostMood(reaction: Reaction): HostMood =
     when (reaction) {

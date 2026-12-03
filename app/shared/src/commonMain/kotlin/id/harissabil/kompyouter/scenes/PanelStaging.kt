@@ -279,6 +279,14 @@ fun bubbleSpots(art: PanelArt): List<BubbleSpot> =
         PanelArt.PinkPixel -> {
             listOf(spot(820f, 470f, 220f, 40f, TailSpot.None))
         }
+
+        PanelArt.RemixBooth -> {
+            listOf(spot(860f, 260f, 380f, 40f, TailSpot.None))
+        }
+
+        PanelArt.RemixUpsideDown -> {
+            listOf(spot(860f, 120f, 380f, 40f, TailSpot.None), spot(250f, 540f, 450f, 28f, TailSpot.Left(30f)))
+        }
     }
 
 fun insetFace(art: PanelArt): KompyFace =
@@ -288,7 +296,7 @@ fun insetFace(art: PanelArt): KompyFace =
 
         PanelArt.NameTagTicket, PanelArt.GlitchNest -> KompyFace.Shocked
 
-        PanelArt.BitsyGrabsYou -> KompyFace.Unsure
+        PanelArt.BitsyGrabsYou, PanelArt.RemixUpsideDown -> KompyFace.Unsure
 
         PanelArt.CityAsleep, PanelArt.KompyAsleep, PanelArt.Yoink, PanelArt.KompyCrash, PanelArt.SafeMode,
         PanelArt.PartsPile, PanelArt.KompyClose, PanelArt.CityMapReveal, PanelArt.SiliconNight,
@@ -302,6 +310,7 @@ fun insetFace(art: PanelArt): KompyFace =
         PanelArt.GlitchCrayon, PanelArt.InterPeers, PanelArt.BooksShelved, PanelArt.BookmarkFragment,
         PanelArt.KernelStairs, PanelArt.GlitchRising, PanelArt.GlitchPatched, PanelArt.JarCracks, PanelArt.YouFliesHome,
         PanelArt.YouStill, PanelArt.KompyLooksOut, PanelArt.KompyWarm, PanelArt.Sunrise, PanelArt.PinkPixel,
+        PanelArt.RemixBooth,
         -> KompyFace.Smirk
     }
 
@@ -372,5 +381,7 @@ fun DrawScope.drawPanelArt(
         PanelArt.KompyWarm -> drawKompyWarm(screen, idle)
         PanelArt.Sunrise -> drawSunrise(screen, bounce, measurer, type)
         PanelArt.PinkPixel -> drawPinkPixel(screen, idle)
+        PanelArt.RemixBooth -> drawRemixBooth(screen, idle, measurer, type)
+        PanelArt.RemixUpsideDown -> drawRemixUpsideDown(screen, idle, measurer, type)
     }
 }

@@ -1,12 +1,15 @@
 package id.harissabil.kompyouter.art
 
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import id.harissabil.kompyouter.theme.Ink
 import id.harissabil.kompyouter.theme.Palette
+import id.harissabil.kompyouter.theme.inkCircle
 import id.harissabil.kompyouter.theme.inkLine
 import id.harissabil.kompyouter.theme.inkPath
 import id.harissabil.kompyouter.theme.inkRect
@@ -65,4 +68,62 @@ fun DrawScope.drawFakeMustache(
     size: Float,
 ) {
     translate(center.x, center.y) { scale(size, Offset.Zero) { drawPath(fakeMustache, Palette.Ink) } }
+}
+
+private val laughEyes = svgPath("M84 146 Q98 132 112 146 M156 146 Q170 132 184 146")
+private val laughMouth = svgPath("M74 176 Q134 252 194 176 Z")
+private val laughTeeth = svgPath("M86 182 L98 196 L110 184 L122 200 L134 184 L146 200 L158 184 L170 196 L182 182")
+private val djBrows = svgPath("M78 128 L112 142 M190 128 L156 142")
+private val djEyes = svgPath("M86 150 L110 148 L106 164 Z M182 150 L158 148 L162 164 Z")
+private val djMouth = svgPath("M78 186 Q134 236 190 186 Z")
+private val djTeeth = svgPath("M90 192 L102 206 L114 194 L126 210 L138 194 L150 210 L162 194 L174 206 L184 194")
+private val djArms = svgPath("M226 170 Q262 150 270 110 M36 180 Q6 186 -6 216")
+private val heldYou = svgPath("M0 0 L0 220 L54 172 L92 254 L136 234 L98 154 L170 154 Z")
+private val heldYouSmile = svgPath("M58 80 q8 12 16 0")
+
+fun DrawScope.drawGlitchLaughing(echoShift: Offset) {
+    rotate(-10f, Offset(130f, 160f)) {
+        drawGlitchStanding(echoShift)
+        inkLine(laughEyes, 8f)
+        inkPath(laughMouth, Palette.Ink, 7f)
+        inkPath(laughTeeth, Palette.Cream, 4f)
+    }
+}
+
+fun DrawScope.drawGlitchSmug(echoShift: Offset) {
+    drawGlitchStanding(echoShift)
+    drawGlitchPostmanFace()
+}
+
+fun DrawScope.drawGlitchDj(echoShift: Offset) {
+    drawGlitchStanding(echoShift)
+    inkLine(djArms, 10f)
+    translate(250f, 30f) {
+        rotate(18f, Offset.Zero) {
+            scale(0.36f, Offset.Zero) {
+                inkPath(heldYou, Palette.White, 20f)
+                drawOval(Palette.Ink, Offset(18f, 76f), Size(28f, 40f))
+                inkLine(heldYouSmile, 10f)
+            }
+        }
+    }
+    inkLine(djBrows, 9f)
+    inkPath(djEyes, Palette.Cream, 6f)
+    inkPath(djMouth, Palette.Ink, 7f)
+    inkPath(djTeeth, Palette.Cream, 4f)
+}
+
+const val BOOMBOX_WIDTH = 400f
+const val BOOMBOX_HEIGHT = 130f
+
+fun DrawScope.drawBoombox(topLeft: Offset) {
+    translate(topLeft.x, topLeft.y) {
+        drawRoundRect(Palette.Ink, Offset(0f, 10f), Size(BOOMBOX_WIDTH, BOOMBOX_HEIGHT), CornerRadius(18f))
+        inkRect(0f, 0f, BOOMBOX_WIDTH, BOOMBOX_HEIGHT, Palette.InkSoft, 8f, radius = 18f)
+        listOf(90f, 310f).forEach { x ->
+            inkCircle(x, 50f, 40f, Palette.Ink, 6f, strokeColor = Palette.GlitchCyan)
+            drawCircle(Palette.GlitchPink, 8f, Offset(x, 50f))
+        }
+        inkRect(166f, 24f, 68f, 40f, Palette.GlitchPink, 5f, radius = 6f)
+    }
 }

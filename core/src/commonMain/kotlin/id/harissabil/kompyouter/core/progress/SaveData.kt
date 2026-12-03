@@ -25,6 +25,8 @@ data class SaveData(
     val partyName: String = "",
     val kernelReached: Boolean = false,
     val kernelCleared: Boolean = false,
+    val remixBest: Int = 0,
+    val remixIntroSeen: Boolean = false,
     val settings: Settings = Settings(),
 ) {
     fun recordRunEnd(
@@ -52,6 +54,10 @@ data class SaveData(
                             highScores + (mode.game to maxOf(cleared, highScores[mode.game] ?: 0)),
                     )
                 }
+
+                RunMode.Remix -> {
+                    copy(remixBest = maxOf(cleared, remixBest))
+                }
             }
         val recorded = scored.copy(clears = counted, metGames = metGames + played)
         val progress = recorded.districts[district] ?: DistrictProgress()
@@ -67,6 +73,8 @@ data class SaveData(
     }
 
     fun startStory(): SaveData = copy(storyStarted = true)
+
+    fun seeRemixIntro(): SaveData = copy(remixIntroSeen = true)
 
     fun finishPrologue(): SaveData = copy(prologueDone = true).withUnlocks()
 

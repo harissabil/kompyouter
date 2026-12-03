@@ -93,11 +93,14 @@ fun MenuScene(
     onStory: (Offset) -> Unit,
     onParty: (Offset) -> Unit,
     onArcade: (Offset) -> Unit,
+    onRemix: (Offset) -> Unit,
     onKompydex: (Offset) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    StageBox(modifier) { viewport -> MenuSceneContent(viewport, onStory, onParty, onArcade, onKompydex, onBack) }
+    StageBox(
+        modifier,
+    ) { viewport -> MenuSceneContent(viewport, onStory, onParty, onArcade, onRemix, onKompydex, onBack) }
 }
 
 @Composable
@@ -106,6 +109,7 @@ private fun MenuSceneContent(
     onStory: (Offset) -> Unit,
     onParty: (Offset) -> Unit,
     onArcade: (Offset) -> Unit,
+    onRemix: (Offset) -> Unit,
     onKompydex: (Offset) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -114,7 +118,8 @@ private fun MenuSceneContent(
     val reduceMotion = rememberReduceMotion()
     val save by LocalGameSave.current.data
         .collectAsState()
-    val tip = remember { MenuCopy.lockedRemixTips.random() }
+    val remixOpen = save.kernelCleared
+    val tip = remember(remixOpen) { (if (remixOpen) MenuCopy.openTips else MenuCopy.lockedRemixTips).random() }
     val storyFocus = remember { FocusRequester() }
     var timeMillis by remember { mutableLongStateOf(0L) }
     var remixHintAt by remember { mutableStateOf<Long?>(null) }
@@ -184,11 +189,11 @@ private fun MenuSceneContent(
             bounds = remixButton,
             radius = 17f,
             viewport = viewport,
-            onClick = { remixHintAt = timeMillis },
-            locked = true,
+            onClick = { if (remixOpen) onRemix(remixButton.center) else remixHintAt = timeMillis },
+            locked = !remixOpen,
             pointer = FocusPointer.OnTile,
         ) {
-            drawRemixButton(measurer, type)
+            if (remixOpen) drawOpenRemixButton(measurer, type) else drawRemixButton(measurer, type)
         }
         Canvas(Modifier.fillMaxSize()) {
             val shownAt = remixHintAt
@@ -427,6 +432,29 @@ private fun DrawScope.drawRemixButton(
         label,
         Offset(left + markSize.width + 10f + labelSize.width / 2, remixButton.center.y + 2f),
     )
+}
+
+private fun DrawScope.drawOpenRemixButton(
+    measurer: TextMeasurer,
+    type: GameType,
+) {
+    inkRect(
+        remixButton.left,
+        remixButton.top,
+        remixButton.width,
+        remixButton.height,
+        Palette.GlitchPink,
+        Ink.REGULAR,
+        radius = 17f,
+    )
+    val label = Sticker(type.display, 34f, Palette.Cream, outline = 8f, shadow = 0f)
+    drawSticker(
+        measurer,
+        Labels.Menu.REMIX,
+        label.copy(fill = Palette.GlitchCyan),
+        remixButton.center + Offset(-3f, 2f),
+    )
+    drawSticker(measurer, Labels.Menu.REMIX, label, remixButton.center)
 }
 
 private fun DrawScope.drawRemixHint(

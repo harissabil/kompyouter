@@ -42,9 +42,11 @@ fun DrawScope.drawSticker(
     val layout = measurer.measure(text, stickerStyle(sticker))
     val topLeft = Offset(center.x - layout.size.width / 2f, center.y - layout.size.height / 2f)
     val outline = Stroke(width = sticker.outline, join = StrokeJoin.Round)
-    val upright = if ((this as? SceneFlip)?.flipped == true) -1f else 1f
+    val flip = this as? SceneFlip
+    val uprightX = if (flip?.flipX == true) -1f else 1f
+    val uprightY = if (flip?.flipY == true) -1f else 1f
     rotate(rotationDegrees, center) {
-        scale(scale, scale * upright, center) {
+        scale(scale * uprightX, scale * uprightY, center) {
             drawText(layout, Palette.Ink, topLeft + Offset(0f, sticker.shadow), alpha, drawStyle = outline)
             drawText(layout, Palette.Ink, topLeft + Offset(0f, sticker.shadow), alpha, drawStyle = Fill)
             drawText(layout, Palette.Ink, topLeft, alpha, drawStyle = outline)

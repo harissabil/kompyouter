@@ -55,6 +55,11 @@ object Unlocks {
     private val kernelReachedCards = listOf(31, 40)
     private val kernelClearedCards = listOf(32, 46)
 
+    val remixCards: List<Pair<Int, Int>> =
+        listOf(4, 8, 12, 16, 20, 24, 28, 36).zip(55..62)
+
+    fun nextRemixCard(best: Int): Int? = remixCards.firstOrNull { (needed, _) -> best < needed }?.first
+
     fun conceptOf(game: MicrogameId): Int? = byClears[game]?.firstOrNull()?.second
 
     fun earned(save: SaveData): Set<Int> =
@@ -73,5 +78,6 @@ object Unlocks {
             if (save.tutorialDone) addAll(tutorialCards)
             if (save.kernelReached) addAll(kernelReachedCards)
             if (save.kernelCleared) addAll(kernelClearedCards)
+            remixCards.filter { (needed, _) -> save.remixBest >= needed }.forEach { (_, card) -> add(card) }
         }
 }

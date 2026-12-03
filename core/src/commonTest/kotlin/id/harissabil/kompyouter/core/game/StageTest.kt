@@ -1,5 +1,6 @@
 package id.harissabil.kompyouter.core.game
 
+import id.harissabil.kompyouter.core.microgames.Microgames
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -42,7 +43,7 @@ class StageTest {
             pool = listOf(MicrogameId.PacketRush, MicrogameId.Firewall, MicrogameId.LostPacket, MicrogameId.NameLookup),
             boss = MicrogameId.TrafficJam,
         )
-    private val stage = Stage(plan, CoinRules)
+    private val stage = Stage(Lineup.Home(plan), CoinRules)
     private val win = Gesture.Tap(ScenePoint(0f, 0f))
     private val lose = Gesture.Swipe(ScenePoint(0f, 0f), ScenePoint(1f, 0f))
 
@@ -259,5 +260,106 @@ class StageTest {
         assertEquals(Stage.STARTING_LIVES - 1, run.lives)
         repeat(3) { run = run.playRound(lose) }
         assertIs<Beat.GameOver>(run.beat)
+    }
+
+    private val remix = Stage(Lineup.Remix, CoinRules)
+
+    private fun Run<Coin>.remixPlaying(): Beat.Play<Coin> {
+        var run = this
+        repeat(3) {
+            val beat = run.beat
+            if (beat is Beat.Play) return beat
+            run = remix.tick(run, beat.startedAtMillis + Stage.BOSS_INTRO_MILLIS)
+        }
+        return run.beat as Beat.Play<Coin>
+    }
+
+    private fun Run<Coin>.remixRound(gesture: Gesture): Run<Coin> {
+        var run = this
+        repeat(3) {
+            val beat = run.beat
+            if (beat is Beat.Play) return@repeat
+            run = remix.tick(run, beat.startedAtMillis + Stage.BOSS_INTRO_MILLIS)
+        }
+        val start = run.beat.startedAtMillis
+        val finished = remix.tick(remix.handle(run, gesture), start + 100)
+        return remix.tick(finished, start + 100 + Stage.RESULT_MILLIS)
+    }
+
+    @Test
+    fun aRemixRunMixesDistrictsAtEndlessPaceAndBringsARandomBossEveryTwelveWins() {
+        var run = remix.start(3, RunMode.Remix, 0)
+        val games = mutableListOf<Beat.Play<Coin>>()
+        repeat(40) {
+            games += run.remixPlaying()
+            run = run.remixRound(win)
+        }
+        val districts =
+            games.filterNot { it.boss }.map { game ->
+                Microgames.plans.values
+                    .first { game.id in it.pool }
+                    .district
+            }
+        assertTrue(districts.toSet().size >= 4, "$districts")
+        assertEquals(
+            1.25f,
+            games
+                .first()
+                .play.tempo.speed,
+        )
+        assertEquals(
+            1.75f,
+            games
+                .last { !it.boss }
+                .play.tempo.speed,
+        )
+        val bosses = games.filter { it.boss }
+        assertTrue(bosses.isNotEmpty() && bosses.all { it.id in Microgames.bosses }, "${bosses.map { it.id }}")
+        assertTrue(bosses.all { it.play.tempo.speed <= 1.5f })
+        assertEquals(13, games.indexOfFirst { it.boss } + 1)
+    }
+
+    @Test
+    fun aRemixBossWinGivesALifeBack() {
+        var run = remix.start(3, RunMode.Remix, 0).remixRound(lose)
+        repeat(12) { run = run.remixRound(win) }
+        assertTrue(run.remixPlaying().boss)
+        assertEquals(Stage.STARTING_LIVES - 1, run.lives)
+        run = run.remixRound(win)
+        assertEquals(Stage.STARTING_LIVES, run.lives)
+    }
+
+    @Test
+    fun remixModifiersStartAtTheFifthGameComeEveryOtherGameAndAreAlwaysFair() {
+        repeat(60) { seed ->
+            var run = remix.start(seed.toLong(), RunMode.Remix, 0)
+            repeat(30) { index ->
+                val between = run.beat as? Beat.Between
+                val playing = run.remixPlaying()
+                assertEquals(between?.modifier, playing.effect, "seed $seed game ${index + 1}")
+                val number = index + 1
+                if (number < Stage.FIRST_MODIFIED_GAME || (number - Stage.FIRST_MODIFIED_GAME) % 2 != 0 ||
+                    playing.boss
+                ) {
+                    assertEquals(null, playing.effect, "seed $seed game $number")
+                }
+                playing.effect?.let { assertTrue(it.fairOn(playing.id), "$it on ${playing.id}") }
+                run = run.remixRound(if (index % 7 == 6) lose else win)
+                if (run.ended) return@repeat
+            }
+        }
+    }
+
+    @Test
+    fun aRemixRunUsesEveryModifier() {
+        val used = mutableSetOf<GlitchEffect>()
+        repeat(40) { seed ->
+            var run = remix.start(seed.toLong(), RunMode.Remix, 0)
+            repeat(12) {
+                run.remixPlaying().effect?.let(used::add)
+                run = run.remixRound(win)
+            }
+        }
+        assertEquals(Stage.REMIX_EFFECTS.toSet(), used)
     }
 }

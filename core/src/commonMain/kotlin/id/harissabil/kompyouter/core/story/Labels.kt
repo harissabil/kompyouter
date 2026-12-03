@@ -80,12 +80,14 @@ object Labels {
             when (target) {
                 QuitTarget.Map -> "Quit to map"
                 QuitTarget.Gallery -> "Quit to gallery"
+                QuitTarget.Remix -> "Quit to Remix"
             }
 
         fun quitQuestion(target: QuitTarget): String =
             when (target) {
                 QuitTarget.Map -> "Quit to the map?"
                 QuitTarget.Gallery -> "Quit to the gallery?"
+                QuitTarget.Remix -> "Quit to Remix?"
             }
 
         const val KEEP_PLAYING = "Keep playing"
@@ -411,6 +413,27 @@ object Labels {
         fun best(points: Int): String = "Best $points"
     }
 
+    object Remix {
+        const val TITLE = "Remix"
+        const val TAGLINE = "same games. my rules_"
+        const val BEST_RUN = "Best run"
+        const val BOOTH = "REMIX"
+        const val OVER = "remix over_"
+        const val NEW_CARD = "New card"
+        const val CONTINUE = "Continue"
+        const val PLAY = "Play"
+        const val FLIPPED_COMMAND = "Sort it!"
+
+        fun cards(
+            found: Int,
+            total: Int,
+        ): String = "Remix cards: $found of $total"
+
+        fun nextCard(wins: Int): String = "Next card at $wins wins"
+
+        fun best(points: Int): String = "Best $points"
+    }
+
     object Credits {
         const val THANKS = "Thank you for playing"
         const val TAP_TO_CONTINUE = "tap to continue"
@@ -443,6 +466,7 @@ object Labels {
 
         fun trick(effect: GlitchEffect?): String =
             when (effect) {
+                GlitchEffect.Mirror -> "Mirror!"
                 GlitchEffect.UpsideDown -> "Upside down!"
                 GlitchEffect.ColourSwap -> "Pink swap!"
                 GlitchEffect.FakeButtons -> "Fake buttons!"

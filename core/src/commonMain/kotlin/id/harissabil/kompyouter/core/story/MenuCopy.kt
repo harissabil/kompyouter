@@ -24,4 +24,6 @@ object MenuCopy {
         )
 
     val lockedRemixTips: List<String> = tips + REMIX_LOCKED_TIP
+
+    val openTips: List<String> = tips
 }

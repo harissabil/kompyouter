@@ -66,13 +66,6 @@ private val detailPlay = Rect(690f, 590f, 990f, 670f)
 private val againBounds = Rect(380f, 610f, 620f, 686f)
 private val galleryBounds = Rect(660f, 610f, 900f, 686f)
 
-private fun districtOf(game: MicrogameId): District =
-    Microgames.plans.entries
-        .first {
-            game in it.value.pool ||
-                game == it.value.boss
-        }.key
-
 private fun DrawScope.drawArcadeBackdrop(
     viewport: Viewport,
     fill: Color,
@@ -247,7 +240,7 @@ fun ArcadeDetailScene(
     val type = LocalGameType.current
     val reduceMotion = rememberReduceMotion()
     val save by LocalGameSave.current.data.collectAsState()
-    val district = districtOf(game)
+    val district = Microgames.districtOf(game)
     val preview = Microgames.start(game, PREVIEW_SEED, Tempo.Slowest, Level.One)
     BackPress(onBack)
     StageBox(modifier) { viewport ->

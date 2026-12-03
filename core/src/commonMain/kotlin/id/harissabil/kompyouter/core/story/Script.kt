@@ -73,6 +73,8 @@ enum class PanelArt {
     KompyWarm,
     Sunrise,
     PinkPixel,
+    RemixBooth,
+    RemixUpsideDown,
 }
 
 data class KernelBreak(
@@ -561,6 +563,24 @@ object Script {
             Panel(Layout.Close, PanelArt.GlitchPatched, listOf(Line(Speaker.Glitch, "ok. ok. patched. fine_"))),
             Panel(Layout.Caption, PanelArt.JarCracks, emptyList()),
         )
+
+    val remixIntro =
+        listOf(
+            Panel(Layout.Wide, PanelArt.RemixBooth, listOf(Line(Speaker.Glitch, "i'm reformed. mostly_"))),
+            Panel(
+                Layout.Close,
+                PanelArt.RemixUpsideDown,
+                listOf(
+                    Line(Speaker.Glitch, "same games. new rules. my rules_"),
+                    Line(Speaker.Kompy, "It's allowed to do this now?!"),
+                ),
+                inset = Speaker.Kompy,
+            ),
+        )
+
+    val remixWin = listOf("lucky_", "ok fine_", "hm_")
+    val remixLoss = listOf("hehe_", "again?_", "classic_")
+    const val REMIX_SPEED_UP = "speed is a setting_"
 
     val ending =
         listOf(

@@ -22,6 +22,7 @@ class StartPointTest {
         assertEquals(StartPoint.Kernel(phase = 5), StartPoints.parse("kernel:6"))
         assertEquals(StartPoint.Ending, StartPoints.parse("ending"))
         assertEquals(StartPoint.Credits, StartPoints.parse("credits"))
+        assertEquals(StartPoint.Remix, StartPoints.parse("remix"))
     }
 
     @Test

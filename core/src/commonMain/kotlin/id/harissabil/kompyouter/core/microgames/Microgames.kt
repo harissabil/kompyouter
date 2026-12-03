@@ -335,6 +335,8 @@ object Microgames : Rules<MicrogamePlay<*>> {
     val bosses: Set<MicrogameId>
         get() = plans.values.map { it.boss }.toSet()
 
+    fun districtOf(game: MicrogameId): District = plans.values.first { game in it.games }.district
+
     override fun start(
         id: MicrogameId,
         seed: Long,

@@ -3,13 +3,15 @@ package id.harissabil.kompyouter.scenes
 import androidx.lifecycle.ViewModel
 import id.harissabil.kompyouter.core.game.Beat
 import id.harissabil.kompyouter.core.game.Checkpoint
-import id.harissabil.kompyouter.core.game.DistrictPlan
 import id.harissabil.kompyouter.core.game.Gesture
+import id.harissabil.kompyouter.core.game.Lineup
 import id.harissabil.kompyouter.core.game.Run
 import id.harissabil.kompyouter.core.game.RunMode
 import id.harissabil.kompyouter.core.game.Stage
 import id.harissabil.kompyouter.core.microgames.MicrogamePlay
 import id.harissabil.kompyouter.core.microgames.Microgames
+import id.harissabil.kompyouter.microgames.EffectTap
+import id.harissabil.kompyouter.microgames.effectTap
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,12 +30,12 @@ data class StageState(
 )
 
 class StageHolder(
-    plan: DistrictPlan,
+    lineup: Lineup,
     private val mode: RunMode,
     private val checkpoint: Checkpoint?,
     private val seeds: Random,
 ) : ViewModel() {
-    private val stage = Stage(plan, Microgames)
+    private val stage = Stage(lineup, Microgames)
     private var lastFrameMillis: Long? = null
     private val mutableState =
         MutableStateFlow(
@@ -67,8 +69,18 @@ class StageHolder(
     fun onGesture(gesture: Gesture) {
         mutableState.update {
             when (it.overlay) {
-                Overlay.None -> it.copy(run = stage.handle(it.run, gesture))
-                Overlay.Paused, Overlay.ConfirmQuit -> it
+                Overlay.None -> {
+                    val playing = it.run.beat as? Beat.Play
+                    when (val tap = playing?.let { beat -> effectTap(beat.effect, beat.id, gesture) }) {
+                        null -> it.copy(run = stage.handle(it.run, gesture))
+                        is EffectTap.Pass -> it.copy(run = stage.handle(it.run, tap.gesture))
+                        EffectTap.Laugh -> it
+                    }
+                }
+
+                Overlay.Paused, Overlay.ConfirmQuit -> {
+                    it
+                }
             }
         }
     }
