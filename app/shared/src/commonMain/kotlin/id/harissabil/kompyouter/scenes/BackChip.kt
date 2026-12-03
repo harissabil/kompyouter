@@ -16,11 +16,9 @@ private const val CHIP_WIDTH = 76f
 private const val CHIP_HEIGHT = 52f
 private val arrow = svgPath("M14 0 L0 13 L14 26 M0 13 H30")
 
-fun backChipBounds(
-    viewport: Viewport,
-    top: Float,
-): Rect {
+fun backChipBounds(viewport: Viewport): Rect {
     val left = viewport.safe.left + 20f
+    val top = viewport.safe.top + 10f
     return Rect(left, top, left + CHIP_WIDTH, top + CHIP_HEIGHT)
 }
 

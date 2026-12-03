@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -43,6 +45,7 @@ import id.harissabil.kompyouter.audio.PlayMusic
 import id.harissabil.kompyouter.audio.SoundId
 import id.harissabil.kompyouter.audio.Track
 import id.harissabil.kompyouter.core.game.Gesture
+import id.harissabil.kompyouter.core.game.GlitchEffect
 import id.harissabil.kompyouter.core.game.KernelBeat
 import id.harissabil.kompyouter.core.game.KernelPanic
 import id.harissabil.kompyouter.core.game.KernelPhase
@@ -54,6 +57,7 @@ import id.harissabil.kompyouter.core.story.Script
 import id.harissabil.kompyouter.core.story.Speaker
 import id.harissabil.kompyouter.input.BackPress
 import id.harissabil.kompyouter.input.sceneGestures
+import id.harissabil.kompyouter.microgames.Drag
 import id.harissabil.kompyouter.microgames.FrameState
 import id.harissabil.kompyouter.microgames.drawBossTag
 import id.harissabil.kompyouter.microgames.drawMicrogame
@@ -70,12 +74,15 @@ import id.harissabil.kompyouter.theme.StickerButton
 import id.harissabil.kompyouter.theme.Viewport
 import id.harissabil.kompyouter.theme.drawDots
 import id.harissabil.kompyouter.theme.drawSticker
+import id.harissabil.kompyouter.theme.easeOut
 import id.harissabil.kompyouter.theme.inkCircle
 import id.harissabil.kompyouter.theme.inkLine
 import id.harissabil.kompyouter.theme.inkPath
 import id.harissabil.kompyouter.theme.inkRect
 import id.harissabil.kompyouter.theme.measureSticker
 import id.harissabil.kompyouter.theme.onStage
+import id.harissabil.kompyouter.theme.overshoot
+import id.harissabil.kompyouter.theme.progress
 import id.harissabil.kompyouter.theme.rememberReduceMotion
 import id.harissabil.kompyouter.theme.svgPath
 import kotlin.random.Random
@@ -98,6 +105,12 @@ private const val GLITCH_LINE_RIGHT = 1240f
 private const val GLITCH_LINE_BOTTOM = 250f
 private const val GLITCH_LINE_HEIGHT = 34f
 private const val TERMINAL_TEXT_WIDTH = 244f
+private const val BREAK_ENTER_MILLIS = 320
+private const val BREAK_EXIT_MILLIS = 260
+private const val STICKER_DELAY_MILLIS = 120L
+private const val STICKER_POP_MILLIS = 380
+private const val WINDOW_SLAM_MILLIS = 250
+private val nextPhaseCenter = Offset(620f, 235f)
 private const val NEXT_PHASE_TEXT_WIDTH = 560f
 private const val TERMINAL_LINE_HEIGHT = 38f
 private const val BREAK_GLITCH_SCALE = 1.2156f
@@ -152,6 +165,7 @@ private fun KernelContent(
         }
     }
     LaunchedEffect(Unit) { focus.requestFocus() }
+    var drag by remember { mutableStateOf<Drag?>(null) }
     Box(
         Modifier
             .fillMaxSize()
@@ -168,9 +182,9 @@ private fun KernelContent(
                 .focusable()
                 .sceneGestures(viewport, onGesture = { gesture ->
                     inWindow(gesture)?.let(holder::onGesture)
-                }, onDrag = { _, _ -> }),
+                }, onDrag = { from, at -> drag = at?.let { windowDrag(from, it, state.run.effect) } }),
         ) {
-            onStage(viewport) { drawKernel(state, viewport, measurer, type, reduceMotion) }
+            onStage(viewport) { drawKernel(state, drag, viewport, measurer, type, reduceMotion) }
         }
         val run = state.run
         if (run.beat is KernelBeat.GameOver) {
@@ -225,6 +239,20 @@ private fun ScenePoint.inWindowPoint(): ScenePoint? =
         null
     }
 
+private fun windowDrag(
+    from: Offset,
+    at: Offset,
+    effect: GlitchEffect?,
+): Drag? {
+    val start = ScenePoint(from.x, from.y).inWindowPoint() ?: return null
+
+    fun scene(point: ScenePoint): Offset {
+        val y = if (effect == GlitchEffect.UpsideDown) STAGE_HEIGHT - point.y else point.y
+        return Offset(point.x, y)
+    }
+    return Drag(scene(start), scene(ScenePoint((at.x - window.left) / windowScale, (at.y - window.top) / windowScale)))
+}
+
 private fun inWindow(gesture: Gesture): Gesture? =
     when (gesture) {
         is Gesture.Tap -> {
@@ -243,6 +271,7 @@ private fun inWindow(gesture: Gesture): Gesture? =
 
 private fun DrawScope.drawKernel(
     state: KernelState,
+    drag: Drag?,
     viewport: Viewport,
     measurer: TextMeasurer,
     type: GameType,
@@ -254,7 +283,7 @@ private fun DrawScope.drawKernel(
     drawRect(Palette.KernelDark, viewport.screen.topLeft, viewport.screen.size)
     drawDots(viewport.screen, 30f, 3f, Palette.KernelMound, Offset.Zero)
     if (beat is KernelBeat.Break) {
-        drawBreak(run, viewport, measurer, type)
+        drawBreak(run, beatMillis, reduceMotion, viewport, measurer, type)
         return
     }
     val playing =
@@ -264,29 +293,34 @@ private fun DrawScope.drawKernel(
             is KernelBeat.Break, is KernelBeat.Between, is KernelBeat.Defeated, is KernelBeat.GameOver -> null
         }
     drawGlitch(run.phase, measurer, type)
-    drawRoundRect(Palette.Ink, window.topLeft + Offset(0f, 10f), window.size, CornerRadius(26f))
-    drawRoundRect(
-        Palette.Cream,
-        window.topLeft - Offset(8f, 8f),
-        Size(window.width + 16f, window.height + 16f),
-        CornerRadius(30f),
-    )
+    val slam = if (beat is KernelBeat.Play && !reduceMotion) windowSlam(beatMillis) else 1f
+    scale(slam, window.center) {
+        drawRoundRect(Palette.Ink, window.topLeft + Offset(0f, 10f), window.size, CornerRadius(26f))
+        drawRoundRect(
+            Palette.Cream,
+            window.topLeft - Offset(8f, 8f),
+            Size(window.width + 16f, window.height + 16f),
+            CornerRadius(30f),
+        )
+    }
     if (playing != null) {
         val (id, play) = playing
         val effects = play.elapsedMillis + if (beat is KernelBeat.Result) beatMillis else 0L
-        clipRect(window.left, window.top, window.right, window.bottom) {
-            translate(window.left, window.top) {
-                scale(windowScale, Offset.Zero) {
-                    drawWithEffect(run.effect, id, effects, measurer, type) {
-                        drawMicrogame(
-                            play,
-                            Viewport(1f, Offset.Zero, sceneViewport, sceneViewport),
-                            effects,
-                            null,
-                            measurer,
-                            type,
-                            reduceMotion,
-                        )
+        scale(slam, window.center) {
+            clipRect(window.left, window.top, window.right, window.bottom) {
+                translate(window.left, window.top) {
+                    scale(windowScale, Offset.Zero) {
+                        drawWithEffect(run.effect, id, effects, measurer, type) {
+                            drawMicrogame(
+                                play,
+                                Viewport(1f, Offset.Zero, sceneViewport, sceneViewport),
+                                effects,
+                                drag,
+                                measurer,
+                                type,
+                                reduceMotion,
+                            )
+                        }
                     }
                 }
             }
@@ -344,13 +378,63 @@ private fun phaseName(phase: Int): String =
         KernelPhase.Core -> Labels.Kernel.CORE
     }
 
+private fun windowSlam(beatMillis: Long): Float = 0.85f + 0.15f * overshoot(progress(beatMillis, WINDOW_SLAM_MILLIS))
+
 private fun DrawScope.drawBreak(
+    run: KernelPlayRun,
+    beatMillis: Long,
+    reduceMotion: Boolean,
+    viewport: Viewport,
+    measurer: TextMeasurer,
+    type: GameType,
+) {
+    val leftMillis = KernelPanic.breakMillis(run.phase) - beatMillis
+    val shown =
+        if (reduceMotion) {
+            1f
+        } else {
+            minOf(easeOut(progress(beatMillis, BREAK_ENTER_MILLIS)), easeOut(progress(leftMillis, BREAK_EXIT_MILLIS)))
+        }
+    val pop =
+        if (reduceMotion) {
+            1f
+        } else {
+            overshoot(progress(beatMillis - STICKER_DELAY_MILLIS, STICKER_POP_MILLIS)) *
+                shown
+        }
+    val away = 1f - shown
+    drawRect(Palette.TerminalShadow, viewport.screen.topLeft, viewport.screen.size, alpha = 0.35f * shown)
+    translate(0f, -away * 140f) { drawBreakTitle(run, viewport, measurer, type) }
+    translate(away * 600f, 0f) {
+        drawLaughingGlitch(measurer, type)
+        drawTerminalLine(glitchLine(run.phase), measurer, type)
+    }
+    translate(0f, away * 160f) { drawLives(run.lives, Offset(60f, 600f)) }
+    if (run.phase == 0) return
+    scale(
+        pop,
+        nextPhaseCenter,
+    ) { drawNextPhase(Labels.Kernel.trick(KernelPanic.phases[run.phase].effect), measurer, type) }
+    translate(-away * 600f, 0f) {
+        drawKompyInset(KompyFace.Shocked, breakInset)
+        drawSpeech(
+            Line(Speaker.Kompy, Script.kernelBreaks[run.phase - 1].kompy),
+            Offset(240f, 420f),
+            380f,
+            Tail.Left,
+            measurer,
+            type,
+            32f,
+        )
+    }
+}
+
+private fun DrawScope.drawBreakTitle(
     run: KernelPlayRun,
     viewport: Viewport,
     measurer: TextMeasurer,
     type: GameType,
 ) {
-    drawRect(Palette.TerminalShadow, viewport.screen.topLeft, viewport.screen.size, alpha = 0.35f)
     val title = Labels.Kernel.phaseTitle(run.phase + 1, KernelPanic.phases.size, phaseName(run.phase))
     val titleStyle = Sticker(type.display, 44f, Palette.Cream, outline = 10f, shadow = 0f)
     val titleWidth = measureSticker(measurer, title, titleStyle).width
@@ -361,21 +445,6 @@ private fun DrawScope.drawBreak(
         Offset(viewport.safe.left + 60f + titleWidth / 2f, viewport.safe.top + 66f),
     )
     drawPhaseLights(run.phase, viewport)
-    drawLaughingGlitch(measurer, type)
-    drawTerminalLine(glitchLine(run.phase), measurer, type)
-    drawLives(run.lives, Offset(60f, 600f))
-    if (run.phase == 0) return
-    drawNextPhase(Labels.Kernel.trick(KernelPanic.phases[run.phase].effect), measurer, type)
-    drawKompyInset(KompyFace.Shocked, breakInset)
-    drawSpeech(
-        Line(Speaker.Kompy, Script.kernelBreaks[run.phase - 1].kompy),
-        Offset(240f, 420f),
-        380f,
-        Tail.Left,
-        measurer,
-        type,
-        32f,
-    )
 }
 
 private fun DrawScope.drawNextPhase(

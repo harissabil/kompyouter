@@ -114,7 +114,7 @@ private fun look(district: District): DistrictLook =
                 Rect(96f, 96f, 286f, 206f),
                 listOf(plaza, Offset(430f, 300f), Offset(190f, 300f), Offset(190f, 206f)),
                 Palette.BitsyYellow,
-                badge = Offset(336f, 196f),
+                badge = Offset(290f, 300f),
             )
         }
 
@@ -123,7 +123,7 @@ private fun look(district: District): DistrictLook =
                 Rect(596f, 76f, 786f, 186f),
                 listOf(plaza, Offset(430f, 300f), Offset(690f, 300f), Offset(690f, 186f)),
                 Palette.SchedOrange,
-                badge = Offset(548f, 196f),
+                badge = Offset(650f, 300f),
             )
         }
 
@@ -132,7 +132,7 @@ private fun look(district: District): DistrictLook =
                 Rect(76f, 590f, 276f, 694f),
                 listOf(plaza, Offset(300f, 380f), Offset(300f, 560f), Offset(200f, 560f), Offset(200f, 590f)),
                 Palette.PaxBlue,
-                badge = Offset(200f, 560f),
+                badge = Offset(300f, 480f),
             )
         }
 
@@ -141,7 +141,7 @@ private fun look(district: District): DistrictLook =
                 Rect(610f, 450f, 800f, 554f),
                 listOf(plaza, Offset(700f, 380f), Offset(700f, 450f)),
                 Palette.GaryPurple,
-                badge = Offset(700f, 440f),
+                badge = Offset(560f, 380f),
             )
         }
 
@@ -150,7 +150,7 @@ private fun look(district: District): DistrictLook =
                 Rect(520f, 620f, 720f, 710f),
                 listOf(plaza, Offset(430f, 610f), Offset(620f, 610f), Offset(620f, 620f)),
                 Palette.InterTeal,
-                badge = Offset(620f, 610f),
+                badge = Offset(430f, 540f),
             )
         }
     }
@@ -286,11 +286,11 @@ private fun MapSceneContent(
         }
         Canvas(Modifier.fillMaxSize()) {
             withStage(viewport) {
-                drawHeader(measurer, type, save, backChipBounds(viewport, top = 22f).right + 18f)
+                drawHeader(measurer, type, save, backChipBounds(viewport))
                 drawPanel(viewport, measurer, type, save, state, host, idleMillis)
             }
         }
-        BackChip(backChipBounds(viewport, top = 22f), viewport, onBack)
+        BackChip(backChipBounds(viewport), viewport, onBack)
         StickerButton(
             label = Labels.Map.PLAY,
             labelSticker = Sticker(type.display, 40f, Palette.Ink, outline = 0f, shadow = 0f),
@@ -424,11 +424,12 @@ private fun DrawScope.drawHeader(
     measurer: TextMeasurer,
     type: GameType,
     save: SaveData,
-    left: Float,
+    chip: Rect,
 ) {
+    val left = chip.right + 18f
     val title = Sticker(type.display, 50f, Palette.Cream, outline = 12f, shadow = 6f)
     val titleSize = measureSticker(measurer, Labels.Map.TITLE, title)
-    val centerY = 48f
+    val centerY = chip.center.y
     drawStickerFrom(measurer, Labels.Map.TITLE, title, Offset(left, centerY - titleSize.height / 2))
     val count = Sticker(type.body, 20f, Palette.Cream, outline = 0f, shadow = 0f, weight = FontWeight.ExtraBold)
     val text = CityMap.backOnline(save)

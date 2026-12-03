@@ -301,7 +301,7 @@ fun App(
                                     save.update { it.startStory() }
                                     go(if (started) Scene.Map else storyOpening(), Transition.Iris(tileCenter))
                                 },
-                                onKompydex = { go(Scene.Kompydex, back) },
+                                onKompydex = { tileCenter -> go(Scene.Kompydex, Transition.Iris(tileCenter)) },
                                 onBack = { go(Scene.Title, back) },
                             )
                         }

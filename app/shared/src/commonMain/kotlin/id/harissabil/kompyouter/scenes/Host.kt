@@ -145,7 +145,7 @@ private fun schedMood(mood: HostMood): SchedMood =
         HostMood.Panicked -> SchedMood.Starving
     }
 
-private fun DrawScope.drawSchedFeetAt(
+internal fun DrawScope.drawSchedFeetAt(
     feet: Offset,
     scale: Float,
     mood: SchedMood,

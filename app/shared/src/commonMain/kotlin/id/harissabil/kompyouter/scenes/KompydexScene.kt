@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -39,6 +41,7 @@ import id.harissabil.kompyouter.progress.LocalGameSave
 import id.harissabil.kompyouter.theme.GameType
 import id.harissabil.kompyouter.theme.Ink
 import id.harissabil.kompyouter.theme.LocalGameType
+import id.harissabil.kompyouter.theme.Motion
 import id.harissabil.kompyouter.theme.Palette
 import id.harissabil.kompyouter.theme.StageBox
 import id.harissabil.kompyouter.theme.Sticker
@@ -52,8 +55,12 @@ import id.harissabil.kompyouter.theme.inkRect
 import id.harissabil.kompyouter.theme.inkStroke
 import id.harissabil.kompyouter.theme.measureParagraph
 import id.harissabil.kompyouter.theme.measureSticker
+import id.harissabil.kompyouter.theme.rememberReduceMotion
+import id.harissabil.kompyouter.theme.rememberSceneMillis
 import id.harissabil.kompyouter.theme.svgPath
 import id.harissabil.kompyouter.theme.withStage
+import kotlin.math.PI
+import kotlin.math.sin
 
 private val listPanel = Rect(40f, 120f, 725f, 680f)
 private val detailPanel = Rect(775f, 120f, 1240f, 680f)
@@ -73,6 +80,17 @@ private const val TILE_RADIUS = 16f
 private const val TEXT_LEFT = 802f
 private const val TEXT_WIDTH = 412f
 private const val ART_SIZE = 90f
+private const val SELECTION_GAP = 9f
+private const val SELECTION_STROKE = 6f
+private const val NEW_WOBBLE_MILLIS = 1_600f
+private const val DETAIL_POP_MILLIS = 220L
+
+private fun detailPop(millis: Long): Float {
+    if (millis !in 0 until DETAIL_POP_MILLIS) return 1f
+    val t = millis.toFloat() / DETAIL_POP_MILLIS
+    return 0.96f + 0.04f * t + 0.03f * sin(t * PI.toFloat())
+}
+
 private const val BODY_TOP = 336f
 
 @Composable
@@ -94,8 +112,13 @@ private fun KompydexContent(
     val save by gameSave.data.collectAsState()
     val holder = remember { KompydexHolder() }
     val state by holder.state.collectAsState()
+    val reduceMotion = rememberReduceMotion()
+    val time by rememberSceneMillis()
+    val idle = if (reduceMotion) 0L else time
+    var openedAt by remember { mutableLongStateOf(Long.MIN_VALUE) }
     val open = { card: Int ->
         holder.onCard(card)
+        openedAt = time
         if (card in save.newCards) gameSave.update { it.openCard(card) }
     }
     Box(
@@ -108,13 +131,15 @@ private fun KompydexContent(
         Canvas(Modifier.fillMaxSize()) {
             withStage(viewport) {
                 drawRect(Palette.InterTeal, viewport.screen.topLeft, viewport.screen.size)
-                drawDots(viewport.screen, 22f, 2.5f, Palette.RowHighlight, Offset.Zero)
+                val drift = Motion.DOT_DRIFT_PER_SECOND * idle / 1000f
+                drawDots(viewport.screen, 22f, 2.5f, Palette.RowHighlight, Offset(drift, drift / 2))
                 drawHeader(viewport, save, measurer, type)
                 drawPanel(listPanel, Palette.Paper)
-                drawDetail(state, save, measurer, type)
+                val pop = if (reduceMotion) 1f else detailPop(time - openedAt)
+                scale(pop, detailPanel.center) { drawDetail(state, save, measurer, type) }
             }
         }
-        BackChip(backChipBounds(viewport, top = 10f), viewport, onBack)
+        BackChip(backChipBounds(viewport), viewport, onBack)
         tabBounds.forEach { (tab, bounds) ->
             val selected = tab == state.tab
             StickerTile(bounds = bounds, radius = 12f, viewport = viewport, onClick = { holder.onTab(tab) }) {
@@ -124,7 +149,19 @@ private fun KompydexContent(
         state.tab.cards.forEachIndexed { index, card ->
             val bounds = tileBounds(index)
             StickerTile(bounds = bounds, radius = TILE_RADIUS, viewport = viewport, onClick = { open(card) }) {
-                drawTile(card, state.tab, bounds, card == state.card, save, measurer, type)
+                drawTile(card, state.tab, bounds, save, idle, measurer, type)
+            }
+        }
+        Canvas(Modifier.fillMaxSize()) {
+            withStage(viewport) {
+                val ring = tileBounds(state.tab.cards.indexOf(state.card)).inflate(SELECTION_GAP)
+                drawRoundRect(
+                    Palette.GlitchPink,
+                    ring.topLeft,
+                    ring.size,
+                    CornerRadius(TILE_RADIUS + SELECTION_GAP),
+                    style = inkStroke(SELECTION_STROKE),
+                )
             }
         }
     }
@@ -178,16 +215,18 @@ private fun DrawScope.drawHeader(
     measurer: TextMeasurer,
     type: GameType,
 ) {
-    val left = backChipBounds(viewport, top = 10f).right + 18f
-    val title = Sticker(type.display, 64f, Palette.Cream, outline = 14f, shadow = 6f)
+    val chip = backChipBounds(viewport)
+    val left = chip.right + 18f
+    val centerY = chip.center.y
+    val title = Sticker(type.display, 50f, Palette.Cream, outline = 12f, shadow = 6f)
     val titleWidth = measureSticker(measurer, Labels.Menu.KOMPYDEX, title).width
-    drawSticker(measurer, Labels.Menu.KOMPYDEX, title, Offset(left + titleWidth / 2f, 52f))
+    drawSticker(measurer, Labels.Menu.KOMPYDEX, title, Offset(left + titleWidth / 2f, centerY))
     val count = Labels.Kompydex.found(save.kompydex.size, Kompydex.cards.size)
     val pill = Sticker(type.body, 20f, Palette.Cream, outline = 0f, shadow = 0f, weight = FontWeight.ExtraBold)
     val pillWidth = measureSticker(measurer, count, pill).width + 32f
     val pillLeft = left + titleWidth + 22f
-    drawRoundRect(Palette.Ink, Offset(pillLeft, 34f), Size(pillWidth, 36f), CornerRadius(18f))
-    drawSticker(measurer, count, pill, Offset(pillLeft + pillWidth / 2f, 52f))
+    drawRoundRect(Palette.Ink, Offset(pillLeft, centerY - 18f), Size(pillWidth, 36f), CornerRadius(18f))
+    drawSticker(measurer, count, pill, Offset(pillLeft + pillWidth / 2f, centerY))
 }
 
 private fun DrawScope.drawTab(
@@ -219,21 +258,11 @@ private fun DrawScope.drawTile(
     card: Int,
     tab: KompydexTab,
     bounds: Rect,
-    selected: Boolean,
     save: SaveData,
+    idle: Long,
     measurer: TextMeasurer,
     type: GameType,
 ) {
-    if (selected) {
-        val ring = bounds.inflate(10f)
-        drawRoundRect(
-            Palette.GlitchPink,
-            ring.topLeft,
-            ring.size,
-            CornerRadius(TILE_RADIUS + 8f),
-            style = inkStroke(6f),
-        )
-    }
     if (card !in save.kompydex) {
         inkRect(
             bounds.left,
@@ -268,7 +297,8 @@ private fun DrawScope.drawTile(
     val fitted = name.copy(fontSize = name.fontSize * minOf(1f, (TILE_WIDTH - 16f) / width))
     drawSticker(measurer, detail.title, fitted, Offset(bounds.center.x, bounds.bottom - 22f))
     if (card in save.newCards) {
-        rotate(8f, Offset(bounds.right - 20f, bounds.top + 2f)) {
+        val wobble = if (idle == 0L) 0f else sin(idle / NEW_WOBBLE_MILLIS * 2f * PI.toFloat()) * 3f
+        rotate(8f + wobble, Offset(bounds.right - 20f, bounds.top + 2f)) {
             val tag = Rect(bounds.right - 62f, bounds.top - 14f, bounds.right + 18f, bounds.top + 18f)
             inkRect(tag.left, tag.top, tag.width, tag.height, Palette.GlitchPink, 5f, radius = 16f)
             drawSticker(

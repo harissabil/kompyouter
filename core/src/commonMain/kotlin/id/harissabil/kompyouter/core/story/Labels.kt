@@ -250,7 +250,7 @@ object Labels {
     }
 
     object Credits {
-        const val THANKS = "Thanks for playing!"
+        const val THANKS = "Thank you for playing"
         const val TAP_TO_CONTINUE = "tap to continue"
     }
 

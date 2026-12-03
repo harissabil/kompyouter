@@ -92,7 +92,7 @@ private val playTriangle = svgPath("M60 36 L84 51 L60 66 Z")
 @Composable
 fun MenuScene(
     onStory: (Offset) -> Unit,
-    onKompydex: () -> Unit,
+    onKompydex: (Offset) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -103,7 +103,7 @@ fun MenuScene(
 private fun MenuSceneContent(
     viewport: Viewport,
     onStory: (Offset) -> Unit,
-    onKompydex: () -> Unit,
+    onKompydex: (Offset) -> Unit,
     onBack: () -> Unit,
 ) {
     val measurer = rememberTextMeasurer()
@@ -132,11 +132,11 @@ private fun MenuSceneContent(
         Canvas(Modifier.fillMaxSize()) {
             drawBackdrop(viewport, idleMillis)
             withStage(viewport) {
-                drawTitle(measurer, type, backChipBounds(viewport, top = 10f).right + 18f)
+                drawTitle(measurer, type, backChipBounds(viewport))
                 drawBottomRow(measurer, type, tip, idleMillis)
             }
         }
-        BackChip(backChipBounds(viewport, top = 10f), viewport, onBack)
+        BackChip(backChipBounds(viewport), viewport, onBack)
         MenuTile(storyTile, viewport, onClick = { onStory(storyTile.center) }, focusRequester = storyFocus) {
             drawStoryTile(measurer, type)
         }
@@ -156,7 +156,7 @@ private fun MenuSceneContent(
             )
             translate(786f, 438f) { drawArcadeScreen() }
         }
-        MenuTile(kompydexTile, viewport, onClick = onKompydex) {
+        MenuTile(kompydexTile, viewport, onClick = { onKompydex(kompydexTile.center) }) {
             drawSmallTile(
                 kompydexTile,
                 Palette.InterTeal,
@@ -241,11 +241,11 @@ private fun DrawScope.drawBackdrop(
 private fun DrawScope.drawTitle(
     measurer: TextMeasurer,
     type: GameType,
-    left: Float,
+    chip: Rect,
 ) {
     val title = Sticker(type.display, 34f, Palette.Cream, outline = 0f, shadow = 0f)
     val size = measureSticker(measurer, Labels.Menu.TITLE, title)
-    drawStickerFrom(measurer, Labels.Menu.TITLE, title, Offset(left, BAR_HEIGHT / 2 - size.height / 2))
+    drawStickerFrom(measurer, Labels.Menu.TITLE, title, Offset(chip.right + 18f, chip.center.y - size.height / 2))
 }
 
 private fun DrawScope.drawStoryTile(

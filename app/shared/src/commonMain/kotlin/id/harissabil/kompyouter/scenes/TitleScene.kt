@@ -79,6 +79,7 @@ private const val BAND_TILT = -5f
 private const val STRIPE_WIDTH = 44f
 private const val STRIPE_LEAN = 0.466f
 private const val LOGO_LEFT = 70f
+private const val LOGO_SIZE = 172f
 private const val LOGO_CENTER_Y = 232f
 private const val TAGLINE_TOP = 335f
 private const val CURSOR_BLINK_MILLIS = 530
@@ -247,32 +248,62 @@ private fun DrawScope.drawBand(screen: Rect) {
     }
 }
 
+private fun wordmarkParts(
+    type: GameType,
+    fontSize: Float,
+): Pair<Sticker, Sticker> {
+    val unit = fontSize / LOGO_SIZE
+    val cream = Sticker(type.display, fontSize, Palette.Cream, outline = 22f * unit, shadow = 14f * unit)
+    return cream to cream.copy(fill = Palette.GlitchPink)
+}
+
+fun DrawScope.wordmarkWidth(
+    measurer: TextMeasurer,
+    type: GameType,
+    fontSize: Float,
+): Float {
+    val (cream, pink) = wordmarkParts(type, fontSize)
+    return measureSticker(measurer, TitleCopy.LOGO_START, cream).width +
+        measureSticker(measurer, TitleCopy.LOGO_YOU, pink).width +
+        measureSticker(measurer, TitleCopy.LOGO_END, cream).width
+}
+
+fun DrawScope.drawWordmark(
+    measurer: TextMeasurer,
+    type: GameType,
+    leftCenter: Offset,
+    fontSize: Float,
+    youWobble: Float,
+) {
+    val (cream, pink) = wordmarkParts(type, fontSize)
+    val startWidth = measureSticker(measurer, TitleCopy.LOGO_START, cream).width
+    val youWidth = measureSticker(measurer, TitleCopy.LOGO_YOU, pink).width
+    val endWidth = measureSticker(measurer, TitleCopy.LOGO_END, cream).width
+    val raise = 14f * fontSize / LOGO_SIZE
+    drawSticker(measurer, TitleCopy.LOGO_START, cream, Offset(leftCenter.x + startWidth / 2, leftCenter.y))
+    drawSticker(
+        measurer,
+        TitleCopy.LOGO_YOU,
+        pink,
+        Offset(leftCenter.x + startWidth + youWidth / 2, leftCenter.y - raise),
+        rotationDegrees = 6f + youWobble,
+    )
+    drawSticker(
+        measurer,
+        TitleCopy.LOGO_END,
+        cream,
+        Offset(leftCenter.x + startWidth + youWidth + endWidth / 2, leftCenter.y),
+    )
+}
+
 private fun DrawScope.drawLogo(
     measurer: TextMeasurer,
     type: GameType,
     showCursor: Boolean,
     youWobble: Float,
 ) {
-    val cream = Sticker(type.display, 172f, Palette.Cream, outline = 22f, shadow = 14f)
-    val pink = cream.copy(fill = Palette.GlitchPink)
-    val startWidth = measureSticker(measurer, TitleCopy.LOGO_START, cream).width
-    val youWidth = measureSticker(measurer, TitleCopy.LOGO_YOU, pink).width
-    val endWidth = measureSticker(measurer, TitleCopy.LOGO_END, cream).width
     rotate(BAND_TILT, Offset(LOGO_LEFT, LOGO_CENTER_Y)) {
-        drawSticker(measurer, TitleCopy.LOGO_START, cream, Offset(LOGO_LEFT + startWidth / 2, LOGO_CENTER_Y))
-        drawSticker(
-            measurer,
-            TitleCopy.LOGO_YOU,
-            pink,
-            Offset(LOGO_LEFT + startWidth + youWidth / 2, LOGO_CENTER_Y - 14f),
-            rotationDegrees = 6f + youWobble,
-        )
-        drawSticker(
-            measurer,
-            TitleCopy.LOGO_END,
-            cream,
-            Offset(LOGO_LEFT + startWidth + youWidth + endWidth / 2, LOGO_CENTER_Y),
-        )
+        drawWordmark(measurer, type, Offset(LOGO_LEFT, LOGO_CENTER_Y), LOGO_SIZE, youWobble)
         val tagline = Sticker(type.terminal, 34f, Palette.Cream, outline = 0f, shadow = 0f)
         val full = measureSticker(measurer, TitleCopy.TAGLINE + "_", tagline)
         val chip =
