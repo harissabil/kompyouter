@@ -70,7 +70,8 @@ enum class PanelArt {
     YouFliesHome,
     YouStill,
     KompyLooksOut,
-    KompyComplete,
+    KompyWarm,
+    Sunrise,
     PinkPixel,
 }
 
@@ -575,10 +576,14 @@ object Script {
                 cue = StoryCue.MusicClimax,
             ),
             Panel(
-                Layout.Wide,
-                PanelArt.KompyComplete,
-                listOf(Line(Speaker.Kompy, "It was YOU. Out there. The whole time.")),
+                Layout.Close,
+                PanelArt.KompyWarm,
+                listOf(
+                    Line(Speaker.Kompy, "It was YOU. Out there. The whole time."),
+                    Line(Speaker.Kompy, "Thanks for steering."),
+                ),
             ),
+            Panel(Layout.Wide, PanelArt.Sunrise, emptyList()),
             Panel(Layout.Caption, PanelArt.PinkPixel, listOf(Line(Speaker.Glitch, "good game_"))),
         )
 

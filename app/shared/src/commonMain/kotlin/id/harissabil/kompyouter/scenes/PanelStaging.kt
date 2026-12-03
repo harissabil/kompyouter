@@ -268,8 +268,12 @@ fun bubbleSpots(art: PanelArt): List<BubbleSpot> =
             listOf(spot(70f, 90f, 170f, 44f, TailSpot.Down(80f)), spot(760f, 90f, 470f, 30f, TailSpot.Down(60f)))
         }
 
-        PanelArt.KompyComplete -> {
-            listOf(spot(30f, 300f, 410f, 30f, TailSpot.Right(40f)))
+        PanelArt.KompyWarm -> {
+            listOf(spot(50f, 80f, 480f, 36f, TailSpot.Down(330f)), spot(820f, 110f, 360f, 34f, TailSpot.Down(60f)))
+        }
+
+        PanelArt.Sunrise -> {
+            emptyList()
         }
 
         PanelArt.PinkPixel -> {
@@ -297,7 +301,7 @@ fun insetFace(art: PanelArt): KompyFace =
         PanelArt.GaryArmsFolded, PanelArt.BroomAtLibrary, PanelArt.FlappingBooks, PanelArt.PinkScribbles,
         PanelArt.GlitchCrayon, PanelArt.InterPeers, PanelArt.BooksShelved, PanelArt.BookmarkFragment,
         PanelArt.KernelStairs, PanelArt.GlitchRising, PanelArt.GlitchPatched, PanelArt.JarCracks, PanelArt.YouFliesHome,
-        PanelArt.YouStill, PanelArt.KompyLooksOut, PanelArt.KompyComplete, PanelArt.PinkPixel,
+        PanelArt.YouStill, PanelArt.KompyLooksOut, PanelArt.KompyWarm, PanelArt.Sunrise, PanelArt.PinkPixel,
         -> KompyFace.Smirk
     }
 
@@ -365,7 +369,8 @@ fun DrawScope.drawPanelArt(
         PanelArt.YouFliesHome -> drawYouFliesHome(screen, bounce, measurer, type)
         PanelArt.YouStill -> drawYouStill(screen, measurer, type)
         PanelArt.KompyLooksOut -> drawKompyLooksOut(screen, idle)
-        PanelArt.KompyComplete -> drawKompyComplete(screen, bounce, measurer, type)
+        PanelArt.KompyWarm -> drawKompyWarm(screen, idle)
+        PanelArt.Sunrise -> drawSunrise(screen, bounce, measurer, type)
         PanelArt.PinkPixel -> drawPinkPixel(screen, idle)
     }
 }

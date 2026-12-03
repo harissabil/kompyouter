@@ -4,7 +4,9 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -13,9 +15,19 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.TextMeasurer
+import id.harissabil.kompyouter.art.BitsyMood
+import id.harissabil.kompyouter.art.GaryMood
+import id.harissabil.kompyouter.art.InterMood
 import id.harissabil.kompyouter.art.KompyFace
+import id.harissabil.kompyouter.art.PaxArms
+import id.harissabil.kompyouter.art.PaxFace
+import id.harissabil.kompyouter.art.SchedMood
+import id.harissabil.kompyouter.art.drawBitsy
+import id.harissabil.kompyouter.art.drawGaryAt
 import id.harissabil.kompyouter.art.drawGlitchStanding
+import id.harissabil.kompyouter.art.drawInterAt
 import id.harissabil.kompyouter.art.drawKompyFront
+import id.harissabil.kompyouter.art.drawPaxStanding
 import id.harissabil.kompyouter.art.drawYouStanding
 import id.harissabil.kompyouter.core.story.Labels
 import id.harissabil.kompyouter.theme.GameType
@@ -25,7 +37,10 @@ import id.harissabil.kompyouter.theme.drawSticker
 import id.harissabil.kompyouter.theme.inkLine
 import id.harissabil.kompyouter.theme.inkPath
 import id.harissabil.kompyouter.theme.inkRect
+import id.harissabil.kompyouter.theme.measureSticker
 import id.harissabil.kompyouter.theme.svgPath
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.sin
 
 private val youAnchor = Offset(56.5f, 292f)
@@ -292,39 +307,135 @@ internal fun DrawScope.drawKompyLooksOut(
     }
 }
 
-internal fun DrawScope.drawKompyComplete(
+private val sunriseBuildings =
+    listOf(
+        Rect(-60f, 330f, 140f, 560f),
+        Rect(150f, 390f, 310f, 560f),
+        Rect(900f, 350f, 1090f, 560f),
+        Rect(1100f, 300f, 1320f, 560f),
+    )
+private val confetti =
+    listOf(
+        Offset(120f, 120f) to Palette.GlitchPink,
+        Offset(300f, 60f) to Palette.GlitchCyan,
+        Offset(980f, 90f) to Palette.KompyLime,
+        Offset(1160f, 150f) to Palette.BitsyYellow,
+        Offset(420f, 200f) to Palette.Cream,
+        Offset(850f, 210f) to Palette.GlitchCyan,
+    )
+private val sunCenter = Offset(640f, 470f)
+private const val CAST_FEET_Y = 712f
+
+internal fun DrawScope.drawKompyWarm(
+    screen: Rect,
+    idle: Long,
+) {
+    drawRect(Palette.CityNight, screen.topLeft, screen.size)
+    drawCircle(Palette.KompyLime, 330f, Offset(640f, 380f), alpha = 0.18f)
+    val breathe = if (idle == 0L) 0f else sin(idle / 900.0).toFloat() * 4f
+    drawKompyAt(Offset(640f, 760f + breathe), 2.46f, Offset(152f, 282f), KompyFace.Happy)
+    translate(1000f, 520f) {
+        rotate(-8f, Offset.Zero) {
+            scale(1.6f, Offset.Zero) {
+                drawPath(systemPointer, Palette.White)
+                drawPath(systemPointer, Color.Black, style = Stroke(5f))
+            }
+        }
+    }
+}
+
+internal fun DrawScope.drawSunrise(
     screen: Rect,
     bounce: Float,
     measurer: TextMeasurer,
     type: GameType,
 ) {
-    drawKompyHome(screen, bounce)
-    drawClock(measurer, type)
-    drawSticker(
-        measurer,
-        Labels.Kernel.COMPLETE,
-        Sticker(type.display, 84f, Palette.KompyLime, outline = 18f, shadow = 10f),
-        Offset(640f, 112f),
+    drawRect(
+        Brush.verticalGradient(
+            0f to Palette.SunrisePurple,
+            0.45f to Palette.SunrisePink,
+            0.8f to Palette.SunriseGold,
+            startY = screen.top,
+            endY = screen.bottom,
+        ),
+        screen.topLeft,
+        screen.size,
     )
-}
-
-internal fun DrawScope.drawKompyHome(
-    screen: Rect,
-    bounce: Float,
-) {
-    drawCity(screen, lightsOn = true)
-    drawRect(Palette.BitsyYellow, screen.topLeft, screen.size, alpha = 0.12f)
-    translate(0f, bounce) {
-        drawKompyAt(Offset(640f, 690f), 1.509f, Offset(141f, 282f), KompyFace.Cheer)
-        drawSmallYou(Offset(590f, 318f), -6f, 0.308f)
-        posed(Offset(700f, 318f), 6f, -0.308f, 0.308f, youAnchor) { drawYouStanding(blink = false) }
+    repeat(18) { index ->
+        val from = (180f + index * 10f) * PI.toFloat() / 180f
+        val to = from + 5f * PI.toFloat() / 180f
+        val ray =
+            Path().apply {
+                moveTo(sunCenter.x, sunCenter.y)
+                lineTo(sunCenter.x + cos(from) * 1500f, sunCenter.y + sin(from) * 1500f)
+                lineTo(sunCenter.x + cos(to) * 1500f, sunCenter.y + sin(to) * 1500f)
+                close()
+            }
+        drawPath(ray, Palette.Cream, alpha = 0.18f)
     }
+    drawCircle(Palette.BitsyYellow, 250f, sunCenter, alpha = 0.9f)
+    drawCircle(Palette.Ink, 250f, sunCenter, style = Stroke(8f))
+    sunriseBuildings.forEach { building ->
+        inkRect(building.left, building.top, building.width, building.height, Palette.KernelMound, 7f, radius = 10f)
+        var y = building.top + 30f
+        while (y < building.bottom - 30f) {
+            var x = building.left + 24f
+            while (x < building.right - 30f) {
+                inkRect(x, y, 22f, 26f, Palette.BitsyYellow, 3f, radius = 4f)
+                x += 50f
+            }
+            y += 56f
+        }
+    }
+    inkRect(screen.left - 10f, 560f, screen.width + 20f, screen.bottom - 550f, Palette.Board, 7f)
+    confetti.forEach { (at, color) ->
+        rotate(20f, at) { inkRect(at.x, at.y, 18f, 18f, color, 4f) }
+    }
+    translate(0f, bounce) {
+        drawKompyAt(Offset(640f, 640f), 1.6226f, Offset(141f, 282f), KompyFace.Cheer)
+        drawSmallYou(Offset(330f, 400f), -14f, 0.3767f)
+        posed(Offset(960f, 400f), 14f, -0.3767f, 0.3767f, youAnchor) { drawYouStanding(blink = false) }
+    }
+    posed(Offset(110f, CAST_FEET_Y), 0f, 0.568f, 0.568f, Offset(120f, 251f)) {
+        drawBitsy(BitsyMood.Cheer, blink = false, measurer, type)
+    }
+    drawSchedFeetAt(Offset(300f, CAST_FEET_Y), 0.6116f, SchedMood.Happy, blink = false)
+    drawInterAt(
+        Offset(860f, CAST_FEET_Y),
+        0.4839f,
+        InterMood.Eureka,
+        blink = false,
+        arms = true,
+        measurer = measurer,
+        type = type,
+    )
+    posed(Offset(1000f, CAST_FEET_Y), 0f, 0.5863f, 0.5863f, Offset(160f, 313f)) {
+        drawPaxStanding(PaxFace.Cheer, PaxArms.None, blink = false)
+    }
+    drawGaryAt(Offset(1170f, CAST_FEET_Y), 0.7724f, GaryMood.Smile, blink = false, broom = false)
+    drawCompleteTitle(measurer, type)
 }
 
-internal fun DrawScope.drawGlitchPixel(idle: Long) {
-    if (idle == 0L || (idle / 500) % 2 == 0L) {
-        drawRect(Palette.GlitchCyan, Offset(1076f, 564f), Size(22f, 22f), alpha = 0.6f)
-        inkRect(1080f, 560f, 22f, 22f, Palette.GlitchPink, 3f)
+private fun DrawScope.drawCompleteTitle(
+    measurer: TextMeasurer,
+    type: GameType,
+) {
+    val cream = Sticker(type.display, 104f, Palette.Cream, outline = 20f, shadow = 12f)
+    val pink = cream.copy(fill = Palette.GlitchPink)
+    val start = measureSticker(measurer, Labels.Kernel.COMPLETE_START, cream).width
+    val you = measureSticker(measurer, Labels.Kernel.COMPLETE_YOU, pink).width
+    val end = measureSticker(measurer, Labels.Kernel.COMPLETE_END, cream).width
+    val left = 640f - (start + you + end) / 2f
+    drawSticker(measurer, Labels.Kernel.COMPLETE_START, cream, Offset(left + start / 2f, 76f))
+    drawSticker(measurer, Labels.Kernel.COMPLETE_YOU, pink, Offset(left + start + you / 2f, 76f))
+    drawSticker(measurer, Labels.Kernel.COMPLETE_END, cream, Offset(left + start + you + end / 2f, 76f))
+    val stamp = Sticker(type.display, 56f, Palette.Ink, outline = 0f, shadow = 0f)
+    val width = measureSticker(measurer, Labels.Kernel.COMPLETE_STAMP, stamp).width + 52f
+    val box = Rect(640f - width / 2f, 140f, 640f + width / 2f, 212f)
+    rotate(-4f, box.center) {
+        drawRoundRect(Palette.Ink, box.topLeft + Offset(0f, 8f), box.size, CornerRadius(16f))
+        inkRect(box.left, box.top, box.width, box.height, Palette.KompyLime, 8f, radius = 16f)
+        drawSticker(measurer, Labels.Kernel.COMPLETE_STAMP, stamp, box.center)
     }
 }
 
@@ -333,5 +444,8 @@ internal fun DrawScope.drawPinkPixel(
     idle: Long,
 ) {
     drawRect(Palette.TerminalShadow, screen.topLeft, screen.size)
-    drawGlitchPixel(idle)
+    if (idle == 0L || (idle / 500) % 2 == 0L) {
+        drawRect(Palette.GlitchCyan, Offset(1076f, 564f), Size(22f, 22f), alpha = 0.6f)
+        inkRect(1080f, 560f, 22f, 22f, Palette.GlitchPink, 3f)
+    }
 }

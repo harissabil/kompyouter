@@ -35,7 +35,7 @@ import id.harissabil.kompyouter.core.party.JoinRefusal
 
 object Labels {
     object Title {
-        const val PRESS_START = "Press start"
+        const val START = "Start"
         const val MADE_WITH = "Made with Kotlin Multiplatform"
     }
 
@@ -346,7 +346,10 @@ object Labels {
 
     object Kernel {
         const val NAME = "Kernel Panic"
-        const val COMPLETE = "Komp·you·ter. Complete."
+        const val COMPLETE_START = "Komp·"
+        const val COMPLETE_YOU = "you"
+        const val COMPLETE_END = "·ter."
+        const val COMPLETE_STAMP = "COMPLETE"
         val fakeButtons = listOf("PRESS ME", "no, me")
 
         fun progress(
