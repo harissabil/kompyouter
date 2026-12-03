@@ -336,6 +336,7 @@ private fun DrawScope.drawStage(
             val district = Microgames.districtOf(beat.boss)
             drawBossIntro(
                 hostOf(district),
+                district,
                 beatMillis,
                 Labels.microgame(beat.boss),
                 Script.districts.getValue(district).bossIntro,

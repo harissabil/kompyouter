@@ -1,45 +1,86 @@
 package id.harissabil.kompyouter.scenes
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.util.lerp
-import id.harissabil.kompyouter.core.game.Stage
+import id.harissabil.kompyouter.art.drawGlitchSmug
+import id.harissabil.kompyouter.core.game.District
+import id.harissabil.kompyouter.core.story.CutscenePlayer
 import id.harissabil.kompyouter.core.story.Labels
 import id.harissabil.kompyouter.core.story.Line
 import id.harissabil.kompyouter.theme.GameType
-import id.harissabil.kompyouter.theme.Ink
 import id.harissabil.kompyouter.theme.Motion
 import id.harissabil.kompyouter.theme.Palette
 import id.harissabil.kompyouter.theme.STAGE_WIDTH
 import id.harissabil.kompyouter.theme.Sticker
 import id.harissabil.kompyouter.theme.Viewport
+import id.harissabil.kompyouter.theme.blinking
 import id.harissabil.kompyouter.theme.bob
 import id.harissabil.kompyouter.theme.drawSticker
 import id.harissabil.kompyouter.theme.easeOut
-import id.harissabil.kompyouter.theme.inkLine
-import id.harissabil.kompyouter.theme.inkPath
-import id.harissabil.kompyouter.theme.inkRect
 import id.harissabil.kompyouter.theme.progress
 import id.harissabil.kompyouter.theme.spring
-import id.harissabil.kompyouter.theme.svgPath
 
-private val bolt = svgPath("M600 0 L700 260 L620 300 L720 720 L560 720 L640 360 L560 320 Z")
-private val paxFlap = svgPath("M8 50 L130 140 L252 50")
-private val paxCap = svgPath("M60 46 Q66 -4 130 -8 Q194 -4 200 46 Z")
-private val paxBrows = svgPath("M70 150 l26 10 M190 150 l-26 10")
-private val paxMouth = svgPath("M100 196 H160")
-private val glitchBody =
-    svgPath("M820 620 L800 420 L850 450 L870 330 L910 400 L940 300 L960 400 L1010 370 L1020 500 L1080 470 L1070 620 Z")
-private val glitchBrows = svgPath("M880 480 L916 494 M1010 480 L974 494")
-private val glitchGrin = svgPath("M880 540 Q945 590 1010 540 Z")
+private val boltPoints =
+    listOf(
+        Offset(760f, -20f),
+        Offset(640f, 250f),
+        Offset(735f, 270f),
+        Offset(560f, 520f),
+        Offset(650f, 540f),
+        Offset(520f, 740f),
+    )
+private const val BOLT_INK = 58f
+private const val BOLT_YELLOW = 34f
+private const val DOT_STEP = 40f
+private const val DOT_RADIUS = 5f
+private const val PIXEL_STEP = 48f
+private const val PIXEL_SIZE = 8f
+private const val TITLE_TILT = -5f
+private const val HOST_SIZE = 236f
+private const val BUBBLE_WIDTH = 250f
+private val glitchAnchor = Offset(124f, 304f)
 
-private const val BOSS_LINE_WIDTH = 460f
+private fun boltLine(screen: Rect): List<Offset> {
+    val first = boltPoints.first()
+    val second = boltPoints[1]
+    val last = boltPoints.last()
+    val beforeLast = boltPoints[boltPoints.size - 2]
+    val top = first + (first - second) * ((first.y - screen.top + 40f) / (second.y - first.y))
+    val bottom = last + (last - beforeLast) * ((screen.bottom - last.y + 40f) / (last.y - beforeLast.y))
+    return listOf(top) + boltPoints + bottom
+}
+
+private fun side(
+    line: List<Offset>,
+    edgeX: Float,
+): Path =
+    Path().apply {
+        moveTo(edgeX, line.first().y)
+        line.forEach { lineTo(it.x, it.y) }
+        lineTo(edgeX, line.last().y)
+        close()
+    }
+
+private fun polyline(line: List<Offset>): Path =
+    Path().apply {
+        moveTo(line.first().x, line.first().y)
+        line.drop(1).forEach { lineTo(it.x, it.y) }
+    }
 
 fun DrawScope.drawBossIntro(
     host: Host,
+    district: District,
     beatMillis: Long,
     bossName: String,
     lines: List<Line>,
@@ -51,23 +92,69 @@ fun DrawScope.drawBossIntro(
     val screen = viewport.screen
     val idle = if (reduceMotion) 0L else beatMillis
     val enter = if (reduceMotion) 1f else easeOut(progress(beatMillis, Motion.SHRINK_MILLIS))
-    drawRect(host.colors.back, screen.topLeft, Size(640f - screen.left, screen.height))
-    drawRect(Palette.BossNight, Offset(640f, screen.top), Size(screen.right - 640f, screen.height))
-    translate(0f, lerp(-720f, 0f, enter)) { inkPath(bolt, Palette.BitsyYellow, Ink.HEAVY) }
-    translate(lerp(-500f, 140f, enter), 300f + bob(idle, 4f, Motion.BOB_PERIOD_MILLIS)) {
-        drawHostBossFace(host, measurer, type) {
-            inkRect(0f, 40f, 260f, 200f, Palette.PaxBlueLight, Ink.HEAVY, radius = 26f)
-            inkLine(paxFlap, Ink.HEAVY)
-            inkPath(paxCap, Palette.GlitchPink, 9f)
-            inkLine(paxBrows, 9f)
-            inkLine(paxMouth, 9f)
+    val line = boltLine(screen)
+    val hostSide = side(line, screen.left - 40f)
+    val glitchSide = side(line, screen.right + 40f)
+    drawPath(glitchSide, Palette.RemixCard)
+    clipPath(glitchSide) {
+        var y = PIXEL_STEP / 2f
+        while (y < screen.bottom) {
+            var x = 28f + PIXEL_STEP * ((screen.left / PIXEL_STEP).toInt() - 1)
+            while (x < screen.right) {
+                drawRect(Palette.GlitchPink, Offset(x, y), Size(PIXEL_SIZE, PIXEL_SIZE), alpha = 0.25f)
+                x += PIXEL_STEP
+            }
+            y += PIXEL_STEP
         }
     }
-    translate(lerp(500f, 0f, enter), bob(idle + 400, 4f, Motion.BOB_PERIOD_MILLIS)) {
-        translate(-12f, 6f) { drawPath(glitchBody, Palette.GlitchCyan) }
-        inkPath(glitchBody, Palette.GlitchPink, Ink.HEAVY)
-        inkLine(glitchBrows, 9f)
-        drawPath(glitchGrin, Palette.Ink)
+    drawPath(hostSide, host.colors.lightStage)
+    clipPath(hostSide) {
+        var y = DOT_STEP / 2f - DOT_STEP * ((-screen.top / DOT_STEP).toInt() + 1)
+        while (y < screen.bottom) {
+            var x = DOT_STEP / 2f - DOT_STEP * ((-screen.left / DOT_STEP).toInt() + 1)
+            while (x < screen.right) {
+                drawCircle(districtFill(district), DOT_RADIUS, Offset(x, y), alpha = 0.18f)
+                x += DOT_STEP
+            }
+            y += DOT_STEP
+        }
+    }
+    val bolt = polyline(line)
+    val drawn =
+        if (enter >= 1f) {
+            bolt
+        } else {
+            Path().also {
+                PathMeasure().apply { setPath(bolt, false) }.let { measure ->
+                    measure.getSegment(
+                        0f,
+                        measure.length * enter,
+                        it,
+                    )
+                }
+            }
+        }
+    drawPath(drawn, Palette.Ink, style = Stroke(BOLT_INK, join = StrokeJoin.Miter, cap = StrokeCap.Butt, miter = 10f))
+    drawPath(
+        drawn,
+        Palette.BitsyYellow,
+        style = Stroke(BOLT_YELLOW, join = StrokeJoin.Miter, cap = StrokeCap.Butt, miter = 10f),
+    )
+    translate(lerp(-480f, 0f, enter), bob(idle, 4f, Motion.BOB_PERIOD_MILLIS)) {
+        drawHostStage(
+            host,
+            HostMood.Panicked,
+            Offset(410f - HOST_SIZE / 2f, 660f - HOST_SIZE),
+            HOST_SIZE,
+            1f,
+            idle > 0 && blinking(idle, seed = 9),
+            0f,
+            measurer,
+            type,
+        )
+    }
+    translate(lerp(520f, 0f, enter), bob(idle + 400, 4f, Motion.BOB_PERIOD_MILLIS)) {
+        posed(Offset(1010f, 660f), 0f, 1.3768f, 1.3768f, glitchAnchor) { drawGlitchSmug(echoShift(idle)) }
     }
     val slam =
         if (reduceMotion) {
@@ -82,28 +169,33 @@ fun DrawScope.drawBossIntro(
     drawSticker(
         measurer,
         Labels.Stage.BOSS,
-        Sticker(type.display, 170f, Palette.White, outline = 24f, shadow = 12f),
-        Offset(STAGE_WIDTH / 2, 120f),
-        rotationDegrees = -6f,
+        Sticker(type.display, 150f, Palette.White, outline = 22f, shadow = 12f),
+        Offset(STAGE_WIDTH / 2, 110f),
+        rotationDegrees = TITLE_TILT,
         scale = slam,
     )
     drawSticker(
         measurer,
         bossName,
-        Sticker(type.display, 56f, Palette.BitsyYellow, outline = 10f, shadow = 0f),
-        Offset(STAGE_WIDTH / 2, 236f),
+        Sticker(type.display, 56f, Palette.BitsyYellow, outline = 12f, shadow = 0f),
+        Offset(STAGE_WIDTH / 2, 222f),
+        rotationDegrees = TITLE_TILT,
     )
-    val step = Stage.BOSS_INTRO_MILLIS / (lines.size + 1)
-    lines.forEachIndexed { index, line ->
-        if (beatMillis >= step * (index + 1) || reduceMotion) {
-            val height = measureSpeech(line, BOSS_LINE_WIDTH, measurer, type).height
-            drawSpeech(
-                line,
-                if (index % 2 == 0) Offset(60f, 662f - height) else Offset(700f, 692f - height),
-                maxWidth = BOSS_LINE_WIDTH,
-                tail = Tail.None,
-                measurer = measurer,
-                type = type,
+    lines.firstOrNull { it.speaker == host.speaker }?.let { hostLine ->
+        val speaking = beatMillis - Motion.SHRINK_MILLIS
+        if (speaking >= 0 || reduceMotion) {
+            val typed =
+                if (reduceMotion) {
+                    hostLine.text.length
+                } else {
+                    minOf(hostLine.text.length, (speaking * CutscenePlayer.CHARACTERS_PER_SECOND / 1000).toInt())
+                }
+            drawStoryBubble(
+                hostLine,
+                typed,
+                BubbleSpot(Offset(26f, 360f), BUBBLE_WIDTH, 28f, TailSpot.Right(40f)),
+                measurer,
+                type,
             )
         }
     }

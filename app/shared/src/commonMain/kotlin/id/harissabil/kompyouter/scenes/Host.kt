@@ -51,6 +51,7 @@ enum class Host { Bitsy, Sched, Pax, Gary, Inter }
 enum class HostMood { Ready, Happy, Panicked, Speedy }
 
 data class HostColors(
+    val lightStage: Color,
     val back: Color,
     val backDot: Color,
     val backDeep: Color,
@@ -84,6 +85,7 @@ val Host.colors: HostColors
         when (this) {
             Host.Bitsy -> {
                 HostColors(
+                    Palette.BoardText,
                     Palette.SiliconBack,
                     Palette.SiliconStripe,
                     Palette.Screw,
@@ -95,6 +97,7 @@ val Host.colors: HostColors
             Host.Sched -> {
                 HostColors(
                     Palette.DinerMint,
+                    Palette.DinerMint,
                     Palette.DinerMintDot,
                     Palette.Stove,
                     Palette.SchedOrangeLight,
@@ -104,6 +107,7 @@ val Host.colors: HostColors
 
             Host.Pax -> {
                 HostColors(
+                    Palette.Sand,
                     Palette.PaxBlue,
                     Palette.PaxBlueLight,
                     Palette.PaxBlueDeep,
@@ -114,6 +118,7 @@ val Host.colors: HostColors
 
             Host.Inter -> {
                 HostColors(
+                    Palette.Paper,
                     Palette.RowHighlight,
                     Palette.TealLight,
                     Palette.InterTealDeep,
@@ -124,6 +129,7 @@ val Host.colors: HostColors
 
             Host.Gary -> {
                 HostColors(
+                    Palette.Cream,
                     Palette.GaryLid,
                     Palette.GaryPurple,
                     Palette.GaryStripe,
@@ -356,43 +362,6 @@ fun DrawScope.drawHostFlyer(
                 if (index % 2 == 0) Labels.Art.BIT_ONE else Labels.Art.BIT_ZERO,
                 Sticker(type.display, 64f, Palette.BitsyYellow, outline = 10f, shadow = 6f),
                 center,
-            )
-        }
-    }
-}
-
-fun DrawScope.drawHostBossFace(
-    host: Host,
-    measurer: TextMeasurer,
-    type: GameType,
-    drawPaxFace: DrawScope.() -> Unit,
-) {
-    when (host) {
-        Host.Pax -> {
-            drawPaxFace()
-        }
-
-        Host.Bitsy -> {
-            translate(10f, 0f) { drawBitsy(BitsyMood.Overflow, false, measurer, type) }
-        }
-
-        Host.Sched -> {
-            drawSchedFeetAt(Offset(130f, 300f), 0.95f, SchedMood.Starving, false)
-        }
-
-        Host.Gary -> {
-            drawGaryAt(Offset(130f, 300f), 0.95f, GaryMood.StillInUse, false, broom = false)
-        }
-
-        Host.Inter -> {
-            drawInterAt(
-                Offset(130f, 300f),
-                0.95f,
-                InterMood.Confused,
-                false,
-                arms = false,
-                measurer = measurer,
-                type = type,
             )
         }
     }
