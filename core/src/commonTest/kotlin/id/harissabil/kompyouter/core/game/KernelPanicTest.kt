@@ -28,6 +28,7 @@ import id.harissabil.kompyouter.core.microgames.SweepPlay
 import id.harissabil.kompyouter.core.microgames.TrafficJamPlay
 import id.harissabil.kompyouter.core.microgames.UntanglePlay
 import id.harissabil.kompyouter.core.microgames.library.FindTheBug
+import id.harissabil.kompyouter.core.microgames.library.InfiniteLoop
 import id.harissabil.kompyouter.core.microgames.library.chipCenter
 import id.harissabil.kompyouter.core.microgames.memory.Defrag
 import id.harissabil.kompyouter.core.microgames.network.Belt
@@ -36,13 +37,17 @@ import id.harissabil.kompyouter.core.microgames.network.Flight
 import id.harissabil.kompyouter.core.microgames.network.NameLookup
 import id.harissabil.kompyouter.core.microgames.network.Packet
 import id.harissabil.kompyouter.core.microgames.network.Visitor
+import id.harissabil.kompyouter.core.microgames.os.DinnerRush
 import id.harissabil.kompyouter.core.microgames.os.LockIt
+import id.harissabil.kompyouter.core.microgames.os.RushEventKind
 import id.harissabil.kompyouter.core.microgames.os.hungriestSeat
 import id.harissabil.kompyouter.core.microgames.silicon.Channel
+import id.harissabil.kompyouter.core.microgames.silicon.FullAdder
 import id.harissabil.kompyouter.core.microgames.silicon.PixelMix
 import id.harissabil.kompyouter.core.microgames.silicon.value
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -186,15 +191,68 @@ fun perfectMove(play: MicrogamePlay<*>): Gesture? {
             }
         }
 
-        is FullAdderPlay, is DinnerRushPlay, is TrafficJamPlay, is MemoryLeakPlay, is InfiniteLoopPlay -> {
-            error("bosses never play in the Kernel")
+        is FullAdderPlay -> {
+            val round = play.round
+            (0 until round.bits)
+                .firstOrNull { round.answer[it] != round.bitOf(round.sum, it) }
+                ?.let { tap(ScenePoint(round.columnX(it), FullAdder.ANSWER_Y)) }
+        }
+
+        is DinnerRushPlay -> {
+            val round = play.round
+            val running = round.running
+            val target =
+                if (running != null && now - running.startedAt >= 300) {
+                    when (running.kind) {
+                        RushEventKind.Phone -> DinnerRush.phone
+                        RushEventKind.Thread -> DinnerRush.padlock
+                    }
+                } else {
+                    round.kitchen.hungriestSeat(now)
+                }
+            target?.let(::tap)
+        }
+
+        is TrafficJamPlay -> {
+            val round = play.round
+            val front = round.packets.filterIsInstance<Packet.Riding>().firstOrNull { it.x >= Belt.STOP_X - 1f }
+            front?.let { packet ->
+                when (val cargo = packet.cargo) {
+                    is Cargo.Letter -> {
+                        val house = round.houses.first { it.mark == cargo.mark }
+                        Gesture.Swipe(Belt.JUNCTION, house.center)
+                    }
+
+                    Cargo.Spiky -> {
+                        tap(ScenePoint(packet.x, Belt.PACKET_Y))
+                    }
+                }
+            }
+        }
+
+        is MemoryLeakPlay -> {
+            val round = play.round
+            round.heap
+                .garbage()
+                .firstOrNull()
+                ?.let { tap(round.heap.boxes[it].center) }
+        }
+
+        is InfiniteLoopPlay -> {
+            val round = play.round
+            val loop = round.loop
+            if (loop != null && round.fixedAt == null && now - round.openedAt >= 1_500L) {
+                val bug = loop.bug
+                tap(if (bug == null) InfiniteLoop.itStops else InfiniteLoop.card.chipCenter(loop.lines, bug))
+            } else {
+                null
+            }
         }
     }
 }
 
 class KernelPanicTest {
-    private val pools = Microgames.plans.mapValues { it.value.pool }
-    private val kernel = KernelPanic(Microgames, pools)
+    private val kernel = KernelPanic(Microgames, Microgames.plans)
 
     private fun playOut(
         start: KernelRun<MicrogamePlay<*>>,
@@ -213,14 +271,33 @@ class KernelPanicTest {
     }
 
     @Test
-    fun perfectPlayClearsAllSixPhasesAtFirstClearAndReplayTempos() {
+    fun perfectPlayClearsAllSixPhasesIncludingFinaleAtFirstClearReplayAndPatchedTempos() {
+        val bossesSeen = mutableSetOf<MicrogameId>()
         listOf(false, true).forEach { replay ->
             (0L until 25L).forEach { seed ->
                 val finished = playOut(kernel.start(seed, replay, 0), perfect = true)
                 assertIs<KernelBeat.Defeated>(finished.beat, "replay $replay seed $seed")
                 assertEquals(KernelPanic.STARTING_LIVES, finished.lives, "replay $replay seed $seed")
+                bossesSeen += finished.games.last()
+            }
+            KernelPanic.phases.indices.forEach { phase ->
+                (0L until 5L).forEach { seed ->
+                    val patched = kernel.startAt(seed, phase, 0, replay = replay, patched = true)
+                    val finished =
+                        playOut(patched, perfect = true) { it.phase > phase }
+                    assertTrue(
+                        finished.phase > phase || finished.beat is KernelBeat.Defeated,
+                        "patched replay $replay phase $phase seed $seed",
+                    )
+                    assertEquals(
+                        KernelPanic.STARTING_LIVES,
+                        finished.lives,
+                        "patched replay $replay phase $phase seed $seed",
+                    )
+                }
             }
         }
+        assertEquals(Microgames.bosses, bossesSeen)
     }
 
     @Test
@@ -229,53 +306,116 @@ class KernelPanicTest {
             if (kernelPhase !is KernelPhase.Home) return@forEachIndexed
             val run = kernel.startAt(11, phase, 0)
             assertEquals(3, run.games.toSet().size)
-            assertTrue(run.games.all { it in pools.getValue(kernelPhase.district) })
+            assertTrue(run.games.all { it in Microgames.plans.getValue(kernelPhase.district).pool })
         }
     }
 
     @Test
-    fun theCorePlaysFourDifferentNonBossGamesNeverTwoFromOneDistrictInARow() {
+    fun theCorePlaysOneGameFromEachDistrictThenARandomDistrictBoss() {
         val core = KernelPanic.phases.indexOf(KernelPhase.Core)
         assertEquals(KernelPanic.phases.lastIndex, core)
-        val districtOf = pools.flatMap { (district, pool) -> pool.map { it to district } }.toMap()
+        val bossesSeen = mutableSetOf<MicrogameId>()
         (0L until 200L).forEach { seed ->
             val games = kernel.startAt(seed, core, 0).games
-            assertEquals(4, games.toSet().size, "seed $seed")
-            assertTrue(games.all { it in districtOf }, "seed $seed")
-            games.zipWithNext().forEach { (a, b) ->
-                assertTrue(districtOf.getValue(a) != districtOf.getValue(b), "seed $seed")
-            }
+            assertEquals(District.entries.size + 1, games.size, "seed $seed")
+            val microgames = games.dropLast(1)
+            val finale = games.last()
+            assertEquals(District.entries.toSet(), microgames.map(Microgames::districtOf).toSet(), "seed $seed")
+            assertTrue(microgames.none { it in Microgames.bosses }, "seed $seed")
+            assertTrue(finale in Microgames.bosses, "seed $seed")
+            bossesSeen += finale
         }
+        assertEquals(Microgames.bosses, bossesSeen)
         assertEquals(null, kernel.startAt(1, core, 0).effect)
     }
 
     @Test
-    fun tempoAndLevelFollowThePhasesAndReplaysGoOneStepFaster() {
+    fun tempoAndLevelFollowThePhasesWithReplayAndPatchSteps() {
         val speeds = KernelPanic.phases.indices.map { kernel.startAt(1, it, 0).tempo.speed }
-        assertEquals(listOf(1.25f, 1.25f, 1.5f, 1.5f, 1.75f, 1.75f), speeds)
+        assertEquals(listOf(1.25f, 1.5f, 1.5f, 1.75f, 1.75f, 2f), speeds)
         val levels = KernelPanic.phases.indices.map { kernel.startAt(1, it, 0).level }
-        assertEquals(listOf(Level.One, Level.One, Level.Two, Level.Two, Level.Two, Level.Two), levels)
-        val replay = kernel.start(1, replay = true, 0)
-        assertEquals(1.5f, replay.tempo.speed)
+        assertEquals(listOf(Level.One, Level.Two, Level.Two, Level.Two, Level.Two, Level.Two), levels)
         assertEquals(
-            listOf(1.5f, 1.5f, 1.75f, 1.75f, 2f, 2f),
-            KernelPanic.phases.indices.map {
-                Tempo.forKernel(it, true).speed
-            },
+            listOf(1.5f, 1.75f, 1.75f, 2f, 2f, 2f),
+            KernelPanic.phases.indices.map { Tempo.forKernel(it, replay = true).speed },
         )
+        assertEquals(
+            listOf(1f, 1.25f, 1.25f, 1.5f, 1.5f, 1.75f),
+            KernelPanic.phases.indices.map { Tempo.forKernel(it, replay = false, patched = true).speed },
+        )
+        assertEquals(1.5f, Tempo.forKernel(5, replay = false, boss = true).speed)
+        assertEquals(1.5f, Tempo.forKernel(5, replay = true, boss = true).speed)
+        assertEquals(1.25f, Tempo.forKernel(5, replay = false, patched = true, boss = true).speed)
     }
 
     @Test
-    fun losingEveryLifeRestartsOnlyTheCurrentPhaseWithFourLives() {
-        val atPhase = kernel.startAt(5, 2, 0)
-        val over = playOut(atPhase, perfect = false)
-        assertIs<KernelBeat.GameOver>(over.beat)
-        assertEquals(3, over.phase)
-        val retried = kernel.retry(over, 0)
-        assertEquals(3, retried.phase)
-        assertEquals(1, retried.attempt)
-        assertEquals(KernelPanic.STARTING_LIVES, retried.lives)
-        assertIs<KernelBeat.Break>(retried.beat)
+    fun losingTheFinaleReplaysItUntilWonOrOutOfLives() {
+        val core = kernel.startAt(2, KernelPanic.phases.lastIndex, 0)
+        val atFinale = playOut(core, perfect = true) { it.isFinale && it.beat is KernelBeat.Play }
+        assertTrue(atFinale.isFinale)
+        assertEquals(1.5f, atFinale.tempo.speed)
+        val finaleId = atFinale.games.last()
+        val afterLoss = playOut(atFinale, perfect = false) { it.beat is KernelBeat.Between }
+        assertEquals(KernelPanic.STARTING_LIVES - 1, afterLoss.lives)
+        assertTrue(afterLoss.isFinale)
+        assertEquals(1, afterLoss.finaleTries)
+        val replayed = playOut(afterLoss, perfect = true) { it.beat is KernelBeat.Play }
+        val play = assertIs<KernelBeat.Play<MicrogamePlay<*>>>(replayed.beat)
+        assertEquals(finaleId, play.id)
+        val finished = playOut(replayed, perfect = true)
+        assertIs<KernelBeat.Defeated>(finished.beat)
+        assertEquals(KernelPanic.STARTING_LIVES - 1, finished.lives)
+    }
+
+    @Test
+    fun retryingAPhaseGivesPhaseStartLivesMinimumTwo() {
+        val phaseZero = kernel.start(5, replay = false, 0)
+        val afterOneLoss = playOut(phaseZero, perfect = false) { it.beat is KernelBeat.Result }
+        assertEquals(3, afterOneLoss.lives)
+        val atPhaseOne = playOut(afterOneLoss, perfect = true) { it.phase == 1 }
+        assertEquals(3, atPhaseOne.lives)
+        assertEquals(3, atPhaseOne.phaseLives)
+        val failedPhaseOne = playOut(atPhaseOne, perfect = false)
+        assertIs<KernelBeat.GameOver>(failedPhaseOne.beat)
+        assertEquals(1, failedPhaseOne.phase)
+        val retriedWithThree = kernel.retry(failedPhaseOne, 0)
+        assertEquals(1, retriedWithThree.phase)
+        assertEquals(3, retriedWithThree.lives)
+        assertIs<KernelBeat.Break>(retriedWithThree.beat)
+
+        val enteredWithOne = atPhaseOne.copy(lives = 1, phaseLives = 1)
+        val failedWithOne = playOut(enteredWithOne, perfect = false)
+        assertIs<KernelBeat.GameOver>(failedWithOne.beat)
+        val retriedMinimumTwo = kernel.retry(failedWithOne, 0)
+        assertEquals(KernelPanic.MIN_RETRY_LIVES, retriedMinimumTwo.lives)
+    }
+
+    @Test
+    fun patchIsOfferedAfterThreeFailuresAndLastsUntilPhaseCleared() {
+        var run = kernel.startAt(5, 2, 0).copy(lives = 2, phaseLives = 2)
+        assertFalse(run.patchOffered)
+        repeat(2) {
+            run = playOut(run, perfect = false)
+            assertIs<KernelBeat.GameOver>(run.beat)
+            assertEquals(2, run.phase)
+            assertFalse(run.patchOffered)
+            run = kernel.retry(run, 0)
+        }
+        run = playOut(run, perfect = false)
+        assertIs<KernelBeat.GameOver>(run.beat)
+        assertEquals(2, run.phase)
+        assertTrue(run.patchOffered)
+
+        val patched = kernel.retry(run, 0, patch = true)
+        assertEquals(2, patched.phase)
+        assertTrue(patched.patched)
+        assertFalse(patched.patchOffered)
+        assertEquals(1.25f, patched.tempo.speed)
+        val nextPhase = playOut(patched, perfect = true) { it.phase == 3 }
+        assertEquals(3, nextPhase.phase)
+        assertFalse(nextPhase.patched)
+        assertEquals(0, nextPhase.failures)
+        assertEquals(1.75f, nextPhase.tempo.speed)
     }
 
     @Test

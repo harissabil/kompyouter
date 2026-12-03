@@ -26,6 +26,7 @@ data class SaveData(
     val kernelReached: Boolean = false,
     val kernelCleared: Boolean = false,
     val remixBest: Int = 0,
+    val remixBestScore: Int = 0,
     val remixIntroSeen: Boolean = false,
     val settings: Settings = Settings(),
 ) {
@@ -36,6 +37,7 @@ data class SaveData(
         wins: List<MicrogameId>,
         played: List<MicrogameId>,
         stageCleared: Boolean,
+        score: Int = 0,
     ): SaveData {
         val counted = wins.fold(clears) { counts, id -> counts + (id to (counts[id] ?: 0) + 1) }
         val scored =
@@ -56,7 +58,10 @@ data class SaveData(
                 }
 
                 RunMode.Remix -> {
-                    copy(remixBest = maxOf(cleared, remixBest))
+                    copy(
+                        remixBest = maxOf(cleared, remixBest),
+                        remixBestScore = maxOf(score, remixBestScore),
+                    )
                 }
             }
         val recorded = scored.copy(clears = counted, metGames = metGames + played)

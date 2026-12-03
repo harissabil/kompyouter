@@ -1,11 +1,19 @@
 package id.harissabil.kompyouter.core.game
 
 import id.harissabil.kompyouter.core.microgames.Microgames
+import id.harissabil.kompyouter.core.party.Party
 import kotlin.random.Random
 
 enum class Reaction { Ready, Happy, Panicked }
 
 enum class Announcement { None, SpeedUp, Boss }
+
+enum class GambleChoice { Safe, Glitchy }
+
+data class GambleStreak(
+    val choice: GambleChoice,
+    val gamesLeft: Int,
+)
 
 sealed interface Beat<out P> {
     val startedAtMillis: Long
@@ -15,15 +23,22 @@ sealed interface Beat<out P> {
         val reaction: Reaction,
         val announcement: Announcement,
         val modifier: GlitchEffect? = null,
+        val gambleChoice: GambleChoice? = null,
+        val boss: MicrogameId? = null,
     ) : Beat<Nothing> {
         val durationMillis: Long
             get() =
                 when {
+                    boss != null -> Stage.REMIX_BOSS_MILLIS
                     modifier != null -> Stage.SPEED_UP_MILLIS
                     announcement == Announcement.None -> Stage.BETWEEN_MILLIS
                     else -> Stage.SPEED_UP_MILLIS
                 }
     }
+
+    data class Gamble(
+        override val startedAtMillis: Long,
+    ) : Beat<Nothing>
 
     data class BossIntro(
         override val startedAtMillis: Long,
@@ -64,12 +79,22 @@ data class Run<P>(
     val played: List<MicrogameId>,
     val wins: List<MicrogameId>,
     val beat: Beat<P>,
+    val score: Int = 0,
+    val combo: Int = 0,
+    val longestCombo: Int = 0,
+    val gamble: GambleStreak? = null,
 ) {
     val tempo: Tempo
         get() = tempoAt(cleared)
 
     val level: Level
         get() = Level.forCleared(cleared)
+
+    val comboMultiplier: Int
+        get() = Stage.comboMultiplier(combo)
+
+    val glitchyActive: Boolean
+        get() = gamble?.choice == GambleChoice.Glitchy
 
     fun tempoAt(cleared: Int): Tempo =
         when (mode) {
@@ -108,7 +133,7 @@ sealed interface Lineup {
     }
 }
 
-class Stage<P>(
+class Stage<P : Timed>(
     val lineup: Lineup,
     private val rules: Rules<P>,
 ) {
@@ -141,6 +166,16 @@ class Stage<P>(
             }
         }
 
+    fun chooseGamble(
+        run: Run<P>,
+        choice: GambleChoice,
+        nowMillis: Long,
+    ): Run<P> {
+        if (run.beat !is Beat.Gamble) return run
+        val updated = run.copy(gamble = GambleStreak(choice, GAMBLE_GAMES))
+        return updated.copy(beat = between(updated, Outcome.Won, nowMillis, gambleChoice = choice))
+    }
+
     fun tick(
         run: Run<P>,
         nowMillis: Long,
@@ -150,10 +185,26 @@ class Stage<P>(
         return when (beat) {
             is Beat.Between -> {
                 when {
-                    beatMillis < beat.durationMillis -> run
-                    beat.announcement == Announcement.Boss -> run.copy(beat = Beat.BossIntro(nowMillis, nextBoss(run)))
-                    else -> run.copy(beat = startPlay(run, nextMicrogame(run), boss = false, nowMillis, beat.modifier))
+                    beatMillis < beat.durationMillis -> {
+                        run
+                    }
+
+                    beat.boss != null -> {
+                        run.copy(beat = startPlay(run, beat.boss, boss = true, nowMillis, effect = null))
+                    }
+
+                    beat.announcement == Announcement.Boss -> {
+                        run.copy(beat = Beat.BossIntro(nowMillis, nextBoss(run)))
+                    }
+
+                    else -> {
+                        run.copy(beat = startPlay(run, nextMicrogame(run), boss = false, nowMillis, beat.modifier))
+                    }
                 }
+            }
+
+            is Beat.Gamble -> {
+                if (beatMillis < GAMBLE_MILLIS) run else chooseGamble(run, GambleChoice.Safe, nowMillis)
             }
 
             is Beat.BossIntro -> {
@@ -184,6 +235,13 @@ class Stage<P>(
                         run.copy(beat = Beat.StageClear(nowMillis))
                     }
 
+                    run.mode == RunMode.Remix &&
+                        beat.outcome == Outcome.Won &&
+                        run.cleared > 0 &&
+                        run.cleared % GAMBLE_EVERY_WINS == 0 -> {
+                        run.copy(beat = Beat.Gamble(nowMillis))
+                    }
+
                     else -> {
                         run.copy(beat = between(run, beat.outcome, nowMillis))
                     }
@@ -202,8 +260,15 @@ class Stage<P>(
     ): Run<P> {
         val beat = run.beat
         return when (beat) {
-            is Beat.Play -> run.copy(beat = beat.copy(play = rules.handle(beat.play, gesture)))
-            is Beat.Between, is Beat.BossIntro, is Beat.Result, is Beat.StageClear, is Beat.GameOver -> run
+            is Beat.Play -> {
+                run.copy(beat = beat.copy(play = rules.handle(beat.play, gesture)))
+            }
+
+            is Beat.Between, is Beat.Gamble, is Beat.BossIntro,
+            is Beat.Result, is Beat.StageClear, is Beat.GameOver,
+            -> {
+                run
+            }
         }
     }
 
@@ -216,6 +281,7 @@ class Stage<P>(
     ): Beat.Play<P> {
         val tempo =
             when {
+                !boss && effect == GlitchEffect.DoubleTime -> Tempo.forDoubleTime(run.tempo)
                 !boss -> run.tempo
                 run.mode == RunMode.Story -> Tempo.Slowest
                 else -> Tempo.forEndlessBoss(run.tempo)
@@ -227,10 +293,12 @@ class Stage<P>(
         lineup.bosses.singleOrNull() ?: lineup.bosses[Random(roundSeed(run) + BOSS_SEED).nextInt(lineup.bosses.size)]
 
     private fun modifier(run: Run<P>): GlitchEffect? {
+        if (run.mode != RunMode.Remix) return null
+        val streak = run.gamble
+        if (streak?.choice == GambleChoice.Safe) return null
+        val forced = streak?.choice == GambleChoice.Glitchy
         val gameNumber = run.played.size + 1
-        if (run.mode != RunMode.Remix || gameNumber < FIRST_MODIFIED_GAME ||
-            (gameNumber - FIRST_MODIFIED_GAME) % 2 != 0
-        ) {
+        if (!forced && (gameNumber < FIRST_MODIFIED_GAME || (gameNumber - FIRST_MODIFIED_GAME) % 2 != 0)) {
             return null
         }
         val fair = REMIX_EFFECTS.filter { it.fairOn(nextMicrogame(run)) }
@@ -251,6 +319,27 @@ class Stage<P>(
     ): Run<P> {
         val play = rules.tick(beat.play, nowMillis - beat.startedAtMillis)
         val outcome = rules.outcome(play) ?: return run.copy(beat = beat.copy(play = play))
+        val nextCombo = if (outcome == Outcome.Won) run.combo + 1 else 0
+        val points =
+            if (run.mode == RunMode.Remix && outcome == Outcome.Won) {
+                val multiplier = comboMultiplier(nextCombo)
+                if (beat.boss) {
+                    BOSS_POINTS * multiplier
+                } else {
+                    val base = Party.score(Outcome.Won, play.durationMillis - play.elapsedMillis, play.durationMillis)
+                    base * multiplier * if (run.glitchyActive) 2 else 1
+                }
+            } else {
+                0
+            }
+        val nextGamble =
+            if (beat.boss) {
+                run.gamble
+            } else {
+                run.gamble?.let { streak ->
+                    if (streak.gamesLeft <= 1) null else streak.copy(gamesLeft = streak.gamesLeft - 1)
+                }
+            }
         return run.copy(
             lives =
                 when {
@@ -261,6 +350,10 @@ class Stage<P>(
             cleared = if (outcome == Outcome.Won) run.cleared + 1 else run.cleared,
             played = run.played + beat.id,
             wins = if (outcome == Outcome.Won) run.wins + beat.id else run.wins,
+            score = run.score + points,
+            combo = nextCombo,
+            longestCombo = maxOf(run.longestCombo, nextCombo),
+            gamble = nextGamble,
             beat = Beat.Result(nowMillis, beat.id, play, outcome, beat.boss, beat.effect),
         )
     }
@@ -269,6 +362,7 @@ class Stage<P>(
         run: Run<P>,
         outcome: Outcome,
         nowMillis: Long,
+        gambleChoice: GambleChoice? = null,
     ): Beat.Between {
         val announcement =
             when {
@@ -277,8 +371,9 @@ class Stage<P>(
                 else -> Announcement.None
             }
         val reaction = if (outcome == Outcome.Won) Reaction.Happy else Reaction.Panicked
+        val boss = if (run.mode == RunMode.Remix && announcement == Announcement.Boss) nextBoss(run) else null
         val modifier = if (announcement == Announcement.Boss) null else modifier(run)
-        return Beat.Between(nowMillis, reaction, announcement, modifier)
+        return Beat.Between(nowMillis, reaction, announcement, modifier, gambleChoice, boss)
     }
 
     private fun roundSeed(run: Run<P>): Long = Random(run.seed + run.played.size).nextLong()
@@ -290,10 +385,30 @@ class Stage<P>(
         const val RESULT_MILLIS = 500L
         const val BETWEEN_MILLIS = 1_800L
         const val SPEED_UP_MILLIS = 2_600L
+        const val REMIX_BOSS_MILLIS = 2_200L
         const val BOSS_INTRO_MILLIS = 3_200L
+        const val GAMBLE_MILLIS = 5_000L
+        const val GAMBLE_EVERY_WINS = 10
+        const val GAMBLE_GAMES = 3
+        const val BOSS_POINTS = 1_000
+        const val COMBO_X2_AT = 5
+        const val COMBO_X3_AT = 10
         const val FIRST_MODIFIED_GAME = 5
-        val REMIX_EFFECTS = listOf(GlitchEffect.Mirror, GlitchEffect.UpsideDown, GlitchEffect.Junk)
+        val REMIX_EFFECTS =
+            listOf(
+                GlitchEffect.Mirror,
+                GlitchEffect.UpsideDown,
+                GlitchEffect.Blink,
+                GlitchEffect.DoubleTime,
+            )
         private const val BOSS_SEED = 7_919L
         private const val MODIFIER_SEED = 104_729L
+
+        fun comboMultiplier(combo: Int): Int =
+            when {
+                combo >= COMBO_X3_AT -> 3
+                combo >= COMBO_X2_AT -> 2
+                else -> 1
+            }
     }
 }

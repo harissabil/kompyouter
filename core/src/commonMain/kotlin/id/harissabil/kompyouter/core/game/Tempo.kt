@@ -42,6 +42,8 @@ value class Tempo private constructor(
 
         fun forEndlessBoss(runTempo: Tempo): Tempo = Tempo(minOf(ENDLESS_BOSS_TOP_STEP, runTempo.step))
 
+        fun forDoubleTime(runTempo: Tempo): Tempo = Tempo(minOf(KERNEL_TOP_STEP, runTempo.step + 1))
+
         fun forParty(step: Int): Tempo = Tempo(step)
 
         private const val ARCADE_TOP_STEP = 4
@@ -53,12 +55,23 @@ value class Tempo private constructor(
         ): Tempo = Tempo(minOf(if (boss) ARCADE_BOSS_TOP_STEP else ARCADE_TOP_STEP, 1 + cleared / CLEARS_PER_SPEED_UP))
 
         private const val KERNEL_TOP_STEP = 5
-        private val kernelSteps = listOf(2, 2, 3, 3, 4, 4)
+        private const val KERNEL_BOSS_STEP = 3
+        private val kernelSteps = listOf(2, 3, 3, 4, 4, 5)
 
         fun forKernel(
             phase: Int,
             replay: Boolean,
-        ): Tempo = Tempo(minOf(KERNEL_TOP_STEP, kernelSteps[phase] + if (replay) 1 else 0))
+            patched: Boolean = false,
+            boss: Boolean = false,
+        ): Tempo {
+            val base =
+                if (boss) {
+                    KERNEL_BOSS_STEP
+                } else {
+                    minOf(KERNEL_TOP_STEP, kernelSteps[phase] + if (replay) 1 else 0)
+                }
+            return Tempo(maxOf(1, base - if (patched) 1 else 0))
+        }
     }
 }
 

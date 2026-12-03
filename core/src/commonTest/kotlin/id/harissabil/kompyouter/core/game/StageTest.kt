@@ -14,7 +14,9 @@ class StageTest {
         val seed: Long,
         val tempo: Tempo,
         val outcome: Outcome?,
-    )
+        override val elapsedMillis: Long = 0,
+        override val durationMillis: Long = tempo.microgameMillis,
+    ) : Timed
 
     private object CoinRules : Rules<Coin> {
         override fun start(
@@ -27,7 +29,7 @@ class StageTest {
         override fun tick(
             play: Coin,
             elapsedMillis: Long,
-        ) = play
+        ) = play.copy(elapsedMillis = elapsedMillis)
 
         override fun handle(
             play: Coin,
@@ -266,24 +268,29 @@ class StageTest {
 
     private fun Run<Coin>.remixPlaying(): Beat.Play<Coin> {
         var run = this
-        repeat(3) {
+        repeat(4) {
             val beat = run.beat
             if (beat is Beat.Play) return beat
-            run = remix.tick(run, beat.startedAtMillis + Stage.BOSS_INTRO_MILLIS)
+            val wait = if (beat is Beat.Gamble) Stage.GAMBLE_MILLIS else Stage.BOSS_INTRO_MILLIS
+            run = remix.tick(run, beat.startedAtMillis + wait)
         }
         return run.beat as Beat.Play<Coin>
     }
 
-    private fun Run<Coin>.remixRound(gesture: Gesture): Run<Coin> {
+    private fun Run<Coin>.remixRound(
+        gesture: Gesture,
+        elapsedMillis: Long = 100L,
+    ): Run<Coin> {
         var run = this
-        repeat(3) {
+        repeat(4) {
             val beat = run.beat
             if (beat is Beat.Play) return@repeat
-            run = remix.tick(run, beat.startedAtMillis + Stage.BOSS_INTRO_MILLIS)
+            val wait = if (beat is Beat.Gamble) Stage.GAMBLE_MILLIS else Stage.BOSS_INTRO_MILLIS
+            run = remix.tick(run, beat.startedAtMillis + wait)
         }
         val start = run.beat.startedAtMillis
-        val finished = remix.tick(remix.handle(run, gesture), start + 100)
-        return remix.tick(finished, start + 100 + Stage.RESULT_MILLIS)
+        val finished = remix.tick(remix.handle(run, gesture), start + elapsedMillis)
+        return remix.tick(finished, start + elapsedMillis + Stage.RESULT_MILLIS)
     }
 
     @Test
@@ -310,7 +317,7 @@ class StageTest {
         assertEquals(
             1.75f,
             games
-                .last { !it.boss }
+                .last { !it.boss && it.effect != GlitchEffect.DoubleTime }
                 .play.tempo.speed,
         )
         val bosses = games.filter { it.boss }
@@ -323,7 +330,15 @@ class StageTest {
     fun aRemixBossWinGivesALifeBack() {
         var run = remix.start(3, RunMode.Remix, 0).remixRound(lose)
         repeat(12) { run = run.remixRound(win) }
-        assertTrue(run.remixPlaying().boss)
+        val between = assertIs<Beat.Between>(run.beat)
+        assertEquals(Announcement.Boss, between.announcement)
+        val boss = between.boss
+        assertTrue(boss in Microgames.bosses)
+        assertEquals(Stage.REMIX_BOSS_MILLIS, between.durationMillis)
+        val started = remix.tick(run, between.startedAtMillis + Stage.REMIX_BOSS_MILLIS)
+        val play = assertIs<Beat.Play<Coin>>(started.beat)
+        assertTrue(play.boss)
+        assertEquals(boss, play.id)
         assertEquals(Stage.STARTING_LIVES - 1, run.lives)
         run = run.remixRound(win)
         assertEquals(Stage.STARTING_LIVES, run.lives)
@@ -334,20 +349,104 @@ class StageTest {
         repeat(60) { seed ->
             var run = remix.start(seed.toLong(), RunMode.Remix, 0)
             repeat(30) { index ->
+                if (run.beat is Beat.Gamble) {
+                    run = remix.tick(run, run.beat.startedAtMillis + Stage.GAMBLE_MILLIS)
+                }
                 val between = run.beat as? Beat.Between
                 val playing = run.remixPlaying()
                 assertEquals(between?.modifier, playing.effect, "seed $seed game ${index + 1}")
                 val number = index + 1
-                if (number < Stage.FIRST_MODIFIED_GAME || (number - Stage.FIRST_MODIFIED_GAME) % 2 != 0 ||
+                if (number < Stage.FIRST_MODIFIED_GAME ||
+                    (run.gamble == null && (number - Stage.FIRST_MODIFIED_GAME) % 2 != 0) ||
+                    run.gamble?.choice == GambleChoice.Safe ||
                     playing.boss
                 ) {
                     assertEquals(null, playing.effect, "seed $seed game $number")
                 }
                 playing.effect?.let { assertTrue(it.fairOn(playing.id), "$it on ${playing.id}") }
+                if (playing.effect == GlitchEffect.DoubleTime) {
+                    assertEquals(Tempo.forDoubleTime(run.tempo), playing.play.tempo)
+                    assertTrue(playing.play.tempo.speed <= 2f)
+                }
                 run = run.remixRound(if (index % 7 == 6) lose else win)
                 if (run.ended) return@repeat
             }
         }
+    }
+
+    @Test
+    fun remixScoringFollowsPartyFormulaComboMultipliersBossPointsAndResetsOnLoss() {
+        var run = remix.start(3, RunMode.Remix, 0)
+        run = run.remixRound(win, elapsedMillis = 0)
+        assertEquals(500, run.score)
+        assertEquals(1, run.combo)
+        assertEquals(1, run.comboMultiplier)
+
+        repeat(3) { run = run.remixRound(win, elapsedMillis = 0) }
+        assertEquals(4, run.combo)
+        assertEquals(1, run.comboMultiplier)
+        assertEquals(2_000, run.score)
+
+        val beforeFive = run.score
+        run = run.remixRound(win, elapsedMillis = 0)
+        assertEquals(5, run.combo)
+        assertEquals(2, run.comboMultiplier)
+        assertEquals(beforeFive + 1_000, run.score)
+
+        val beforeLoss = run.score
+        run = run.remixRound(lose, elapsedMillis = 100)
+        assertEquals(beforeLoss, run.score)
+        assertEquals(0, run.combo)
+        assertEquals(1, run.comboMultiplier)
+        assertEquals(5, run.longestCombo)
+
+        repeat(10) { run = run.remixRound(win, elapsedMillis = 0) }
+        assertEquals(10, run.combo)
+        assertEquals(3, run.comboMultiplier)
+        assertEquals(10, run.longestCombo)
+    }
+
+    @Test
+    fun gambleAppearsAfterEveryTenthWinDefaultsToSafeAndGlitchyDoublesPointsWithRules() {
+        var run = remix.start(3, RunMode.Remix, 0)
+        repeat(9) { run = run.remixRound(win, elapsedMillis = 0) }
+        assertIs<Beat.Between>(run.beat)
+
+        run = run.remixRound(win, elapsedMillis = 0)
+        assertIs<Beat.Gamble>(run.beat)
+        val gambleStart = run.beat.startedAtMillis
+        val waiting = remix.tick(run, gambleStart + Stage.GAMBLE_MILLIS - 1)
+        assertIs<Beat.Gamble>(waiting.beat)
+
+        val timedOut = remix.tick(run, gambleStart + Stage.GAMBLE_MILLIS)
+        val safeBetween = assertIs<Beat.Between>(timedOut.beat)
+        assertEquals(GambleChoice.Safe, safeBetween.gambleChoice)
+        assertEquals(GambleStreak(GambleChoice.Safe, 3), timedOut.gamble)
+        assertEquals(null, safeBetween.modifier)
+
+        var glitchyRun = remix.chooseGamble(run, GambleChoice.Glitchy, gambleStart + 500)
+        val glitchyBetween = assertIs<Beat.Between>(glitchyRun.beat)
+        assertEquals(GambleChoice.Glitchy, glitchyBetween.gambleChoice)
+        assertEquals(GambleStreak(GambleChoice.Glitchy, 3), glitchyRun.gamble)
+        assertTrue(glitchyBetween.modifier != null)
+
+        val beforeFirstGlitchy = glitchyRun.score
+        glitchyRun = glitchyRun.remixRound(win, elapsedMillis = 0)
+        assertEquals(beforeFirstGlitchy + 500 * 3 * 2, glitchyRun.score)
+        assertEquals(GambleStreak(GambleChoice.Glitchy, 2), glitchyRun.gamble)
+
+        glitchyRun = glitchyRun.remixRound(win, elapsedMillis = 0)
+        assertEquals(GambleStreak(GambleChoice.Glitchy, 1), glitchyRun.gamble)
+        assertTrue(glitchyRun.remixPlaying().boss)
+
+        val beforeBoss = glitchyRun.score
+        glitchyRun = glitchyRun.remixRound(win, elapsedMillis = 0)
+        assertEquals(beforeBoss + Stage.BOSS_POINTS * 3, glitchyRun.score)
+        assertEquals(GambleStreak(GambleChoice.Glitchy, 1), glitchyRun.gamble)
+        assertTrue(glitchyRun.remixPlaying().effect != null)
+
+        glitchyRun = glitchyRun.remixRound(win, elapsedMillis = 0)
+        assertEquals(null, glitchyRun.gamble)
     }
 
     @Test

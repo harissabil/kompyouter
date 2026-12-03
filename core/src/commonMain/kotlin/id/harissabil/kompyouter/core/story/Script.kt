@@ -558,6 +558,8 @@ object Script {
             KernelBreak("no more tricks. just me_", "This is it! Everything you've got!"),
         )
 
+    val kernelPatchOffer = Line(Speaker.Kompy, "That phase is nasty. Need a patch?")
+
     val kernelEnd =
         listOf(
             Panel(Layout.Close, PanelArt.GlitchPatched, listOf(Line(Speaker.Glitch, "ok. ok. patched. fine_"))),
@@ -581,6 +583,11 @@ object Script {
     val remixWin = listOf("lucky_", "ok fine_", "hm_")
     val remixLoss = listOf("hehe_", "again?_", "classic_")
     const val REMIX_SPEED_UP = "speed is a setting_"
+    const val REMIX_GAMBLE_OFFER = "safe or glitchy?_"
+    const val REMIX_GAMBLE_SAFE = "boring_"
+    const val REMIX_GAMBLE_GLITCHY = "now we're talking_"
+    const val REMIX_COMBO_MAX = "ok that's kind of impressive_"
+    const val REMIX_BOSS = "boss time. good luck. not really_"
 
     val ending =
         listOf(

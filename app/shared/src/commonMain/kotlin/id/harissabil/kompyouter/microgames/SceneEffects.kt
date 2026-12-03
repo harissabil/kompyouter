@@ -40,6 +40,9 @@ private const val FAKE_HALF_HEIGHT = 34f
 private const val JUNK_PIECES = 14
 private const val JUNK_SIZE = 16f
 private const val JUNK_SPAN = 1_400f
+private const val BLINK_FLASH_MILLIS = 180L
+private const val BLINK_STEP_MILLIS = 80L
+private const val BLINK_CELL = 40f
 private val junkLanes = listOf(175f, 625f)
 
 private val fakeSpots =
@@ -166,10 +169,14 @@ fun DrawScope.drawWithEffect(
     nowMillis: Long,
     measurer: TextMeasurer,
     type: GameType,
+    durationMillis: Long = 0L,
+    blinkFlashMillis: Long = Long.MAX_VALUE,
+    reduceMotion: Boolean = false,
+    coverBlink: Boolean = true,
     drawScene: DrawScope.() -> Unit,
 ) {
     when (effect) {
-        null -> {
+        null, GlitchEffect.DoubleTime -> {
             drawScene()
         }
 
@@ -182,6 +189,17 @@ fun DrawScope.drawWithEffect(
         GlitchEffect.UpsideDown -> {
             scale(1f, -1f, Offset(STAGE_WIDTH / 2, STAGE_HEIGHT / 2)) {
                 EffectScope(this, flipX = false, flipY = true, swap = null).drawScene()
+            }
+        }
+
+        GlitchEffect.Blink -> {
+            drawScene()
+            if (coverBlink && durationMillis > 0L && nowMillis >= GlitchEffect.blinkShowMillis(durationMillis)) {
+                drawBlinkStatic(if (reduceMotion) 0L else nowMillis)
+                if (blinkFlashMillis in 0L..BLINK_FLASH_MILLIS) {
+                    val alpha = (1f - blinkFlashMillis.toFloat() / BLINK_FLASH_MILLIS) * 0.45f
+                    drawRect(Palette.KompyLime, Offset.Zero, Size(STAGE_WIDTH, STAGE_HEIGHT), alpha = alpha)
+                }
             }
         }
 
@@ -202,6 +220,28 @@ fun DrawScope.drawWithEffect(
         GlitchEffect.Junk -> {
             drawScene()
             drawJunk(nowMillis)
+        }
+    }
+}
+
+private fun DrawScope.drawBlinkStatic(nowMillis: Long) {
+    drawRect(Palette.Ink, Offset.Zero, Size(STAGE_WIDTH, STAGE_HEIGHT))
+    val frame = (nowMillis / BLINK_STEP_MILLIS).toInt()
+    val cols = (STAGE_WIDTH / BLINK_CELL).toInt()
+    val rows = (STAGE_HEIGHT / BLINK_CELL).toInt()
+    for (row in 0 until rows) {
+        for (col in 0 until cols) {
+            val hash = ((col * 73 + row * 151 + frame * 37) and 0x7FFFFFFF) % 11
+            val color =
+                when (hash) {
+                    0, 1 -> Palette.GlitchPink
+                    2, 3 -> Palette.GlitchCyan
+                    4 -> Palette.RemixCard
+                    else -> null
+                }
+            if (color != null) {
+                drawRect(color, Offset(col * BLINK_CELL, row * BLINK_CELL), Size(BLINK_CELL - 6f, BLINK_CELL - 6f))
+            }
         }
     }
 }
@@ -277,8 +317,12 @@ fun effectPoint(
 ): ScenePoint =
     when (effect) {
         GlitchEffect.Mirror -> ScenePoint(STAGE_WIDTH - point.x, point.y)
+
         GlitchEffect.UpsideDown -> ScenePoint(point.x, STAGE_HEIGHT - point.y)
-        null, GlitchEffect.ColourSwap, GlitchEffect.FakeButtons, GlitchEffect.Junk -> point
+
+        null, GlitchEffect.Blink, GlitchEffect.DoubleTime, GlitchEffect.ColourSwap, GlitchEffect.FakeButtons,
+        GlitchEffect.Junk,
+        -> point
     }
 
 fun effectTap(
@@ -312,7 +356,7 @@ fun effectTap(
             if (fake) EffectTap.Laugh else EffectTap.Pass(gesture)
         }
 
-        null, GlitchEffect.ColourSwap, GlitchEffect.Junk -> {
+        null, GlitchEffect.Blink, GlitchEffect.DoubleTime, GlitchEffect.ColourSwap, GlitchEffect.Junk -> {
             EffectTap.Pass(gesture)
         }
     }
