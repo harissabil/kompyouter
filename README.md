@@ -4,7 +4,7 @@
 
 <p align="center">
   <b>You play the parts of a computer.</b><br>
-  A WarioWare-style game about how computers really work.
+  Microgames about how computers really work.
 </p>
 
 <p align="center">
@@ -48,7 +48,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/architecture-dark.png">
-  <img src=".github/assets/architecture.png" alt="Architecture: Android, Desktop and Web use the Compose UI in app/shared, which uses core. Players reach kompyouter.dev on Cloudflare DNS, then Caddy on a VPS, which proxies to the Ktor server. The server uses the same core. GitHub Actions pushes a Docker image to GHCR, and the VPS pulls it.">
+  <img src=".github/assets/architecture.png" alt="Architecture: Android, Desktop and Web use the Compose UI in app/shared, which uses core. All three apps reach kompyouter.dev on Cloudflare DNS for Party, and the web app loads from it. Caddy on a VPS serves the web files and proxies to the Ktor server. The server uses the same core. GitHub Actions pushes a Docker image to GHCR, and the VPS pulls it.">
 </picture>
 
 | Module | Targets | Role |
