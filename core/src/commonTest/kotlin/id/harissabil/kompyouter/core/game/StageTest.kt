@@ -330,7 +330,15 @@ class StageTest {
     fun aRemixBossWinGivesALifeBack() {
         var run = remix.start(3, RunMode.Remix, 0).remixRound(lose)
         repeat(12) { run = run.remixRound(win) }
-        assertTrue(run.remixPlaying().boss)
+        val between = assertIs<Beat.Between>(run.beat)
+        assertEquals(Announcement.Boss, between.announcement)
+        val boss = between.boss
+        assertTrue(boss in Microgames.bosses)
+        assertEquals(Stage.REMIX_BOSS_MILLIS, between.durationMillis)
+        val started = remix.tick(run, between.startedAtMillis + Stage.REMIX_BOSS_MILLIS)
+        val play = assertIs<Beat.Play<Coin>>(started.beat)
+        assertTrue(play.boss)
+        assertEquals(boss, play.id)
         assertEquals(Stage.STARTING_LIVES - 1, run.lives)
         run = run.remixRound(win)
         assertEquals(Stage.STARTING_LIVES, run.lives)

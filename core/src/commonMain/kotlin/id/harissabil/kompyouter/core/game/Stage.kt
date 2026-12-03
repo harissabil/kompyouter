@@ -24,10 +24,12 @@ sealed interface Beat<out P> {
         val announcement: Announcement,
         val modifier: GlitchEffect? = null,
         val gambleChoice: GambleChoice? = null,
+        val boss: MicrogameId? = null,
     ) : Beat<Nothing> {
         val durationMillis: Long
             get() =
                 when {
+                    boss != null -> Stage.REMIX_BOSS_MILLIS
                     modifier != null -> Stage.SPEED_UP_MILLIS
                     announcement == Announcement.None -> Stage.BETWEEN_MILLIS
                     else -> Stage.SPEED_UP_MILLIS
@@ -183,9 +185,21 @@ class Stage<P : Timed>(
         return when (beat) {
             is Beat.Between -> {
                 when {
-                    beatMillis < beat.durationMillis -> run
-                    beat.announcement == Announcement.Boss -> run.copy(beat = Beat.BossIntro(nowMillis, nextBoss(run)))
-                    else -> run.copy(beat = startPlay(run, nextMicrogame(run), boss = false, nowMillis, beat.modifier))
+                    beatMillis < beat.durationMillis -> {
+                        run
+                    }
+
+                    beat.boss != null -> {
+                        run.copy(beat = startPlay(run, beat.boss, boss = true, nowMillis, effect = null))
+                    }
+
+                    beat.announcement == Announcement.Boss -> {
+                        run.copy(beat = Beat.BossIntro(nowMillis, nextBoss(run)))
+                    }
+
+                    else -> {
+                        run.copy(beat = startPlay(run, nextMicrogame(run), boss = false, nowMillis, beat.modifier))
+                    }
                 }
             }
 
@@ -357,8 +371,9 @@ class Stage<P : Timed>(
                 else -> Announcement.None
             }
         val reaction = if (outcome == Outcome.Won) Reaction.Happy else Reaction.Panicked
+        val boss = if (run.mode == RunMode.Remix && announcement == Announcement.Boss) nextBoss(run) else null
         val modifier = if (announcement == Announcement.Boss) null else modifier(run)
-        return Beat.Between(nowMillis, reaction, announcement, modifier, gambleChoice)
+        return Beat.Between(nowMillis, reaction, announcement, modifier, gambleChoice, boss)
     }
 
     private fun roundSeed(run: Run<P>): Long = Random(run.seed + run.played.size).nextLong()
@@ -370,6 +385,7 @@ class Stage<P : Timed>(
         const val RESULT_MILLIS = 500L
         const val BETWEEN_MILLIS = 1_800L
         const val SPEED_UP_MILLIS = 2_600L
+        const val REMIX_BOSS_MILLIS = 2_200L
         const val BOSS_INTRO_MILLIS = 3_200L
         const val GAMBLE_MILLIS = 5_000L
         const val GAMBLE_EVERY_WINS = 10

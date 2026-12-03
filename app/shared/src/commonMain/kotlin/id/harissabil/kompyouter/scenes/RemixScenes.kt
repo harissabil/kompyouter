@@ -32,12 +32,14 @@ import id.harissabil.kompyouter.core.game.Announcement
 import id.harissabil.kompyouter.core.game.Beat
 import id.harissabil.kompyouter.core.game.GambleChoice
 import id.harissabil.kompyouter.core.game.GlitchEffect
+import id.harissabil.kompyouter.core.game.MicrogameId
 import id.harissabil.kompyouter.core.game.Reaction
 import id.harissabil.kompyouter.core.game.Run
 import id.harissabil.kompyouter.core.game.Stage
 import id.harissabil.kompyouter.core.kompydex.CardDetail
 import id.harissabil.kompyouter.core.kompydex.Cards
 import id.harissabil.kompyouter.core.kompydex.Unlocks
+import id.harissabil.kompyouter.core.microgames.Microgames
 import id.harissabil.kompyouter.core.story.Labels
 import id.harissabil.kompyouter.core.story.Script
 import id.harissabil.kompyouter.input.BackPress
@@ -140,9 +142,9 @@ private fun remixLine(
     beat: Beat.Between,
 ): String? =
     when {
+        beat.announcement == Announcement.Boss -> Script.REMIX_BOSS
         beat.gambleChoice == GambleChoice.Safe -> Script.REMIX_GAMBLE_SAFE
         beat.gambleChoice == GambleChoice.Glitchy -> Script.REMIX_GAMBLE_GLITCHY
-        beat.announcement == Announcement.Boss -> null
         beat.reaction == Reaction.Happy && run.combo == Stage.COMBO_X3_AT -> Script.REMIX_COMBO_MAX
         beat.announcement == Announcement.SpeedUp -> Script.REMIX_SPEED_UP
         beat.reaction == Reaction.Happy -> Script.pick(Script.remixWin, run.seed, run.played.size)
@@ -215,18 +217,72 @@ fun DrawScope.drawRemixBetween(
             type,
         )
     }
-    remixSticker(beat)?.let { text ->
-        val pop =
-            if (reduceMotion) {
-                1f
-            } else {
-                lerp(
-                    1.6f,
-                    1f,
-                    spring(beatMillis, Motion.COMMAND_DAMPING, Motion.COMMAND_STIFFNESS),
-                )
-            }
-        drawModifierSticker(text, beat.modifier, pop, measurer, type)
+    val pop =
+        if (reduceMotion) {
+            1f
+        } else {
+            lerp(
+                1.6f,
+                1f,
+                spring(beatMillis, Motion.COMMAND_DAMPING, Motion.COMMAND_STIFFNESS),
+            )
+        }
+    val boss = beat.boss
+    if (boss != null) {
+        drawRemixBossSticker(boss, pop, measurer, type)
+    } else {
+        remixSticker(beat)?.let { text ->
+            drawModifierSticker(text, beat.modifier, pop, measurer, type)
+        }
+    }
+}
+
+private fun DrawScope.drawRemixBossSticker(
+    boss: MicrogameId,
+    pop: Float,
+    measurer: TextMeasurer,
+    type: GameType,
+) {
+    val host = hostOf(Microgames.districtOf(boss))
+    val titleStyle = Sticker(type.display, 84f, Palette.Cream, outline = 14f, shadow = 0f)
+    val titleSize = measureSticker(measurer, Labels.Stage.BOSS, titleStyle)
+    val chipStyle = Sticker(type.display, 34f, Palette.Cream, outline = 6f, shadow = 0f)
+    val bossName = Labels.microgame(boss)
+    val nameSize = measureSticker(measurer, bossName, chipStyle)
+    val chipWidth = 72f + nameSize.width + 24f
+    val contentWidth = maxOf(titleSize.width, chipWidth)
+    val box = Rect(180f, 224f, 180f + contentWidth + 84f, 224f + titleSize.height + 84f)
+    rotate(-6f, box.center) {
+        scale(pop, box.center) {
+            drawRoundRect(Palette.Ink, box.topLeft + Offset(0f, 12f), box.size, CornerRadius(26f))
+            inkRect(box.left, box.top, box.width, box.height, Palette.GlitchPink, 9f, radius = 26f)
+            drawSticker(
+                measurer,
+                Labels.Stage.BOSS,
+                titleStyle,
+                Offset(box.center.x, box.top + 14f + titleSize.height / 2f),
+            )
+            val chipHeight = 56f
+            val chipLeft = box.center.x - chipWidth / 2f
+            val chipTop = box.bottom - chipHeight - 16f
+            inkRect(
+                chipLeft,
+                chipTop,
+                chipWidth,
+                chipHeight,
+                host.colors.back,
+                5f,
+                radius = chipHeight / 2f,
+            )
+            val iconCenter = Offset(chipLeft + 34f, chipTop + chipHeight / 2f)
+            scale(0.88f, iconCenter) { drawHostIcon(host, iconCenter) }
+            drawSticker(
+                measurer,
+                bossName,
+                chipStyle,
+                Offset(chipLeft + 70f + nameSize.width / 2f, chipTop + chipHeight / 2f + 2f),
+            )
+        }
     }
 }
 
