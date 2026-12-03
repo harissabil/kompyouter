@@ -179,7 +179,10 @@ private fun MapSceneContent(
         .collectAsState()
     val holder =
         remember {
-            MapHolder(District.entries.first { CityMap.state(it, save, built) != DistrictState.Corrupted })
+            MapHolder(
+                District.entries.firstOrNull { CityMap.state(it, save, built) == DistrictState.Open }
+                    ?: District.entries.first { CityMap.state(it, save, built) != DistrictState.Corrupted },
+            )
         }
     val state by holder.state.collectAsState()
     val playFocus = remember { FocusRequester() }

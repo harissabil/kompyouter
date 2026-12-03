@@ -7,7 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class CityMapTest {
-    private val built = setOf(District.NetworkDocks)
+    private val allBuilt = District.entries.toSet()
 
     private fun clearedSave(vararg districts: District) =
         SaveData(
@@ -18,14 +18,38 @@ class CityMapTest {
         )
 
     @Test
-    fun unbuiltDistrictsAreCorruptedAndBuiltOnesOpenUntilCleared() {
+    fun unbuiltDistrictsStayCorruptedEvenWhenTheirTurnComes() {
+        val docksOnly = setOf(District.SiliconStreet, District.OsDiner)
+        val save = clearedSave(District.SiliconStreet, District.OsDiner)
+        assertEquals(DistrictState.Corrupted, CityMap.state(District.NetworkDocks, save, docksOnly))
+    }
+
+    @Test
+    fun districtsOpenOneAtATimeInStoryOrder() {
         val fresh = SaveData()
-        assertEquals(DistrictState.Open, CityMap.state(District.NetworkDocks, fresh, built))
-        assertEquals(DistrictState.Corrupted, CityMap.state(District.SiliconStreet, fresh, built))
         assertEquals(
-            DistrictState.Cleared,
-            CityMap.state(District.NetworkDocks, clearedSave(District.NetworkDocks), built),
+            listOf(DistrictState.Open) + List(4) { DistrictState.Corrupted },
+            District.entries.map { CityMap.state(it, fresh, allBuilt) },
         )
+        val twoCleared = clearedSave(District.SiliconStreet, District.OsDiner)
+        assertEquals(
+            listOf(
+                DistrictState.Cleared,
+                DistrictState.Cleared,
+                DistrictState.Open,
+                DistrictState.Corrupted,
+                DistrictState.Corrupted,
+            ),
+            District.entries.map { CityMap.state(it, twoCleared, allBuilt) },
+        )
+    }
+
+    @Test
+    fun aDistrictClearedOutOfOrderStaysReplayable() {
+        val skipped = clearedSave(District.SiliconStreet, District.CodeLibrary)
+        assertEquals(DistrictState.Cleared, CityMap.state(District.CodeLibrary, skipped, allBuilt))
+        assertEquals(DistrictState.Open, CityMap.state(District.OsDiner, skipped, allBuilt))
+        assertEquals(DistrictState.Corrupted, CityMap.state(District.NetworkDocks, skipped, allBuilt))
     }
 
     @Test

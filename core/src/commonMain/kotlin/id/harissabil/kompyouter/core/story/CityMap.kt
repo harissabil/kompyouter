@@ -40,6 +40,7 @@ object CityMap {
         when {
             district !in built -> DistrictState.Corrupted
             save.cleared(district) -> DistrictState.Cleared
+            District.entries.getOrNull(district.ordinal - 1)?.let(save::cleared) == false -> DistrictState.Corrupted
             else -> DistrictState.Open
         }
 
