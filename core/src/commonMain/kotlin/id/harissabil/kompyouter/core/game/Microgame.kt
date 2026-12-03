@@ -87,4 +87,12 @@ data class DistrictPlan(
     val boss: MicrogameId,
 )
 
-enum class RunMode { Story, Endless }
+sealed interface RunMode {
+    data object Story : RunMode
+
+    data object Endless : RunMode
+
+    data class Arcade(
+        val game: MicrogameId,
+    ) : RunMode
+}

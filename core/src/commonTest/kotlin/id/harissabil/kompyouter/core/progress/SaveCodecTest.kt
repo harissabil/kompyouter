@@ -63,6 +63,7 @@ class SaveCodecTest {
                 RunMode.Story,
                 5,
                 listOf(MicrogameId.PacketRush, MicrogameId.Firewall),
+                listOf(MicrogameId.PacketRush, MicrogameId.Firewall),
                 stageCleared = false,
             )
         assertEquals(setOf(37, 12, 14), first.kompydex)
@@ -72,6 +73,7 @@ class SaveCodecTest {
                 docks,
                 RunMode.Story,
                 13,
+                listOf(MicrogameId.PacketRush, MicrogameId.TrafficJam),
                 listOf(MicrogameId.PacketRush, MicrogameId.TrafficJam),
                 stageCleared = true,
             )
@@ -84,8 +86,8 @@ class SaveCodecTest {
     @Test
     fun onlyEndlessRunsCountAsBestRuns() {
         val docks = District.NetworkDocks
-        val story = SaveData().recordRunEnd(docks, RunMode.Story, 12, emptyList(), stageCleared = true)
-        val endless = story.recordRunEnd(docks, RunMode.Endless, 20, emptyList(), stageCleared = false)
+        val story = SaveData().recordRunEnd(docks, RunMode.Story, 12, emptyList(), emptyList(), stageCleared = true)
+        val endless = story.recordRunEnd(docks, RunMode.Endless, 20, emptyList(), emptyList(), stageCleared = false)
         assertEquals(emptyList(), story.districts.getValue(docks).bestRuns)
         assertEquals(listOf(20), endless.districts.getValue(docks).bestRuns)
     }

@@ -382,6 +382,23 @@ object Labels {
             }
     }
 
+    object Arcade {
+        const val RULES = "4 lives, gets faster every 4 wins"
+        const val BEST = "Best"
+        const val SCORE = "Score"
+        const val NEW_BEST = "New best!"
+        const val GAME_OVER = "Game over"
+        const val AGAIN = "Again"
+        const val GALLERY = "Gallery"
+
+        fun open(
+            open: Int,
+            total: Int,
+        ): String = "$open of $total open"
+
+        fun best(points: Int): String = "Best $points"
+    }
+
     object Credits {
         const val THANKS = "Thank you for playing"
         const val TAP_TO_CONTINUE = "tap to continue"

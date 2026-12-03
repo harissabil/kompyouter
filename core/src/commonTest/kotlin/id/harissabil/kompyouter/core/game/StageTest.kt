@@ -228,4 +228,36 @@ class StageTest {
         assertTrue(boss.boss)
         assertEquals(MicrogameId.TrafficJam, boss.id)
     }
+
+    @Test
+    fun anArcadeRunRepeatsOneGameSpeedsUpEveryFourWinsAndNeverBringsTheBoss() {
+        var run = stage.start(5, RunMode.Arcade(MicrogameId.Firewall), 0)
+        val tempos = mutableListOf<Float>()
+        repeat(24) {
+            val playing = run.playing()
+            assertEquals(MicrogameId.Firewall, playing.id)
+            assertEquals(false, playing.boss)
+            tempos += playing.play.tempo.speed
+            run = run.playRound(win)
+        }
+        assertEquals(listOf(1f, 1.25f, 1.5f, 1.75f, 1.75f, 1.75f), tempos.chunked(4).map { it.first() })
+        assertEquals(24, run.cleared)
+        assertEquals(Stage.STARTING_LIVES, run.lives)
+    }
+
+    @Test
+    fun anArcadeBossTileCapsAtOnePointFiveAndLivesNeverRefill() {
+        var run = stage.start(5, RunMode.Arcade(MicrogameId.TrafficJam), 0)
+        run = run.playRound(lose)
+        repeat(16) { run = run.playRound(win) }
+        assertEquals(
+            1.5f,
+            run
+                .playing()
+                .play.tempo.speed,
+        )
+        assertEquals(Stage.STARTING_LIVES - 1, run.lives)
+        repeat(3) { run = run.playRound(lose) }
+        assertIs<Beat.GameOver>(run.beat)
+    }
 }

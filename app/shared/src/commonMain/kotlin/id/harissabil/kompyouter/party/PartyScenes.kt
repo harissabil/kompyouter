@@ -57,6 +57,8 @@ import id.harissabil.kompyouter.microgames.drawMicrogame
 import id.harissabil.kompyouter.microgames.drawMicrogameFrame
 import id.harissabil.kompyouter.scenes.BackChip
 import id.harissabil.kompyouter.scenes.backChipBounds
+import id.harissabil.kompyouter.scenes.districtFill
+import id.harissabil.kompyouter.scenes.districtText
 import id.harissabil.kompyouter.scenes.drawHostIcon
 import id.harissabil.kompyouter.scenes.hostOf
 import id.harissabil.kompyouter.scenes.posed
@@ -454,21 +456,6 @@ private fun DrawScope.drawDistrictChip(
         }
     }
 }
-
-private fun districtFill(district: District): Color =
-    when (district) {
-        District.SiliconStreet -> Palette.BitsyYellow
-        District.OsDiner -> Palette.SchedOrange
-        District.NetworkDocks -> Palette.PaxBlue
-        District.MemoryLane -> Palette.GaryPurple
-        District.CodeLibrary -> Palette.InterTeal
-    }
-
-private fun districtText(district: District): Color =
-    when (district) {
-        District.SiliconStreet, District.OsDiner, District.CodeLibrary -> Palette.Ink
-        District.NetworkDocks, District.MemoryLane -> Palette.Cream
-    }
 
 private fun DrawScope.drawNotice(
     viewport: Viewport,

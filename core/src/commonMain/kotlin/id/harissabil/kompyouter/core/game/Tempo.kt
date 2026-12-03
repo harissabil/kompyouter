@@ -44,6 +44,14 @@ value class Tempo private constructor(
 
         fun forParty(step: Int): Tempo = Tempo(step)
 
+        private const val ARCADE_TOP_STEP = 4
+        private const val ARCADE_BOSS_TOP_STEP = 3
+
+        fun forArcade(
+            cleared: Int,
+            boss: Boolean,
+        ): Tempo = Tempo(minOf(if (boss) ARCADE_BOSS_TOP_STEP else ARCADE_TOP_STEP, 1 + cleared / CLEARS_PER_SPEED_UP))
+
         private const val KERNEL_TOP_STEP = 5
         private val kernelSteps = listOf(2, 2, 3, 3, 4, 4)
 

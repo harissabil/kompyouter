@@ -32,6 +32,7 @@ import id.harissabil.kompyouter.audio.SoundPlayer
 import id.harissabil.kompyouter.audio.Track
 import id.harissabil.kompyouter.audio.Volumes
 import id.harissabil.kompyouter.audio.rememberAudioOut
+import id.harissabil.kompyouter.core.game.Arcade
 import id.harissabil.kompyouter.core.game.Checkpoint
 import id.harissabil.kompyouter.core.game.District
 import id.harissabil.kompyouter.core.game.MicrogameId
@@ -49,6 +50,9 @@ import id.harissabil.kompyouter.progress.GameSave
 import id.harissabil.kompyouter.progress.LocalGameSave
 import id.harissabil.kompyouter.progress.MemorySaveStore
 import id.harissabil.kompyouter.progress.rememberSaveStore
+import id.harissabil.kompyouter.scenes.ArcadeDetailScene
+import id.harissabil.kompyouter.scenes.ArcadeGalleryScene
+import id.harissabil.kompyouter.scenes.ArcadeOverScene
 import id.harissabil.kompyouter.scenes.CreditsScene
 import id.harissabil.kompyouter.scenes.CutsceneScene
 import id.harissabil.kompyouter.scenes.GuidedBitFlipScene
@@ -112,6 +116,17 @@ private sealed interface Scene {
 
     data object PartyChoice : Scene
 
+    data object ArcadeGallery : Scene
+
+    data class ArcadeDetail(
+        val game: MicrogameId,
+    ) : Scene
+
+    data class ArcadeOver(
+        val summary: RunSummary,
+        val game: MicrogameId,
+    ) : Scene
+
     data class PartyHost(
         val runKey: Int,
     ) : Scene
@@ -144,6 +159,11 @@ private sealed interface Scene {
 private enum class Milestone { Prologue, Tutorial }
 
 private const val PARTY_ID_RADIX = 36
+
+private fun arcadeDistrict(game: MicrogameId): District =
+    Arcade.tiles.entries
+        .first { game in it.value }
+        .key
 
 private fun tutorial(): Scene {
     val pages = Script.tutorialStart.size + Script.tutorialEnd.size
@@ -292,6 +312,7 @@ fun App(
                     }
 
                     Scene.Menu, Scene.Map, Scene.Kompydex, Scene.PartyChoice, is Scene.PartyHost, is Scene.PartyPhone,
+                    Scene.ArcadeGallery, is Scene.ArcadeDetail, is Scene.ArcadeOver,
                     is Scene.IntroCard, is Scene.Guided, is Scene.Results,
                     is Scene.Recap,
                     -> {
@@ -321,6 +342,7 @@ fun App(
                                     go(if (started) Scene.Map else storyOpening(), Transition.Iris(tileCenter))
                                 },
                                 onParty = { tileCenter -> go(Scene.PartyChoice, Transition.Iris(tileCenter)) },
+                                onArcade = { tileCenter -> go(Scene.ArcadeGallery, Transition.Iris(tileCenter)) },
                                 onKompydex = { tileCenter -> go(Scene.Kompydex, Transition.Iris(tileCenter)) },
                                 onBack = { go(Scene.Title, back) },
                             )
@@ -448,12 +470,52 @@ fun App(
                                 runKey = current.runKey,
                                 checkpoint = current.checkpoint,
                                 onFinished = { summary ->
+                                    val mode = summary.mode
+                                    if (mode is RunMode.Arcade) {
+                                        go(Scene.ArcadeOver(summary, mode.game), Transition.Cut)
+                                        return@StageScene
+                                    }
                                     val results = Scene.Results(summary)
                                     val outro = Script.districts.getValue(summary.district).outro
                                     val clearedStory = summary.stageCleared && summary.mode == RunMode.Story
                                     go(if (clearedStory) Scene.Cutscene(outro, results) else results, Transition.Cut)
                                 },
-                                onQuit = { go(Scene.Map, back) },
+                                onQuit = {
+                                    go(
+                                        if (current.mode is RunMode.Arcade) Scene.ArcadeGallery else Scene.Map,
+                                        back,
+                                    )
+                                },
+                            )
+                        }
+
+                        Scene.ArcadeGallery -> {
+                            ArcadeGalleryScene(
+                                onPick = { game -> go(Scene.ArcadeDetail(game), back) },
+                                onBack = { go(Scene.Menu, back) },
+                            )
+                        }
+
+                        is Scene.ArcadeDetail -> {
+                            ArcadeDetailScene(
+                                game = current.game,
+                                onPlay = {
+                                    go(
+                                        stageFor(arcadeDistrict(current.game), RunMode.Arcade(current.game)),
+                                        back,
+                                    )
+                                },
+                                onBack = { go(Scene.ArcadeGallery, back) },
+                            )
+                        }
+
+                        is Scene.ArcadeOver -> {
+                            val summary = current.summary
+                            ArcadeOverScene(
+                                summary = summary,
+                                game = current.game,
+                                onAgain = { go(stageFor(summary.district, summary.mode), back) },
+                                onGallery = { go(Scene.ArcadeGallery, back) },
                             )
                         }
 

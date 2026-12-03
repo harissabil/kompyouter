@@ -1,5 +1,6 @@
 package id.harissabil.kompyouter.core.game
 
+import id.harissabil.kompyouter.core.microgames.Microgames
 import kotlin.random.Random
 
 enum class Reaction { Ready, Happy, Panicked }
@@ -69,9 +70,11 @@ data class Run<P>(
         when (mode) {
             RunMode.Story -> Tempo.forCleared(cleared)
             RunMode.Endless -> Tempo.forEndless(cleared)
+            is RunMode.Arcade -> Tempo.forArcade(cleared, boss = mode.game in Microgames.bosses)
         }
 
     fun bossDue(boss: MicrogameId): Boolean {
+        if (mode is RunMode.Arcade) return false
         val bossWins = wins.count { it == boss }
         return cleared - bossWins >= Stage.CLEARS_BEFORE_BOSS * (bossWins + 1)
     }
@@ -195,6 +198,8 @@ class Stage<P>(
     }
 
     private fun nextMicrogame(run: Run<P>): MicrogameId {
+        val mode = run.mode
+        if (mode is RunMode.Arcade) return mode.game
         val choices = plan.pool.filter { it != run.played.lastOrNull() }
         return choices[Random(roundSeed(run)).nextInt(choices.size)]
     }

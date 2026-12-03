@@ -55,6 +55,8 @@ object Unlocks {
     private val kernelReachedCards = listOf(31, 40)
     private val kernelClearedCards = listOf(32, 46)
 
+    fun conceptOf(game: MicrogameId): Int? = byClears[game]?.firstOrNull()?.second
+
     fun earned(save: SaveData): Set<Int> =
         buildSet {
             byClears.forEach { (id, rules) ->

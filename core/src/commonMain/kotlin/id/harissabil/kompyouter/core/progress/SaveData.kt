@@ -14,6 +14,7 @@ data class SaveData(
     val districts: Map<District, DistrictProgress> = emptyMap(),
     val kompydex: Set<Int> = emptySet(),
     val highScores: Map<MicrogameId, Int> = emptyMap(),
+    val metGames: Set<MicrogameId> = emptySet(),
     val clears: Map<MicrogameId, Int> = emptyMap(),
     val hostsMet: Set<District> = emptySet(),
     val storyStarted: Boolean = false,
@@ -31,15 +32,28 @@ data class SaveData(
         mode: RunMode,
         cleared: Int,
         wins: List<MicrogameId>,
+        played: List<MicrogameId>,
         stageCleared: Boolean,
     ): SaveData {
         val counted = wins.fold(clears) { counts, id -> counts + (id to (counts[id] ?: 0) + 1) }
         val scored =
             when (mode) {
-                RunMode.Story -> this
-                RunMode.Endless -> recordDistrictRun(district, cleared)
+                RunMode.Story -> {
+                    this
+                }
+
+                RunMode.Endless -> {
+                    recordDistrictRun(district, cleared)
+                }
+
+                is RunMode.Arcade -> {
+                    copy(
+                        highScores =
+                            highScores + (mode.game to maxOf(cleared, highScores[mode.game] ?: 0)),
+                    )
+                }
             }
-        val recorded = scored.copy(clears = counted)
+        val recorded = scored.copy(clears = counted, metGames = metGames + played)
         val progress = recorded.districts[district] ?: DistrictProgress()
         val marked =
             if (stageCleared) {

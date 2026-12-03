@@ -567,3 +567,18 @@ fun DrawScope.drawHostCardDecor(
         }
     }
 }
+
+fun districtFill(district: District): Color =
+    when (district) {
+        District.SiliconStreet -> Palette.BitsyYellow
+        District.OsDiner -> Palette.SchedOrange
+        District.NetworkDocks -> Palette.PaxBlue
+        District.MemoryLane -> Palette.GaryPurple
+        District.CodeLibrary -> Palette.InterTeal
+    }
+
+fun districtText(district: District): Color =
+    when (district) {
+        District.SiliconStreet, District.OsDiner, District.CodeLibrary -> Palette.Ink
+        District.NetworkDocks, District.MemoryLane -> Palette.Cream
+    }

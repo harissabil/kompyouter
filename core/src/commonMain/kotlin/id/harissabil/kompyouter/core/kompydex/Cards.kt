@@ -478,6 +478,11 @@ object Cards {
             ),
         ).associateBy { it.number }
 
+    fun conceptLine(game: MicrogameId): Pair<String, String>? {
+        val concept = Unlocks.conceptOf(game)?.let(details::get) as? CardDetail.Concept ?: return null
+        return concept.title to concept.explanation.substringBefore(". ").trimEnd('.') + "."
+    }
+
     private const val YOU = 34
     private const val YOU_AFTER_ENDING = "It was you all along. Yes, you."
 
