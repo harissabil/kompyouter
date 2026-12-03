@@ -20,6 +20,8 @@ data class SaveData(
     val prologueDone: Boolean = false,
     val tutorialDone: Boolean = false,
     val openedCards: Set<Int> = emptySet(),
+    val partyPlayerId: String = "",
+    val partyName: String = "",
     val kernelReached: Boolean = false,
     val kernelCleared: Boolean = false,
     val settings: Settings = Settings(),
@@ -57,6 +59,11 @@ data class SaveData(
     fun finishTutorial(): SaveData = copy(prologueDone = true, tutorialDone = true).withUnlocks()
 
     internal fun caughtUp(): SaveData = if (hostsMet.isNotEmpty() && !tutorialDone) finishTutorial() else this
+
+    fun partyIdentity(
+        playerId: String,
+        name: String,
+    ): SaveData = copy(partyPlayerId = playerId, partyName = name)
 
     fun openCard(number: Int): SaveData = copy(openedCards = openedCards + number)
 

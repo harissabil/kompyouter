@@ -31,6 +31,7 @@ import id.harissabil.kompyouter.core.microgames.SweepPlay
 import id.harissabil.kompyouter.core.microgames.TrafficJamPlay
 import id.harissabil.kompyouter.core.microgames.UntanglePlay
 import id.harissabil.kompyouter.core.microgames.silicon.Channel
+import id.harissabil.kompyouter.core.party.JoinRefusal
 
 object Labels {
     object Title {
@@ -246,6 +247,95 @@ object Labels {
                 KompydexTab.Cast -> "Cast"
                 KompydexTab.Story -> "Story"
                 KompydexTab.Remix -> "Remix"
+            }
+    }
+
+    object Party {
+        const val TITLE = "Party"
+        const val BIG_SCREEN = "Big screen"
+        const val BIG_SCREEN_LINE = "Show the match here."
+        const val BIG_SCREEN_NOTE = "One big screen, up to 8 phones."
+        const val JOIN = "Join with a code"
+        const val JOIN_LINE = "Play on this phone."
+        const val JOIN_NOTE = "Phones join with the code."
+        const val HOST_TITLE = "Party time"
+        const val HOST_HINT = "Open Kompyouter on your phone, tap Party, and type this code."
+        const val OPEN_SLOT = "Open slot"
+        const val READY = "Ready"
+        const val NOT_READY = "Picking a name"
+        const val START = "Start"
+        const val JOIN_TITLE = "Join a party"
+        const val JOIN_BUTTON = "Join"
+        const val NAME = "Name"
+        const val EYES = "Eyes on the big screen. The next game starts there, and you play it here."
+        const val IM_READY = "I'm ready"
+        const val DONE = "done"
+        const val FAILED = "failed"
+        const val PLAYING = "playing"
+        const val CONNECTING = "Connecting..."
+        const val LOST = "Lost the connection"
+        const val HOST_LEFT = "The big screen left"
+        const val MENU = "Menu"
+
+        fun rounds(
+            rounds: Int,
+            districts: Int,
+        ): String =
+            if (districts ==
+                District.entries.size
+            ) {
+                "$rounds rounds, all districts"
+            } else {
+                "$rounds rounds, $districts of 5 districts"
+            }
+
+        fun lobbyRounds(rounds: Int): String = "$rounds rounds"
+
+        fun round(
+            round: Int,
+            rounds: Int,
+        ): String = "Round $round of $rounds"
+
+        fun roundTitle(round: Int): String = "Round $round"
+
+        fun playerRound(
+            name: String,
+            round: Int,
+        ): String = "$name, round $round"
+
+        fun gain(
+            name: String,
+            points: Int,
+        ): String = "$name +$points"
+
+        fun standing(
+            place: Int,
+            points: Int,
+        ): String {
+            val suffix =
+                when {
+                    place % 100 in 11..13 -> "th"
+                    place % 10 == 1 -> "st"
+                    place % 10 == 2 -> "nd"
+                    place % 10 == 3 -> "rd"
+                    else -> "th"
+                }
+            val grouped =
+                points
+                    .toString()
+                    .reversed()
+                    .chunked(3)
+                    .joinToString(",")
+                    .reversed()
+            return "$place$suffix place, $grouped pts"
+        }
+
+        fun refusal(reason: JoinRefusal): String =
+            when (reason) {
+                JoinRefusal.NoRoom -> "No party with that code"
+                JoinRefusal.Started -> "That party already started"
+                JoinRefusal.Full -> "That party is full"
+                JoinRefusal.BadName -> "Pick a name first"
             }
     }
 

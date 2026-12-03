@@ -92,17 +92,19 @@ private val playTriangle = svgPath("M60 36 L84 51 L60 66 Z")
 @Composable
 fun MenuScene(
     onStory: (Offset) -> Unit,
+    onParty: (Offset) -> Unit,
     onKompydex: (Offset) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    StageBox(modifier) { viewport -> MenuSceneContent(viewport, onStory, onKompydex, onBack) }
+    StageBox(modifier) { viewport -> MenuSceneContent(viewport, onStory, onParty, onKompydex, onBack) }
 }
 
 @Composable
 private fun MenuSceneContent(
     viewport: Viewport,
     onStory: (Offset) -> Unit,
+    onParty: (Offset) -> Unit,
     onKompydex: (Offset) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -140,7 +142,7 @@ private fun MenuSceneContent(
         MenuTile(storyTile, viewport, onClick = { onStory(storyTile.center) }, focusRequester = storyFocus) {
             drawStoryTile(measurer, type)
         }
-        MenuTile(partyTile, viewport, onClick = {}, locked = true) {
+        MenuTile(partyTile, viewport, onClick = { onParty(partyTile.center) }) {
             drawPartyTile(measurer, type)
         }
         MenuTile(arcadeTile, viewport, onClick = {}, locked = true) {

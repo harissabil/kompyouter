@@ -38,8 +38,13 @@ import id.harissabil.kompyouter.core.game.MicrogameId
 import id.harissabil.kompyouter.core.game.RunMode
 import id.harissabil.kompyouter.core.game.StartPoint
 import id.harissabil.kompyouter.core.microgames.Microgames
+import id.harissabil.kompyouter.core.story.CityMap
+import id.harissabil.kompyouter.core.story.DistrictState
 import id.harissabil.kompyouter.core.story.Panel
 import id.harissabil.kompyouter.core.story.Script
+import id.harissabil.kompyouter.party.PartyChoiceScene
+import id.harissabil.kompyouter.party.PartyHostScene
+import id.harissabil.kompyouter.party.PartyPhoneScene
 import id.harissabil.kompyouter.progress.GameSave
 import id.harissabil.kompyouter.progress.LocalGameSave
 import id.harissabil.kompyouter.progress.MemorySaveStore
@@ -73,6 +78,7 @@ import id.harissabil.kompyouter.theme.rememberReduceMotion
 import id.harissabil.kompyouter.theme.stageScale
 import id.harissabil.kompyouter.theme.tracksInputMode
 import kotlinx.coroutines.launch
+import kotlin.random.Random
 
 private sealed interface Scene {
     data object Title : Scene
@@ -104,6 +110,16 @@ private sealed interface Scene {
 
     data object Kompydex : Scene
 
+    data object PartyChoice : Scene
+
+    data class PartyHost(
+        val runKey: Int,
+    ) : Scene
+
+    data class PartyPhone(
+        val runKey: Int,
+    ) : Scene
+
     data class Guided(
         val then: Scene,
     ) : Scene
@@ -126,6 +142,8 @@ private sealed interface Scene {
 }
 
 private enum class Milestone { Prologue, Tutorial }
+
+private const val PARTY_ID_RADIX = 36
 
 private fun tutorial(): Scene {
     val pages = Script.tutorialStart.size + Script.tutorialEnd.size
@@ -273,7 +291,8 @@ fun App(
                         PlayMusic(Track.Credits)
                     }
 
-                    Scene.Menu, Scene.Map, Scene.Kompydex, is Scene.IntroCard, is Scene.Guided, is Scene.Results,
+                    Scene.Menu, Scene.Map, Scene.Kompydex, Scene.PartyChoice, is Scene.PartyHost, is Scene.PartyPhone,
+                    is Scene.IntroCard, is Scene.Guided, is Scene.Results,
                     is Scene.Recap,
                     -> {
                         PlayMusic(
@@ -281,7 +300,7 @@ fun App(
                         )
                     }
                 }
-                if (rotateInPortrait && maxHeight > maxWidth) {
+                if (rotateInPortrait && maxHeight > maxWidth && scene !is Scene.PartyPhone) {
                     RotateDeviceScene()
                 } else {
                     when (val current = scene) {
@@ -301,6 +320,7 @@ fun App(
                                     save.update { it.startStory() }
                                     go(if (started) Scene.Map else storyOpening(), Transition.Iris(tileCenter))
                                 },
+                                onParty = { tileCenter -> go(Scene.PartyChoice, Transition.Iris(tileCenter)) },
                                 onKompydex = { tileCenter -> go(Scene.Kompydex, Transition.Iris(tileCenter)) },
                                 onBack = { go(Scene.Title, back) },
                             )
@@ -308,6 +328,54 @@ fun App(
 
                         Scene.Kompydex -> {
                             KompydexScene(onBack = { go(Scene.Menu, back) })
+                        }
+
+                        Scene.PartyChoice -> {
+                            PartyChoiceScene(
+                                onHost = {
+                                    runs += 1
+                                    go(Scene.PartyHost(runs), back)
+                                },
+                                onJoin = {
+                                    runs += 1
+                                    if (save.data.value.partyPlayerId
+                                            .isEmpty()
+                                    ) {
+                                        save.update {
+                                            it.partyIdentity(
+                                                Random.nextLong().toULong().toString(PARTY_ID_RADIX),
+                                                it.partyName,
+                                            )
+                                        }
+                                    }
+                                    go(Scene.PartyPhone(runs), back)
+                                },
+                                onBack = { go(Scene.Menu, back) },
+                            )
+                        }
+
+                        is Scene.PartyHost -> {
+                            val unlocked =
+                                District.entries.filter {
+                                    CityMap.state(it, save.data.value, Microgames.plans.keys) !=
+                                        DistrictState.Corrupted
+                                }
+                            PartyHostScene(
+                                districts = unlocked,
+                                runKey = current.runKey,
+                                onBack = { go(Scene.PartyChoice, back) },
+                            )
+                        }
+
+                        is Scene.PartyPhone -> {
+                            val identity = save.data.value
+                            PartyPhoneScene(
+                                playerId = identity.partyPlayerId,
+                                name = identity.partyName,
+                                runKey = current.runKey,
+                                onName = { name -> save.update { it.partyIdentity(it.partyPlayerId, name) } },
+                                onBack = { go(Scene.PartyChoice, back) },
+                            )
                         }
 
                         Scene.Map -> {

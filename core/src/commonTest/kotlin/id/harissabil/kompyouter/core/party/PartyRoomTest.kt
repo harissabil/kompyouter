@@ -4,6 +4,7 @@ import id.harissabil.kompyouter.core.game.District
 import id.harissabil.kompyouter.core.game.Level
 import id.harissabil.kompyouter.core.game.Outcome
 import id.harissabil.kompyouter.core.microgames.Microgames
+import id.harissabil.kompyouter.core.story.Labels
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -161,5 +162,13 @@ class PartyRoomTest {
         assertIs<ServerMessage.Lobby>(ready.out.single().message)
         val playing = Party.start(lobby, 0).room
         assertEquals(playing, Party.ready(playing, "p0").room)
+    }
+
+    @Test
+    fun standingsReadNaturally() {
+        assertEquals("1st place, 420 pts", Labels.Party.standing(1, 420))
+        assertEquals("2nd place, 1,240 pts", Labels.Party.standing(2, 1_240))
+        assertEquals("3rd place, 0 pts", Labels.Party.standing(3, 0))
+        assertEquals("8th place, 12,000 pts", Labels.Party.standing(8, 12_000))
     }
 }
