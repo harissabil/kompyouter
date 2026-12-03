@@ -13,6 +13,7 @@ enum class SoundId {
     GameFuse,
     BeatCount,
     BeatLifeLost,
+    ComboBroken,
     BeatSpeedUp,
     BeatBoss,
     GlitchLaugh,
@@ -99,6 +100,13 @@ fun design(id: SoundId): SoundDesign =
                 listOf(
                     Tone(Wave.Noise, 0, 70, 2400f, volume = 0.16f, releaseMillis = 50),
                     Tone(Wave.Triangle, 30, 280, 320f, 110f, volume = 0.32f),
+                )
+            }
+
+            SoundId.ComboBroken -> {
+                listOf(
+                    Tone(Wave.Square, 0, 55, 440f, 260f, volume = 0.2f),
+                    Tone(Wave.Square, 60, 90, 240f, 110f, volume = 0.22f),
                 )
             }
 

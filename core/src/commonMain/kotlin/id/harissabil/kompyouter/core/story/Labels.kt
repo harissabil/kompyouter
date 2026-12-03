@@ -416,7 +416,13 @@ object Labels {
     object Remix {
         const val TITLE = "Remix"
         const val TAGLINE = "same games. my rules_"
-        const val BEST_RUN = "Best run"
+        const val BEST_SCORE = "Best score"
+        const val SCORE_LOWER = "score"
+        const val GLITCHY_BADGE = "GLITCHY ×2"
+        const val GAMBLE_SAFE = "Safe"
+        const val GAMBLE_SAFE_DESC = "Next 3 games: normal."
+        const val GAMBLE_GLITCHY = "Glitchy"
+        const val GAMBLE_GLITCHY_DESC = "Next 3 games: a rule on every one.\nPoints ×2"
         const val BOOTH = "REMIX"
         const val OVER = "remix over_"
         const val NEW_CARD = "New card"
@@ -431,7 +437,29 @@ object Labels {
 
         fun nextCard(wins: Int): String = "Next card at $wins wins"
 
-        fun best(points: Int): String = "Best $points"
+        fun bestRun(wins: Int): String = "best run: $wins wins"
+
+        fun combo(count: Int): String = "combo $count"
+
+        fun multiplier(value: Int): String = "×$value"
+
+        fun best(points: Int): String = "Best ${formatScore(points)}"
+
+        fun summary(
+            wins: Int,
+            longestCombo: Int,
+        ): String = "$wins wins · longest combo $longestCombo"
+
+        fun formatScore(points: Int): String {
+            val digits = points.toString()
+            return buildString {
+                digits.forEachIndexed { index, ch ->
+                    val remaining = digits.length - index
+                    if (index > 0 && remaining % 3 == 0) append(',')
+                    append(ch)
+                }
+            }
+        }
     }
 
     object Credits {
@@ -470,6 +498,8 @@ object Labels {
             when (effect) {
                 GlitchEffect.Mirror -> "Mirror!"
                 GlitchEffect.UpsideDown -> "Upside down!"
+                GlitchEffect.Blink -> "Blink!"
+                GlitchEffect.DoubleTime -> "Double time!"
                 GlitchEffect.ColourSwap -> "Pink swap!"
                 GlitchEffect.FakeButtons -> "Fake buttons!"
                 GlitchEffect.Junk -> "Junk!"

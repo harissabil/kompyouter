@@ -6,6 +6,8 @@ import kotlin.random.Random
 enum class GlitchEffect {
     Mirror,
     UpsideDown,
+    Blink,
+    DoubleTime,
     ColourSwap,
     FakeButtons,
     Junk,
@@ -15,6 +17,8 @@ enum class GlitchEffect {
         when (this) {
             Mirror -> game !in readsInOrder && game != MicrogameId.Defrag
             UpsideDown -> game !in readsInOrder
+            Blink -> game in blinkFair
+            DoubleTime -> game !in Microgames.bosses
             ColourSwap -> game in Microgames.plans.getValue(District.NetworkDocks).games
             FakeButtons -> game in Microgames.plans.getValue(District.MemoryLane).games
             Junk -> true
@@ -26,8 +30,12 @@ enum class GlitchEffect {
             .games
             .all(::fairOn)
 
-    private companion object {
-        val readsInOrder =
+    companion object {
+        const val BLINK_MIN_SHOW_MILLIS = 1_200L
+
+        fun blinkShowMillis(durationMillis: Long): Long = maxOf(BLINK_MIN_SHOW_MILLIS, (durationMillis * 4L) / 10L)
+
+        private val readsInOrder =
             setOf(
                 MicrogameId.BitFlip,
                 MicrogameId.PixelMix,
@@ -39,6 +47,20 @@ enum class GlitchEffect {
                 MicrogameId.StackTower,
                 MicrogameId.MemoryLeak,
             ) + Microgames.plans.getValue(District.CodeLibrary).games
+
+        private val blinkFair =
+            setOf(
+                MicrogameId.BitFlip,
+                MicrogameId.GateKeeper,
+                MicrogameId.PixelMix,
+                MicrogameId.Untangle,
+                MicrogameId.LostPacket,
+                MicrogameId.NameLookup,
+                MicrogameId.Sweep,
+                MicrogameId.CacheCatch,
+                MicrogameId.Defrag,
+                MicrogameId.StackTower,
+            )
     }
 }
 
@@ -124,7 +146,7 @@ data class KernelRun<P>(
             }
 }
 
-class KernelPanic<P>(
+class KernelPanic<P : Timed>(
     private val rules: Rules<P>,
     private val plans: Map<District, DistrictPlan>,
 ) {

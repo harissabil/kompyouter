@@ -61,7 +61,7 @@ import id.harissabil.kompyouter.core.microgames.silicon.GateKeeperRound
 import id.harissabil.kompyouter.core.microgames.silicon.PixelMix
 import id.harissabil.kompyouter.core.microgames.silicon.PixelMixRound
 
-sealed class MicrogamePlay<R : Timed> {
+sealed class MicrogamePlay<R : Timed> : Timed {
     abstract val microgame: Microgame<R>
     abstract val round: R
 
@@ -70,10 +70,10 @@ sealed class MicrogamePlay<R : Timed> {
     val outcome: Outcome?
         get() = microgame.outcome(round)
 
-    val elapsedMillis: Long
+    override val elapsedMillis: Long
         get() = round.elapsedMillis
 
-    val durationMillis: Long
+    override val durationMillis: Long
         get() = round.durationMillis
 
     fun tick(elapsedMillis: Long): MicrogamePlay<R> = next(microgame.tick(round, elapsedMillis))

@@ -583,6 +583,10 @@ object Script {
     val remixWin = listOf("lucky_", "ok fine_", "hm_")
     val remixLoss = listOf("hehe_", "again?_", "classic_")
     const val REMIX_SPEED_UP = "speed is a setting_"
+    const val REMIX_GAMBLE_OFFER = "safe or glitchy?_"
+    const val REMIX_GAMBLE_SAFE = "boring_"
+    const val REMIX_GAMBLE_GLITCHY = "now we're talking_"
+    const val REMIX_COMBO_MAX = "ok that's kind of impressive_"
 
     val ending =
         listOf(

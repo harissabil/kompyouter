@@ -28,7 +28,7 @@ interface Microgame<Round : Timed> {
     fun outcome(round: Round): Outcome?
 }
 
-interface Rules<P> {
+interface Rules<P : Timed> {
     fun start(
         id: MicrogameId,
         seed: Long,

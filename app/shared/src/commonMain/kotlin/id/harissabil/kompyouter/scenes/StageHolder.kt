@@ -3,7 +3,9 @@ package id.harissabil.kompyouter.scenes
 import androidx.lifecycle.ViewModel
 import id.harissabil.kompyouter.core.game.Beat
 import id.harissabil.kompyouter.core.game.Checkpoint
+import id.harissabil.kompyouter.core.game.GambleChoice
 import id.harissabil.kompyouter.core.game.Gesture
+import id.harissabil.kompyouter.core.game.GlitchEffect
 import id.harissabil.kompyouter.core.game.Lineup
 import id.harissabil.kompyouter.core.game.Run
 import id.harissabil.kompyouter.core.game.RunMode
@@ -12,6 +14,7 @@ import id.harissabil.kompyouter.core.microgames.MicrogamePlay
 import id.harissabil.kompyouter.core.microgames.Microgames
 import id.harissabil.kompyouter.microgames.EffectTap
 import id.harissabil.kompyouter.microgames.effectTap
+import id.harissabil.kompyouter.microgames.tally
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,6 +30,7 @@ data class StageState(
     val nowMillis: Long,
     val overlay: Overlay,
     val previousBeat: Beat<MicrogamePlay<*>>?,
+    val blinkFlashAtMillis: Long? = null,
 )
 
 class StageHolder(
@@ -55,8 +59,10 @@ class StageHolder(
                 Overlay.None -> {
                     val now = it.nowMillis + elapsed
                     val run = stage.tick(it.run, now)
-                    val previous = if (run.beat::class == it.run.beat::class) it.previousBeat else it.run.beat
-                    it.copy(run = run, nowMillis = now, previousBeat = previous)
+                    val sameBeat = run.beat::class == it.run.beat::class
+                    val previous = if (sameBeat) it.previousBeat else it.run.beat
+                    val flash = if (run.beat is Beat.Play) it.blinkFlashAtMillis else null
+                    it.copy(run = run, nowMillis = now, previousBeat = previous, blinkFlashAtMillis = flash)
                 }
 
                 Overlay.Paused, Overlay.ConfirmQuit -> {
@@ -71,17 +77,35 @@ class StageHolder(
             when (it.overlay) {
                 Overlay.None -> {
                     val playing = it.run.beat as? Beat.Play
-                    when (val tap = playing?.let { beat -> effectTap(beat.effect, beat.id, gesture) }) {
-                        null -> it.copy(run = stage.handle(it.run, gesture))
-                        is EffectTap.Pass -> it.copy(run = stage.handle(it.run, tap.gesture))
-                        EffectTap.Laugh -> it
-                    }
+                    val handled =
+                        when (val tap = playing?.let { beat -> effectTap(beat.effect, beat.id, gesture) }) {
+                            null -> stage.handle(it.run, gesture)
+                            is EffectTap.Pass -> stage.handle(it.run, tap.gesture)
+                            EffectTap.Laugh -> it.run
+                        }
+                    val flashed =
+                        if (playing?.effect == GlitchEffect.Blink) {
+                            val beforeGood = playing.play.tally().good
+                            val afterGood = (handled.beat as? Beat.Play)?.play?.tally()?.good ?: beforeGood
+                            if (afterGood > beforeGood) it.nowMillis else it.blinkFlashAtMillis
+                        } else {
+                            it.blinkFlashAtMillis
+                        }
+                    it.copy(run = handled, blinkFlashAtMillis = flashed)
                 }
 
                 Overlay.Paused, Overlay.ConfirmQuit -> {
                     it
                 }
             }
+        }
+    }
+
+    fun onGamble(choice: GambleChoice) {
+        mutableState.update {
+            if (it.overlay != Overlay.None || it.run.beat !is Beat.Gamble) return@update it
+            val next = stage.chooseGamble(it.run, choice, it.nowMillis)
+            it.copy(run = next, previousBeat = it.run.beat)
         }
     }
 

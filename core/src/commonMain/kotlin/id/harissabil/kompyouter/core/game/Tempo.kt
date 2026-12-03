@@ -42,6 +42,8 @@ value class Tempo private constructor(
 
         fun forEndlessBoss(runTempo: Tempo): Tempo = Tempo(minOf(ENDLESS_BOSS_TOP_STEP, runTempo.step))
 
+        fun forDoubleTime(runTempo: Tempo): Tempo = Tempo(minOf(KERNEL_TOP_STEP, runTempo.step + 1))
+
         fun forParty(step: Int): Tempo = Tempo(step)
 
         private const val ARCADE_TOP_STEP = 4

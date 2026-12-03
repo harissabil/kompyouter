@@ -33,7 +33,7 @@ fun stageCues(
         when (new) {
             is Beat.Play -> new.play
             is Beat.Result -> new.play
-            is Beat.Between, is Beat.BossIntro, is Beat.StageClear, is Beat.GameOver -> null
+            is Beat.Between, is Beat.Gamble, is Beat.BossIntro, is Beat.StageClear, is Beat.GameOver -> null
         }
     if (playing != null && now != null) {
         val earlier = playing.tally()
@@ -41,6 +41,9 @@ fun stageCues(
         repeat(later.good - earlier.good) { cues += Cue.Effect(SoundId.GameTick) }
         repeat(later.bad - earlier.bad) { cues += Cue.Effect(SoundId.GameWrong) }
         if (new is Beat.Play) fuseTick(playing, new.play)?.let { cues += it }
+    }
+    if (before.run.comboMultiplier > 1 && after.run.combo == 0) {
+        cues += Cue.Effect(SoundId.ComboBroken)
     }
     if (new.startedAtMillis != old.startedAtMillis || new::class != old::class) {
         when (new) {
@@ -63,7 +66,7 @@ fun stageCues(
                 }
             }
 
-            is Beat.BossIntro -> {
+            is Beat.Gamble, is Beat.BossIntro -> {
                 cues += Cue.Effect(SoundId.GlitchLaugh)
             }
 
