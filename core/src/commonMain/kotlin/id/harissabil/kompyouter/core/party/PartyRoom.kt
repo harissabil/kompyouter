@@ -82,7 +82,10 @@ object Party {
     private const val MAX_TEMPO_STEP = 3
     private const val CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 
-    fun newCode(random: Random): String = CharArray(4) { CODE_LETTERS[random.nextInt(CODE_LETTERS.length)] }.concatToString()
+    fun newCode(random: Random): String =
+        CharArray(4) {
+            CODE_LETTERS[random.nextInt(CODE_LETTERS.length)]
+        }.concatToString()
 
     fun open(
         code: String,
