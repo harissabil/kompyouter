@@ -1,16 +1,26 @@
-@file:OptIn(ExperimentalWasmJsInterop::class)
+@file:OptIn(ExperimentalWasmJsInterop::class, UnsafeWasmMemoryApi::class)
 
 package id.harissabil.kompyouter.audio
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import org.khronos.webgl.Float32Array
-import org.khronos.webgl.set
+import kotlin.wasm.unsafe.UnsafeWasmMemoryApi
+import kotlin.wasm.unsafe.wasmMemory
+import kotlin.wasm.unsafe.withScopedMemoryAllocator
 
 private const val CROSSFADE_SECONDS = 0.4
 private const val PHASE_FADE_SECONDS = 0.12
 private const val DUCKED = 0.5
 private const val DUCK_RELEASE_SECONDS = 0.15
+private const val CACHED_LOOPS = 6
+private const val FLOAT_BYTES = 4
+
+private fun floatsAt(
+    memory: JsAny,
+    address: Int,
+    length: Int,
+): Float32Array = js("new Float32Array(memory.buffer, address, length)")
 
 @Composable
 actual fun rememberAudioOut(): AudioOut = remember { WebAudioOut() }
@@ -40,6 +50,7 @@ private class WebAudioOut : AudioOut {
     private var music: Music? = null
     private var pausedAt: Double? = null
     private var volume = 1f
+    private val loopBuffers = LinkedHashMap<MusicLoop, AudioBuffer>()
 
     private fun audio(): AudioContext {
         context?.let { return it }
@@ -83,7 +94,7 @@ private class WebAudioOut : AudioOut {
             music?.let {
                 start(
                     audio,
-                    buffer(audio, it.samples, 1f),
+                    loopBuffer(audio, it),
                     it.loopStart.toDouble() / SAMPLE_RATE,
                     phase,
                     fade,
@@ -164,15 +175,32 @@ private class WebAudioOut : AudioOut {
         return position / duration
     }
 
+    private fun loopBuffer(
+        audio: AudioContext,
+        music: MusicLoop,
+    ): AudioBuffer {
+        val buffer = loopBuffers.remove(music) ?: buffer(audio, music.samples, 1f)
+        loopBuffers[music] = buffer
+        if (loopBuffers.size > CACHED_LOOPS) loopBuffers.remove(loopBuffers.keys.first())
+        return buffer
+    }
+
     private fun buffer(
         audio: AudioContext,
         samples: FloatArray,
         volume: Float,
     ): AudioBuffer {
-        val data = Float32Array(samples.size)
-        samples.forEachIndexed { index, sample -> data[index] = sample * volume }
         val buffer = audio.createBuffer(1, samples.size, SAMPLE_RATE.toFloat())
-        buffer.copyToChannel(data, 0)
+        withScopedMemoryAllocator { allocator ->
+            val start = allocator.allocate(samples.size * FLOAT_BYTES)
+            samples.forEachIndexed {
+                index,
+                sample,
+                ->
+                (start + index * FLOAT_BYTES).storeInt((sample * volume).toRawBits())
+            }
+            buffer.copyToChannel(floatsAt(wasmMemory, start.address.toInt(), samples.size), 0)
+        }
         return buffer
     }
 }

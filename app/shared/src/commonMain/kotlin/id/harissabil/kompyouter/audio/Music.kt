@@ -67,11 +67,16 @@ fun followsTempo(track: Track): Boolean =
 fun renderTrack(
     track: Track,
     speed: Float,
-): MusicLoop {
+): MusicLoop = trackRender(track, speed).finish()
+
+fun trackRender(
+    track: Track,
+    speed: Float,
+): LoopRender {
     val score = score(track)
     val stepMillis = score.stepMillis / speed
     val tones = score.hits.map { tone(it, score, stepMillis) }
-    return renderLoop(tones, score.steps * stepMillis, score.introSteps * stepMillis)
+    return LoopRender(tones, score.steps * stepMillis, score.introSteps * stepMillis)
 }
 
 fun stepFrame(

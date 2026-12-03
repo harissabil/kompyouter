@@ -3,7 +3,11 @@ package id.harissabil.kompyouter.audio
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameMillis
 import kotlin.random.Random
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 
 interface AudioOut {
     fun play(
@@ -28,13 +32,69 @@ private data class Playing(
     val speed: Float,
 )
 
+private const val TOP_TEMPO_SPEED = 1.75f
+private const val TEMPO_SPEED_STEP = 0.25f
+private val WANTED_BUDGET = 10.milliseconds
+private val AHEAD_BUDGET = 3.milliseconds
+
+private val bossTracks =
+    mapOf(
+        Track.Silicon to Track.SiliconBoss,
+        Track.Diner to Track.DinerBoss,
+        Track.Docks to Track.DocksBoss,
+        Track.Memory to Track.MemoryBoss,
+        Track.Library to Track.LibraryBoss,
+    )
+
+private fun upcoming(playing: Playing?): List<Playing> {
+    val track = playing?.track ?: return listOf(Playing(Track.Title, 1f))
+    val faster = (playing.speed + TEMPO_SPEED_STEP).takeIf { followsTempo(track) && it <= TOP_TEMPO_SPEED }
+    return when (track) {
+        Track.Title -> {
+            listOf(Playing(Track.Map, 1f))
+        }
+
+        Track.Map -> {
+            bossTracks.keys.map { Playing(it, 1f) } + Playing(Track.Dungeon, 1f)
+        }
+
+        Track.Silicon, Track.Diner, Track.Docks, Track.Memory, Track.Library -> {
+            listOfNotNull(faster?.let { Playing(track, it) }, Playing(bossTracks.getValue(track), 1f))
+        }
+
+        Track.Dungeon -> {
+            listOf(Playing(Track.Kernel, 1f))
+        }
+
+        Track.Kernel -> {
+            listOf(Playing(Track.Ending, 1f), Playing(Track.Credits, 1f))
+        }
+
+        Track.Ending -> {
+            listOf(Playing(Track.Credits, 1f))
+        }
+
+        Track.Credits -> {
+            listOf(Playing(Track.Title, 1f))
+        }
+
+        Track.SiliconBoss, Track.DinerBoss, Track.DocksBoss, Track.MemoryBoss, Track.LibraryBoss -> {
+            emptyList()
+        }
+    }
+}
+
 class SoundPlayer(
     private val out: AudioOut,
     private val volumes: () -> Volumes,
 ) {
     private val cache = SoundId.entries.associateWith { render(design(it), pitch = 1f) }
+    private val jingles = mutableMapOf<Float, FloatArray>()
     private val loops = mutableMapOf<Playing, MusicLoop>()
-    private var playing: Playing? = null
+    private val renders = mutableMapOf<Playing, LoopRender>()
+    private var sounding: Playing? = null
+    private var wanted: Playing? = null
+    private var ahead: List<Playing> = upcoming(null)
     private var scenePaused = false
     private var appHidden = false
 
@@ -47,7 +107,7 @@ class SoundPlayer(
     }
 
     fun playJingle(tempoSpeed: Float) {
-        out.play(render(jingle(tempoSpeed), pitch = 1f), volumes().music)
+        out.play(jingles.getOrPut(tempoSpeed) { render(jingle(tempoSpeed), pitch = 1f) }, volumes().music)
     }
 
     fun music(
@@ -55,15 +115,58 @@ class SoundPlayer(
         speed: Float = 1f,
     ) {
         val next = track?.let { Playing(it, if (followsTempo(it)) speed else 1f) }
-        if (next == playing) return
-        val keepPhase = next != null && next.track == playing?.track
-        playing = next
+        if (next == wanted) return
+        wanted = next
+        ahead = upcoming(next)
+        if (next == sounding) return
+        if (next == null) {
+            switch(null, null)
+        } else {
+            loops[next]?.let { switch(next, it) }
+        }
+    }
+
+    fun renderAhead() {
+        val target = wanted
+        if (target != null && target != sounding) {
+            renderFor(target, WANTED_BUDGET)?.let { switch(target, it) }
+            return
+        }
+        ahead.firstOrNull { it !in loops }?.let { renderFor(it, AHEAD_BUDGET) }
+    }
+
+    private fun renderFor(
+        key: Playing,
+        budget: Duration,
+    ): MusicLoop? {
+        loops[key]?.let { return it }
+        val render = renders.getOrPut(key) { trackRender(key.track, key.speed) }
+        val started = TimeSource.Monotonic.markNow()
+        while (started.elapsedNow() < budget) {
+            render.step()?.let { loop ->
+                renders.remove(key)
+                loops[key] = loop
+                return loop
+            }
+        }
+        return null
+    }
+
+    private fun switch(
+        next: Playing?,
+        loop: MusicLoop?,
+    ) {
+        val keepPhase = next != null && next.track == sounding?.track
+        sounding = next
         out.musicVolume(volumes().music)
-        out.loop(next?.let { loops.getOrPut(it) { renderTrack(it.track, it.speed) } }, keepPhase)
+        out.loop(loop, keepPhase)
+        val keep = setOfNotNull(next) + ahead + Playing(Track.Map, 1f)
+        loops.keys.retainAll(keep)
+        renders.keys.retainAll(keep)
     }
 
     fun skipMusicTo(step: Int) {
-        playing?.let { out.skipMusic(stepFrame(it.track, step)) }
+        sounding?.let { out.skipMusic(stepFrame(it.track, step)) }
     }
 
     fun pauseScene(paused: Boolean) {
@@ -94,4 +197,9 @@ fun PlayMusic(
 ) {
     val player = LocalSoundPlayer.current
     LaunchedEffect(player, track, speed) { player.music(track, speed) }
+}
+
+@Composable
+fun RenderMusicAhead(player: SoundPlayer) {
+    LaunchedEffect(player) { while (true) withFrameMillis { player.renderAhead() } }
 }

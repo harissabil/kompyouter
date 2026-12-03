@@ -27,6 +27,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import id.harissabil.kompyouter.audio.LocalSoundPlayer
 import id.harissabil.kompyouter.audio.PlayMusic
+import id.harissabil.kompyouter.audio.RenderMusicAhead
 import id.harissabil.kompyouter.audio.SoundId
 import id.harissabil.kompyouter.audio.SoundPlayer
 import id.harissabil.kompyouter.audio.Track
@@ -304,6 +305,7 @@ fun App(
                     runs += 1
                     Scene.Stage(Lineup.Remix, RunMode.Remix, runs, checkpoint = null)
                 }
+                RenderMusicAhead(player)
                 LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.hideApp(true) }
                 LifecycleEventEffect(Lifecycle.Event.ON_START) { player.hideApp(false) }
                 when (val playing = scene) {
