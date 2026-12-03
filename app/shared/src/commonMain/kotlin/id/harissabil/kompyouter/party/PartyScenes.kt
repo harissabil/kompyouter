@@ -549,13 +549,15 @@ private fun DrawScope.drawHostLobby(
     listOf(Labels.Party.ROUNDS to 398f, Labels.Party.SPEED to 446f, Labels.Party.GAMES to 494f).forEach { (text, y) ->
         drawLeftText(measurer, text, bold.copy(fontSize = 20f), 64f, y)
     }
-    drawLeftText(
-        measurer,
-        Labels.Party.LOCKED_HINT,
-        bold.copy(fontSize = 15f, fill = Palette.TraceDead, weight = FontWeight.Bold),
-        SEGMENT_LEFT,
-        532f,
-    )
+    if (lobby.unlocked.size < District.entries.size) {
+        drawLeftText(
+            measurer,
+            Labels.Party.LOCKED_HINT,
+            bold.copy(fontSize = 15f, fill = Palette.TraceDead, weight = FontWeight.Bold),
+            SEGMENT_LEFT,
+            532f,
+        )
+    }
     val panel = Rect(690f, 50f, 1240f, 560f)
     drawRoundRect(Palette.Ink, panel.topLeft + Offset(10f, 14f), panel.size, CornerRadius(28f))
     inkRect(panel.left, panel.top, panel.width, panel.height, Palette.Paper, 9f, radius = 28f)
