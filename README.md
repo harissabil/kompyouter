@@ -12,10 +12,12 @@
   &nbsp;·&nbsp;
   <a href="https://github.com/harissabil/kompyouter/releases/latest"><b>Download for Android, Windows, macOS and Linux</b></a>
   &nbsp;·&nbsp;
-  <!-- Trailer: YouTube link goes here --><a href="#"><b>Watch the trailer</b></a>
+  <a href="https://youtu.be/qpvcTNeaU1U"><b>Watch the trailer</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://youtu.be/pdGg7YXBqi0"><b>Watch the 4-minute tour</b></a>
 </p>
 
-<!-- Trailer: upload the MP4 on github.com and paste its link on the line below. -->
+https://github.com/user-attachments/assets/6644decf-01c7-4b0d-8861-a63cc42a944b
 
 
 ## What's inside
