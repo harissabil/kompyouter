@@ -40,7 +40,7 @@
 
 ## Play with friends
 
-1. On a big screen, open [kompyouter.dev](https://kompyouter.dev), tap **Party**, then **Big screen**. A 4-letter code appears.
+1. On a big screen, open [kompyouter.dev](https://kompyouter.dev), tap **Party**, then **Big screen**. A 4-character code appears.
 2. On each phone, open the same site, tap **Party**, then **Join with a code**. Type the code and a name.
 3. Everyone taps **Ready** and the big screen taps **Start**. Play on your phone and watch the scores on the big screen.
 
@@ -60,7 +60,7 @@
 | `app/webApp` | Wasm | Web entry point and `index.html`. |
 | `server` | JVM | Ktor server for Party rooms. It also serves the web build. |
 
-97.8% of the app's Kotlin is shared. 28,937 of 29,602 lines live in `core/src/commonMain` and `app/shared/src/commonMain`. The other 665 lines are platform code: saving, audio output, input details, reduce motion and the three entry points. Measured with cloc 1.86, counting Kotlin code lines only (no blanks, comments or tests).
+97.7% of the app's Kotlin is shared. 30,769 of 31,482 lines live in `core/src/commonMain` and `app/shared/src/commonMain`. The other 713 lines are platform code: saving, audio output, vibration, input details, reduce motion and the three entry points. Counted as Kotlin code lines only (no blanks, comments or tests).
 
 Highlights:
 
