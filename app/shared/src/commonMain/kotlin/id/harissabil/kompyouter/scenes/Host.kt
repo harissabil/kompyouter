@@ -398,7 +398,7 @@ fun DrawScope.drawHostHero(
             rotate(
                 tiltDegrees + waveDegrees * 0.2f,
                 feet,
-            ) { drawGaryAt(feet, 1.5f, GaryMood.Smile, blink, broom = true) }
+            ) { drawGaryAt(feet, 1.5f, GaryMood.Grumpy, blink, broom = true) }
         }
 
         Host.Bitsy -> {

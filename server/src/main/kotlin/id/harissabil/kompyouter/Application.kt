@@ -11,6 +11,7 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
 import io.ktor.server.websocket.WebSockets
 import io.ktor.server.websocket.pingPeriod
+import io.ktor.server.websocket.timeout
 import io.ktor.server.websocket.webSocket
 import java.io.File
 import kotlin.random.Random
@@ -26,7 +27,10 @@ fun main() {
 fun Application.module(webRoot: File?) {
     val party = PartyServer(clock = System::currentTimeMillis, random = Random.Default)
     party.startTicking(this)
-    install(WebSockets) { pingPeriod = 15.seconds }
+    install(WebSockets) {
+        pingPeriod = 10.seconds
+        timeout = 10.seconds
+    }
     routing {
         get("/health") {
             call.respondText("ok")

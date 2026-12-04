@@ -76,24 +76,25 @@ class PartyHostHolder(
                 when (message) {
                     is ServerMessage.Lobby -> {
                         players = message.players
-                        when (val current = state.view) {
-                            is HostView.Round -> {
-                                current.copy(players = message.players)
-                            }
+                        if (!message.started) {
+                            HostView.Lobby(message)
+                        } else {
+                            when (val current = state.view) {
+                                is HostView.Round -> {
+                                    current.copy(players = message.players)
+                                }
 
-                            is HostView.Results, is HostView.Podium -> {
-                                if (message.players.all {
-                                        it.score == 0
-                                    }
-                                ) {
-                                    HostView.Lobby(message)
-                                } else {
+                                is HostView.Results -> {
+                                    val standings =
+                                        current.results.players.map { player ->
+                                            message.players.firstOrNull { it.id == player.id } ?: player
+                                        }
+                                    current.copy(results = current.results.copy(players = standings))
+                                }
+
+                                HostView.Connecting, HostView.Lost, is HostView.Lobby, is HostView.Podium -> {
                                     current
                                 }
-                            }
-
-                            HostView.Connecting, HostView.Lost, is HostView.Lobby -> {
-                                HostView.Lobby(message)
                             }
                         }
                     }
@@ -168,8 +169,8 @@ class PartyHostHolder(
         link.send(ClientMessage.PlayAgain)
     }
 
-    override fun onCleared() {
-        link.close()
+    fun onLeave() {
+        link.leave()
     }
 }
 
@@ -224,6 +225,7 @@ class PartyPhoneHolder(
     private val mutableState = MutableStateFlow(PhoneState(PhoneView.Form("", name, CursorColor.Lime, null), 0))
     val state: StateFlow<PhoneState> = mutableState.asStateFlow()
     private var players: List<PartyPlayer> = emptyList()
+    private var joined: PhoneView.Form? = null
 
     fun onCode(code: String) =
         updateForm {
@@ -247,6 +249,15 @@ class PartyPhoneHolder(
     fun onJoin() {
         val form = mutableState.value.view as? PhoneView.Form ?: return
         if (form.code.length != CODE_LENGTH || form.name.isBlank()) return
+        joined = form
+        connect(form)
+    }
+
+    fun onRejoin() {
+        joined?.let(::connect)
+    }
+
+    private fun connect(form: PhoneView.Form) {
         mutableState.update { it.copy(view = PhoneView.Connecting) }
         link.open(form.code, ClientMessage.Join(playerId, form.name.trim(), form.color), { onMessage(it, form) }) {
             mutableState.update { state ->
@@ -267,8 +278,9 @@ class PartyPhoneHolder(
                 when (message) {
                     is ServerMessage.Lobby -> {
                         players = message.players
-                        val inMatch = state.view is PhoneView.Playing || state.view is PhoneView.Results
-                        if (inMatch) state.view else PhoneView.Lobby(message.players, message.settings)
+                        val view = state.view
+                        val inMatch = view is PhoneView.Playing || view is PhoneView.Results || view is PhoneView.Podium
+                        if (message.started && inMatch) view else PhoneView.Lobby(message.players, message.settings)
                     }
 
                     is ServerMessage.RoundStart -> {
@@ -343,8 +355,8 @@ class PartyPhoneHolder(
         }
     }
 
-    override fun onCleared() {
-        link.close()
+    fun onLeave() {
+        link.leave()
     }
 
     private companion object {

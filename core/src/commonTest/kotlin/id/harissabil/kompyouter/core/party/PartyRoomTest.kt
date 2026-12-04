@@ -77,6 +77,59 @@ class PartyRoomTest {
     }
 
     @Test
+    fun leavingTheLobbyOnPurposeRemovesThePlayerAtOnce() {
+        val left = Party.leave(room.with("Rina", "Bayu"), "p1")
+        assertEquals(listOf("Rina"), left.room.players.map { it.name })
+        assertEquals(left.room.lobby, left.out.single().message)
+    }
+
+    @Test
+    fun aPlayerWhoDropsInTheLobbyStaysGreyedForThirtySecondsThenGoes() {
+        val dropped = Party.drop(room.with("Rina", "Bayu"), "p1", nowMillis = 1_000).room
+        assertEquals(false, dropped.players.single { it.id == "p1" }.connected)
+        val waiting = Party.tick(dropped, 1_000 + Party.REJOIN_MILLIS - 1)
+        assertEquals(dropped, waiting.room)
+        assertTrue(waiting.out.isEmpty())
+        val gone = Party.tick(dropped, 1_000 + Party.REJOIN_MILLIS)
+        assertEquals(listOf("Rina"), gone.room.players.map { it.name })
+        assertEquals(gone.room.lobby, gone.out.single().message)
+    }
+
+    @Test
+    fun aPlayerWhoRejoinsTheLobbyInTimeIsKept() {
+        val dropped = Party.drop(room.with("Rina", "Bayu"), "p1", nowMillis = 0).room
+        val back = Party.join(dropped, ClientMessage.Join("p1", "Bayu", CursorColor.Pink)).room
+        val later = Party.tick(back, Party.REJOIN_MILLIS * 2).room
+        assertEquals(listOf(true, true), later.players.map { it.connected })
+    }
+
+    @Test
+    fun aPlayerWhoDropsMidMatchKeepsTheirScoreUntilThePodium() {
+        val playing = Party.start(room.with("Rina", "Bayu"), 0).room
+        val round = playing.phase as PartyPhase.Playing
+        val won = Party.result(playing, "p1", ClientMessage.Result(0, Outcome.Won, 1_000), 100).room
+        val dropped = Party.drop(won, "p1", nowMillis = 200).room
+        val ended = Party.tick(dropped, round.endsAtMillis).room
+        val bayu = ended.players.single { it.id == "p1" }
+        assertEquals(false, bayu.connected)
+        assertTrue(bayu.score > 0)
+        val muchLater = Party.tick(ended, round.endsAtMillis + Party.REJOIN_MILLIS).room
+        assertEquals(bayu, muchLater.players.single { it.id == "p1" })
+    }
+
+    @Test
+    fun theLobbyMessageSaysWhetherAMatchIsOn() {
+        val lobby = room.with("Rina")
+        assertEquals(false, lobby.lobby.started)
+        assertEquals(
+            true,
+            Party
+                .start(lobby, 0)
+                .room.lobby.started,
+        )
+    }
+
+    @Test
     fun aRoundStartsForEveryoneAndEndsWhenAllResultsAreIn() {
         val start = Party.start(room.with("Rina", "Bayu"), 1_000)
         val round = assertIs<ServerMessage.RoundStart>(start.out.single().message)

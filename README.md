@@ -4,18 +4,21 @@
 
 <p align="center">
   <b>You play the parts of a computer.</b><br>
-  Microgames about how computers really work.
+  Microgames about how computers really work.<br>
+  Android · Windows · macOS · Linux · Web
 </p>
 
 <p align="center">
   <a href="https://kompyouter.dev"><b>Play in your browser</b></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/harissabil/kompyouter/releases/latest"><b>Download for Android, Windows, macOS and Linux</b></a>
+  <a href="https://github.com/harissabil/kompyouter/releases/latest"><b>Download</b></a>
   &nbsp;·&nbsp;
-  <!-- Trailer: YouTube link goes here --><a href="#"><b>Watch the trailer</b></a>
+  <a href="https://youtu.be/qpvcTNeaU1U"><b>Watch the trailer</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://youtu.be/pdGg7YXBqi0"><b>Watch the tour</b></a>
 </p>
 
-<!-- Trailer: upload the MP4 on github.com and paste its link on the line below. -->
+https://github.com/user-attachments/assets/6644decf-01c7-4b0d-8861-a63cc42a944b
 
 
 ## What's inside

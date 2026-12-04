@@ -1,6 +1,7 @@
 <resources>
     <style name="Theme.Kompyouter" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/ink</item>
+        <item name="android:windowBackground">@color/board</item>
     </style>
-    <color name="ink">#1A1423</color>
+    <color name="board">#1F7A5C</color>
+    <color name="glitch_pink">#FF3FA4</color>
 </resources>

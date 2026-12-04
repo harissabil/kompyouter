@@ -18,6 +18,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
@@ -90,6 +93,7 @@ import id.harissabil.kompyouter.theme.rememberReduceMotion
 import id.harissabil.kompyouter.theme.rememberSceneMillis
 import id.harissabil.kompyouter.theme.stageBounds
 import id.harissabil.kompyouter.theme.svgPath
+import kotlinx.coroutines.delay
 import kotlin.random.Random
 
 private val cursorShape = svgPath("M0 0 L0 220 L54 172 L92 254 L136 234 L98 154 L170 154 Z")
@@ -117,7 +121,11 @@ private val joinBounds = Rect(100f, 590f, 380f, 666f)
 private val diceBounds = Rect(656f, 370f, 726f, 440f)
 private val diePips = listOf(Offset(18f, 18f), Offset(52f, 18f), Offset(35f, 35f), Offset(18f, 52f), Offset(52f, 52f))
 private val readyBounds = Rect(300f, 468f, 640f, 548f)
-private val menuBounds = Rect(500f, 430f, 780f, 506f)
+private const val NOTICE_Y = 360f
+private const val NOTICE_ABOVE_BUTTONS_Y = 310f
+private val menuBounds = Rect(500f, 372f, 780f, 448f)
+private val rejoinBounds = Rect(350f, 372f, 630f, 448f)
+private val lostMenuBounds = Rect(650f, 372f, 930f, 448f)
 
 fun CursorColor.fill(): Color =
     when (this) {
@@ -284,12 +292,17 @@ fun PartyHostScene(
 ) {
     val holder = viewModel(key = "party-host-$runKey") { PartyHostHolder(unlocked) }
     val state by holder.state.collectAsStateWithLifecycle()
+    val leave = {
+        holder.onLeave()
+        onBack()
+    }
     val measurer = rememberTextMeasurer()
     val type = LocalGameType.current
     val reduceMotion = rememberReduceMotion()
     val time by rememberSceneMillis()
     val idle = if (reduceMotion) 0L else time
     LaunchedEffect(holder) { while (true) withFrameMillis(holder::onFrame) }
+    KeepScreenOn()
     when (val view = state.view) {
         is HostView.Round -> {
             val start = view.start
@@ -307,7 +320,7 @@ fun PartyHostScene(
             PlayMusic(Track.Party)
         }
     }
-    BackPress(onBack)
+    BackPress(leave)
     StageBox(modifier) { viewport ->
         Box(Modifier.fillMaxSize()) {
             Canvas(Modifier.fillMaxSize()) {
@@ -358,7 +371,7 @@ fun PartyHostScene(
                         onClick = holder::onStart,
                         primary = view.lobby.players.any { it.connected },
                     )
-                    BackChip(backChipBounds(viewport), viewport, onBack)
+                    BackChip(backChipBounds(viewport), viewport, leave)
                 }
 
                 is HostView.Podium -> {
@@ -377,12 +390,12 @@ fun PartyHostScene(
                         fill = Palette.Cream,
                         bounds = leaveBounds,
                         viewport = viewport,
-                        onClick = onBack,
+                        onClick = leave,
                     )
                 }
 
                 HostView.Lost -> {
-                    BackChip(backChipBounds(viewport), viewport, onBack)
+                    BackChip(backChipBounds(viewport), viewport, leave)
                 }
 
                 HostView.Connecting, is HostView.Round, is HostView.Results -> {
@@ -493,13 +506,14 @@ private fun DrawScope.drawNotice(
     text: String,
     measurer: TextMeasurer,
     type: GameType,
+    centerY: Float = NOTICE_Y,
 ) {
     drawPartyBackdrop(viewport, idle, Palette.SchedOrange)
     drawSticker(
         measurer,
         text,
         Sticker(type.display, 56f, Palette.Cream, outline = 12f, shadow = 6f),
-        Offset(640f, 340f),
+        Offset(640f, centerY),
     )
 }
 
@@ -627,7 +641,7 @@ private fun DrawScope.drawPlayerSlot(
     player: PartyPlayer,
     measurer: TextMeasurer,
     type: GameType,
-) {
+) = greyedWhen(!player.connected, slot) {
     val tint = player.color.fill().copy(alpha = 0.22f)
     inkRect(slot.left, slot.top, slot.width, slot.height, Palette.Paper, 6f, radius = 20f)
     drawRoundRect(tint, slot.topLeft, slot.size, CornerRadius(20f))
@@ -639,7 +653,12 @@ private fun DrawScope.drawPlayerSlot(
         slot.left + 76f,
         slot.top + 42f,
     )
-    val status = if (player.ready) Labels.Party.READY else Labels.Party.NOT_READY
+    val status =
+        when {
+            !player.connected -> Labels.Party.AWAY
+            player.ready -> Labels.Party.READY
+            else -> Labels.Party.NOT_READY
+        }
     drawLeftText(
         measurer,
         status,
@@ -650,6 +669,25 @@ private fun DrawScope.drawPlayerSlot(
 }
 
 private const val NAME_FONT = 34f
+private const val AWAY_ALPHA = 0.45f
+private const val HOST_LEFT_RETURN_MILLIS = 5_000L
+
+private val awayPaint =
+    Paint().apply {
+        alpha = AWAY_ALPHA
+        colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+    }
+
+private fun DrawScope.greyedWhen(
+    away: Boolean,
+    bounds: Rect,
+    block: DrawScope.() -> Unit,
+) {
+    if (!away) return block()
+    drawContext.canvas.saveLayer(bounds, awayPaint)
+    block()
+    drawContext.canvas.restore()
+}
 
 private fun hostIconFor(game: MicrogameId) =
     hostOf(
@@ -685,27 +723,38 @@ private fun DrawScope.drawHostRound(
     drawRect(Palette.Ink, viewport.screen.topLeft, Size(viewport.screen.width, 96f - viewport.screen.top))
     view.players.forEachIndexed { index, player ->
         val x = 40f + index * 150f
-        drawPartyCursor(Offset(x, 22f), 52f, player.color, face = false)
-        drawLeftText(
-            measurer,
-            player.name,
-            Sticker(type.body, 20f, Palette.Cream, outline = 0f, shadow = 0f, weight = FontWeight.ExtraBold),
-            x + 44f,
-            38f,
-        )
-        val (status, color) =
-            when (view.finished[player.id]) {
-                Outcome.Won -> Labels.Party.DONE to Palette.KompyLime
-                Outcome.Lost -> Labels.Party.FAILED to Palette.GlitchPink
-                null -> Labels.Party.PLAYING to Palette.Cream
-            }
-        drawLeftText(
-            measurer,
-            status,
-            Sticker(type.body, 18f, color, outline = 0f, shadow = 0f, weight = FontWeight.ExtraBold),
-            x + 44f,
-            62f,
-        )
+        greyedWhen(!player.connected, Rect(x - 10f, 0f, x + 140f, 96f)) {
+            drawPartyCursor(Offset(x, 22f), 52f, player.color, face = false)
+            drawLeftText(
+                measurer,
+                player.name,
+                Sticker(type.body, 20f, Palette.Cream, outline = 0f, shadow = 0f, weight = FontWeight.ExtraBold),
+                x + 44f,
+                38f,
+            )
+            val (status, color) =
+                when (view.finished[player.id]) {
+                    Outcome.Won -> {
+                        Labels.Party.DONE to Palette.KompyLime
+                    }
+
+                    Outcome.Lost -> {
+                        Labels.Party.FAILED to Palette.GlitchPink
+                    }
+
+                    null -> {
+                        (if (player.connected) Labels.Party.PLAYING else Labels.Party.AWAY_IN_ROUND) to
+                            Palette.Cream
+                    }
+                }
+            drawLeftText(
+                measurer,
+                status,
+                Sticker(type.body, 18f, color, outline = 0f, shadow = 0f, weight = FontWeight.ExtraBold),
+                x + 44f,
+                62f,
+            )
+        }
     }
 }
 
@@ -751,34 +800,36 @@ private fun DrawScope.drawHostResults(
     val big = Sticker(type.display, if (step < 70f) 30f else 40f, Palette.Ink, outline = 0f, shadow = 0f)
     results.players.forEachIndexed { index, player ->
         val y = panel.top + 30f + step / 2f + index * step
-        val place = places.getValue(player.id)
-        drawSticker(measurer, place.toString(), big, Offset(92f, y))
-        drawPartyCursor(Offset(132f, y - 26f), 52f, player.color, face = false)
-        drawLeftText(measurer, player.name, bold, 185f, y)
-        val gain = results.gains.firstOrNull { it.playerId == player.id }?.points ?: 0
-        val barWidth = 60f + 210f * gain / bestGain
-        inkRect(320f, y - 20f, barWidth, 40f, player.color.fill(), 5f, radius = 12f)
-        drawLeftText(measurer, Labels.Party.roundPoints(gain), bold.copy(fontSize = 18f), 334f, y)
-        val total = Labels.Party.total(player.score)
-        val totalWidth = measureSticker(measurer, total, big).width
-        drawSticker(measurer, total, big, Offset(733f - totalWidth / 2f, y))
-        val before = view.placesBefore[player.id]
-        if (results.round > 0 && before != null && before != place) {
-            val up = before > place
-            val arrow =
-                Path().apply {
-                    if (up) {
-                        moveTo(755f, y - 6f)
-                        lineTo(763f, y + 6f)
-                        lineTo(747f, y + 6f)
-                    } else {
-                        moveTo(755f, y + 6f)
-                        lineTo(763f, y - 6f)
-                        lineTo(747f, y - 6f)
+        greyedWhen(!player.connected, Rect(panel.left, y - step / 2f, panel.right, y + step / 2f)) {
+            val place = places.getValue(player.id)
+            drawSticker(measurer, place.toString(), big, Offset(92f, y))
+            drawPartyCursor(Offset(132f, y - 26f), 52f, player.color, face = false)
+            drawLeftText(measurer, player.name, bold, 185f, y)
+            val gain = results.gains.firstOrNull { it.playerId == player.id }?.points ?: 0
+            val barWidth = 60f + 210f * gain / bestGain
+            inkRect(320f, y - 20f, barWidth, 40f, player.color.fill(), 5f, radius = 12f)
+            drawLeftText(measurer, Labels.Party.roundPoints(gain), bold.copy(fontSize = 18f), 334f, y)
+            val total = Labels.Party.total(player.score)
+            val totalWidth = measureSticker(measurer, total, big).width
+            drawSticker(measurer, total, big, Offset(733f - totalWidth / 2f, y))
+            val before = view.placesBefore[player.id]
+            if (results.round > 0 && before != null && before != place) {
+                val up = before > place
+                val arrow =
+                    Path().apply {
+                        if (up) {
+                            moveTo(755f, y - 6f)
+                            lineTo(763f, y + 6f)
+                            lineTo(747f, y + 6f)
+                        } else {
+                            moveTo(755f, y + 6f)
+                            lineTo(763f, y - 6f)
+                            lineTo(747f, y - 6f)
+                        }
+                        close()
                     }
-                    close()
-                }
-            drawPath(arrow, if (up) Palette.Board else Palette.GlitchPink)
+                drawPath(arrow, if (up) Palette.Board else Palette.GlitchPink)
+            }
         }
     }
     val failed = results.gains.none { it.outcome == Outcome.Won }
@@ -879,6 +930,17 @@ fun PartyPhoneScene(
 ) {
     val holder = viewModel(key = "party-phone-$runKey") { PartyPhoneHolder(playerId, name, Random.Default) }
     val state by holder.state.collectAsStateWithLifecycle()
+    val leave = {
+        holder.onLeave()
+        onBack()
+    }
+    val hostLeft = state.view == PhoneView.HostLeft
+    LaunchedEffect(hostLeft) {
+        if (hostLeft) {
+            delay(HOST_LEFT_RETURN_MILLIS)
+            leave()
+        }
+    }
     val measurer = rememberTextMeasurer()
     val type = LocalGameType.current
     val reduceMotion = rememberReduceMotion()
@@ -886,7 +948,8 @@ fun PartyPhoneScene(
     val time by rememberSceneMillis()
     val idle = if (reduceMotion) 0L else time
     LaunchedEffect(holder) { while (true) withFrameMillis(holder::onFrame) }
-    BackPress(onBack)
+    KeepScreenOn()
+    BackPress(leave)
     StageBox(modifier) { viewport ->
         Box(Modifier.fillMaxSize()) {
             val view = state.view
@@ -911,11 +974,11 @@ fun PartyPhoneScene(
                         }
 
                         PhoneView.Lost -> {
-                            drawNotice(viewport, idle, Labels.Party.LOST, measurer, type)
+                            drawNotice(viewport, idle, Labels.Party.LOST, measurer, type, NOTICE_ABOVE_BUTTONS_Y)
                         }
 
                         PhoneView.HostLeft -> {
-                            drawNotice(viewport, idle, Labels.Party.HOST_LEFT, measurer, type)
+                            drawNotice(viewport, idle, Labels.Party.HOST_LEFT, measurer, type, NOTICE_ABOVE_BUTTONS_Y)
                         }
 
                         is PhoneView.Lobby -> {
@@ -972,14 +1035,35 @@ fun PartyPhoneScene(
                     }
                 }
 
-                PhoneView.Lost, PhoneView.HostLeft -> {
+                PhoneView.Lost -> {
+                    StickerButton(
+                        label = Labels.Party.REJOIN,
+                        labelSticker = Sticker(type.display, 36f, Palette.Cream, outline = 0f, shadow = 0f),
+                        fill = Palette.GlitchPink,
+                        bounds = rejoinBounds,
+                        viewport = viewport,
+                        onClick = holder::onRejoin,
+                        primary = true,
+                    )
                     StickerButton(
                         label = Labels.Party.MENU,
                         labelSticker = Sticker(type.display, 36f, Palette.Ink, outline = 0f, shadow = 0f),
                         fill = Palette.Cream,
+                        bounds = lostMenuBounds,
+                        viewport = viewport,
+                        onClick = leave,
+                    )
+                }
+
+                PhoneView.HostLeft -> {
+                    StickerButton(
+                        label = Labels.Party.OK,
+                        labelSticker = Sticker(type.display, 36f, Palette.Ink, outline = 0f, shadow = 0f),
+                        fill = Palette.Cream,
                         bounds = menuBounds,
                         viewport = viewport,
-                        onClick = onBack,
+                        onClick = leave,
+                        primary = true,
                     )
                 }
 
@@ -987,7 +1071,7 @@ fun PartyPhoneScene(
                     Unit
                 }
             }
-            if (view is PhoneView.Form) BackChip(backChipBounds(viewport), viewport, onBack)
+            if (view is PhoneView.Form) BackChip(backChipBounds(viewport), viewport, leave)
         }
     }
 }

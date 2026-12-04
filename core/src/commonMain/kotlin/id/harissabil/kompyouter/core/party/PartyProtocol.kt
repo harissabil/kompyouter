@@ -77,6 +77,10 @@ sealed interface ClientMessage {
     data object PlayAgain : ClientMessage
 
     @Serializable
+    @SerialName("leave")
+    data object Leave : ClientMessage
+
+    @Serializable
     @SerialName("result")
     data class Result(
         val round: Int,
@@ -94,6 +98,7 @@ sealed interface ServerMessage {
         val settings: MatchSettings,
         val unlocked: List<District>,
         val players: List<PartyPlayer>,
+        val started: Boolean,
     ) : ServerMessage
 
     @Serializable
