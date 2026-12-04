@@ -1,62 +1,81 @@
 name: Release
 
 on:
-  push:
-    tags: ["v*.*.*"]
+  pull_request:
+    types: [closed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   version:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.merged &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (startsWith(github.event.pull_request.head.ref, 'release/') ||
+      startsWith(github.event.pull_request.head.ref, 'hotfix/')))
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
+      commit: ${{ steps.version.outputs.commit }}
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
-      - name: Read the version from the tag
+          ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
+      - name: Read the version from the branch name
         id: version
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref }}
         run: |
-          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
-            version="${GITHUB_REF_NAME#v}"
+          app_version="$(grep '^appVersion=' gradle.properties | cut -d= -f2)"
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            version="${BRANCH#*/}"
+            if [[ "$version" != "$app_version" ]]; then
+              echo "Branch $BRANCH does not match appVersion=$app_version in gradle.properties" >&2
+              exit 1
+            fi
+            if git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then
+              echo "Tag v$version already exists" >&2
+              exit 1
+            fi
           else
-            version="$(grep '^appVersion=' gradle.properties | cut -d= -f2)"
+            version="$app_version"
           fi
           if ! [[ "$version" =~ ^[1-9][0-9]*\.[0-9]+\.[0-9]+$ ]]; then
-            echo "Tag $GITHUB_REF_NAME is not vMAJOR.MINOR.PATCH with MAJOR of at least 1" >&2
+            echo "Version $version is not MAJOR.MINOR.PATCH with MAJOR of at least 1" >&2
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
-      - name: Check that the tag is on main
-        if: github.ref_type == 'tag'
-        run: |
-          git fetch origin main
-          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   android:
     needs: version
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.commit }}
       - uses: actions/setup-java@v4
         with:
           distribution: zulu
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
       - name: Restore the signing key
-        if: github.ref_type == 'tag'
-        run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > "$RUNNER_TEMP/release.jks"
-      - name: Build the APK, signed for tags
+        if: github.event_name == 'pull_request'
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > "$RUNNER_TEMP/release.jks"
+          echo "KOMPYOUTER_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+      - name: Build the APK, signed for releases
         env:
           KOMPYOUTER_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KOMPYOUTER_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KOMPYOUTER_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then export KOMPYOUTER_KEYSTORE="$RUNNER_TEMP/release.jks"; fi
-          ./gradlew :app:androidApp:assembleRelease -PappVersion=${{ needs.version.outputs.version }}
+          ./gradlew :app:androidApp:assembleRelease
           mkdir dist
           cp app/androidApp/build/outputs/apk/release/androidApp-release*.apk "dist/Kompyouter-${{ needs.version.outputs.version }}-android.apk"
       - uses: actions/upload-artifact@v4
@@ -81,6 +100,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.commit }}
       - uses: actions/setup-java@v4
         with:
           distribution: zulu
@@ -92,7 +113,7 @@ jobs:
       - name: Package
         shell: bash
         run: |
-          ./gradlew :app:desktopApp:packageDistributionForCurrentOS -PappVersion=${{ needs.version.outputs.version }}
+          ./gradlew :app:desktopApp:packageDistributionForCurrentOS
           mkdir dist
           find app/desktopApp/build/compose/binaries/main -name "${{ matrix.pattern }}" -exec cp {} "dist/Kompyouter-${{ needs.version.outputs.version }}-${{ matrix.suffix }}" \;
           ls dist/*
@@ -103,15 +124,31 @@ jobs:
 
   release:
     needs: [version, android, desktop]
-    if: github.ref_type == 'tag'
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.version.outputs.version }}
+      TAG: v${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.commit }}
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
+      - name: Tag the merge commit
+        run: |
+          git tag "$TAG"
+          git push origin "$TAG"
+      - name: Write the release notes
+        run: |
+          sed -e "s|{version}|$VERSION|g" -e "s|{repository}|$GITHUB_REPOSITORY|g" .github/release-notes.md > "$RUNNER_TEMP/notes.md"
+          echo >> "$RUNNER_TEMP/notes.md"
+          gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$TAG" --jq .body >> "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Publish the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --title "Kompyouter ${{ needs.version.outputs.version }}" --generate-notes
+        run: gh release create "$TAG" dist/* --verify-tag --title "Kompyouter $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+      - name: Open a pull request from main back into develop
+        run: gh pr create --base develop --head main --title "Merge $TAG back into develop" --body "Brings the $TAG release from main back into develop. Merge with a merge commit."
