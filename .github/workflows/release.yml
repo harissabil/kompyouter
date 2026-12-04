@@ -3,7 +3,7 @@ name: Release
 on:
   pull_request:
     types: [closed]
-    branches: [main]
+    branches: [dry-run/main]
   workflow_dispatch:
 
 permissions:
@@ -129,7 +129,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       VERSION: ${{ needs.version.outputs.version }}
-      TAG: v${{ needs.version.outputs.version }}
+      TAG: dry-run-v${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -149,6 +149,8 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$TAG" --jq .body >> "$RUNNER_TEMP/notes.md"
           cat "$RUNNER_TEMP/notes.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Publish the release
-        run: gh release create "$TAG" dist/* --verify-tag --title "Kompyouter $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+        run: |
+          ls -la dist
+          echo gh release create "$TAG" dist/* --verify-tag --title "Kompyouter $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
       - name: Open a pull request from main back into develop
-        run: gh pr create --base develop --head main --title "Merge $TAG back into develop" --body "Brings the $TAG release from main back into develop. Merge with a merge commit."
+        run: gh pr create --base dry-run/develop --head dry-run/main --title "Merge $TAG back into develop" --body "Brings the $TAG release from main back into develop. Merge with a merge commit."
