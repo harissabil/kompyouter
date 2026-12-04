@@ -296,6 +296,7 @@ object Labels {
         const val HOST_LEFT = "The big screen left"
         const val MENU = "Menu"
         const val OK = "OK"
+        const val REJOIN = "Rejoin"
         const val ROUNDS = "Rounds"
         const val SPEED = "Speed"
         const val GAMES = "Games"

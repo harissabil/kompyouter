@@ -121,7 +121,11 @@ private val joinBounds = Rect(100f, 590f, 380f, 666f)
 private val diceBounds = Rect(656f, 370f, 726f, 440f)
 private val diePips = listOf(Offset(18f, 18f), Offset(52f, 18f), Offset(35f, 35f), Offset(18f, 52f), Offset(52f, 52f))
 private val readyBounds = Rect(300f, 468f, 640f, 548f)
-private val menuBounds = Rect(500f, 430f, 780f, 506f)
+private const val NOTICE_Y = 360f
+private const val NOTICE_ABOVE_BUTTONS_Y = 310f
+private val menuBounds = Rect(500f, 372f, 780f, 448f)
+private val rejoinBounds = Rect(350f, 372f, 630f, 448f)
+private val lostMenuBounds = Rect(650f, 372f, 930f, 448f)
 
 fun CursorColor.fill(): Color =
     when (this) {
@@ -298,6 +302,7 @@ fun PartyHostScene(
     val time by rememberSceneMillis()
     val idle = if (reduceMotion) 0L else time
     LaunchedEffect(holder) { while (true) withFrameMillis(holder::onFrame) }
+    KeepScreenOn()
     when (val view = state.view) {
         is HostView.Round -> {
             val start = view.start
@@ -501,13 +506,14 @@ private fun DrawScope.drawNotice(
     text: String,
     measurer: TextMeasurer,
     type: GameType,
+    centerY: Float = NOTICE_Y,
 ) {
     drawPartyBackdrop(viewport, idle, Palette.SchedOrange)
     drawSticker(
         measurer,
         text,
         Sticker(type.display, 56f, Palette.Cream, outline = 12f, shadow = 6f),
-        Offset(640f, 340f),
+        Offset(640f, centerY),
     )
 }
 
@@ -942,6 +948,7 @@ fun PartyPhoneScene(
     val time by rememberSceneMillis()
     val idle = if (reduceMotion) 0L else time
     LaunchedEffect(holder) { while (true) withFrameMillis(holder::onFrame) }
+    KeepScreenOn()
     BackPress(leave)
     StageBox(modifier) { viewport ->
         Box(Modifier.fillMaxSize()) {
@@ -967,11 +974,11 @@ fun PartyPhoneScene(
                         }
 
                         PhoneView.Lost -> {
-                            drawNotice(viewport, idle, Labels.Party.LOST, measurer, type)
+                            drawNotice(viewport, idle, Labels.Party.LOST, measurer, type, NOTICE_ABOVE_BUTTONS_Y)
                         }
 
                         PhoneView.HostLeft -> {
-                            drawNotice(viewport, idle, Labels.Party.HOST_LEFT, measurer, type)
+                            drawNotice(viewport, idle, Labels.Party.HOST_LEFT, measurer, type, NOTICE_ABOVE_BUTTONS_Y)
                         }
 
                         is PhoneView.Lobby -> {
@@ -1028,15 +1035,35 @@ fun PartyPhoneScene(
                     }
                 }
 
-                PhoneView.Lost, PhoneView.HostLeft -> {
+                PhoneView.Lost -> {
                     StickerButton(
-                        label = if (view == PhoneView.HostLeft) Labels.Party.OK else Labels.Party.MENU,
+                        label = Labels.Party.REJOIN,
+                        labelSticker = Sticker(type.display, 36f, Palette.Cream, outline = 0f, shadow = 0f),
+                        fill = Palette.GlitchPink,
+                        bounds = rejoinBounds,
+                        viewport = viewport,
+                        onClick = holder::onRejoin,
+                        primary = true,
+                    )
+                    StickerButton(
+                        label = Labels.Party.MENU,
+                        labelSticker = Sticker(type.display, 36f, Palette.Ink, outline = 0f, shadow = 0f),
+                        fill = Palette.Cream,
+                        bounds = lostMenuBounds,
+                        viewport = viewport,
+                        onClick = leave,
+                    )
+                }
+
+                PhoneView.HostLeft -> {
+                    StickerButton(
+                        label = Labels.Party.OK,
                         labelSticker = Sticker(type.display, 36f, Palette.Ink, outline = 0f, shadow = 0f),
                         fill = Palette.Cream,
                         bounds = menuBounds,
                         viewport = viewport,
                         onClick = leave,
-                        primary = view == PhoneView.HostLeft,
+                        primary = true,
                     )
                 }
 

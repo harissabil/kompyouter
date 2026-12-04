@@ -225,6 +225,7 @@ class PartyPhoneHolder(
     private val mutableState = MutableStateFlow(PhoneState(PhoneView.Form("", name, CursorColor.Lime, null), 0))
     val state: StateFlow<PhoneState> = mutableState.asStateFlow()
     private var players: List<PartyPlayer> = emptyList()
+    private var joined: PhoneView.Form? = null
 
     fun onCode(code: String) =
         updateForm {
@@ -248,6 +249,15 @@ class PartyPhoneHolder(
     fun onJoin() {
         val form = mutableState.value.view as? PhoneView.Form ?: return
         if (form.code.length != CODE_LENGTH || form.name.isBlank()) return
+        joined = form
+        connect(form)
+    }
+
+    fun onRejoin() {
+        joined?.let(::connect)
+    }
+
+    private fun connect(form: PhoneView.Form) {
         mutableState.update { it.copy(view = PhoneView.Connecting) }
         link.open(form.code, ClientMessage.Join(playerId, form.name.trim(), form.color), { onMessage(it, form) }) {
             mutableState.update { state ->
