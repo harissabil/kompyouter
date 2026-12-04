@@ -73,6 +73,10 @@ class PartyServer(
                         }
                     }
 
+                    ClientMessage.Leave -> {
+                        break
+                    }
+
                     is ClientMessage.Host, is ClientMessage.Join, ClientMessage.Ready, is ClientMessage.Result,
                     null,
                     -> {
@@ -83,7 +87,10 @@ class PartyServer(
         } finally {
             lock.withLock {
                 rooms.remove(room.state.code)
-                room.players.values.forEach { it.send(ServerMessage.HostLeft) }
+                room.players.values.forEach {
+                    it.send(ServerMessage.HostLeft)
+                    it.close()
+                }
             }
         }
     }
@@ -109,6 +116,7 @@ class PartyServer(
                 joined
             }
         if (!accepted) return
+        var leaving = false
         try {
             for (frame in session.incoming) {
                 val message = (frame as? Frame.Text)?.readText()?.let(PartyJson::decodeClient)
@@ -126,6 +134,11 @@ class PartyServer(
                         lock.withLock { apply(room, Party.ready(room.state, join.playerId)) }
                     }
 
+                    ClientMessage.Leave -> {
+                        leaving = true
+                        break
+                    }
+
                     is ClientMessage.Host, is ClientMessage.Join, ClientMessage.Start, ClientMessage.PlayAgain,
                     is ClientMessage.Settings, null,
                     -> {
@@ -137,7 +150,13 @@ class PartyServer(
             lock.withLock {
                 if (room.players[join.playerId] === session) {
                     room.players.remove(join.playerId)
-                    apply(room, Party.leave(room.state, join.playerId))
+                    val step =
+                        if (leaving) {
+                            Party.leave(room.state, join.playerId)
+                        } else {
+                            Party.drop(room.state, join.playerId, clock())
+                        }
+                    apply(room, step)
                 }
             }
         }

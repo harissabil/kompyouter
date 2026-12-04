@@ -60,9 +60,10 @@ data class PartyRoom(
     val settings: MatchSettings,
     val players: List<PartyPlayer>,
     val phase: PartyPhase,
+    val removeDroppedAt: Map<String, Long>,
 ) {
     val lobby: ServerMessage.Lobby
-        get() = ServerMessage.Lobby(code, settings, unlocked, players)
+        get() = ServerMessage.Lobby(code, settings, unlocked, players, started = phase != PartyPhase.Lobby)
 }
 
 data class Step(
@@ -88,6 +89,7 @@ object Party {
     const val START_DELAY_MILLIS = 1_000L
     const val RESULTS_MILLIS = 5_000L
     const val GRACE_MILLIS = 2_000L
+    const val REJOIN_MILLIS = 30_000L
     const val ROUNDS_PER_SPEED_UP = 3
     val roundChoices = listOf(5, 10, 15)
     private const val DEFAULT_ROUNDS = 10
@@ -116,6 +118,7 @@ object Party {
             settings = MatchSettings(DEFAULT_ROUNDS, PartySpeed.Normal, unlocked),
             players = emptyList(),
             phase = PartyPhase.Lobby,
+            removeDroppedAt = emptyMap(),
         )
     }
 
@@ -218,16 +221,8 @@ object Party {
         if (known != null) {
             val back =
                 room.copy(
-                    players =
-                        room.players.map {
-                            if (it.id ==
-                                join.playerId
-                            ) {
-                                it.copy(connected = true)
-                            } else {
-                                it
-                            }
-                        },
+                    players = room.players.map { if (it.id == join.playerId) it.copy(connected = true) else it },
+                    removeDroppedAt = room.removeDroppedAt - join.playerId,
                 )
             return Step(back, listOf(Outbound(Recipient.Everyone, back.lobby)))
         }
@@ -267,14 +262,59 @@ object Party {
     fun leave(
         room: PartyRoom,
         playerId: String,
+    ): Step =
+        if (room.phase == PartyPhase.Lobby) {
+            remove(room, setOf(playerId))
+        } else {
+            disconnect(room, playerId)
+        }
+
+    fun drop(
+        room: PartyRoom,
+        playerId: String,
+        nowMillis: Long,
     ): Step {
-        val players =
-            if (room.phase == PartyPhase.Lobby) {
-                room.players.filter { it.id != playerId }
-            } else {
-                room.players.map { if (it.id == playerId) it.copy(connected = false) else it }
-            }
-        val left = room.copy(players = players)
+        val step = disconnect(room, playerId)
+        if (room.phase != PartyPhase.Lobby) return step
+        return step.copy(
+            room =
+                step.room.copy(
+                    removeDroppedAt =
+                        room.removeDroppedAt + (playerId to nowMillis + REJOIN_MILLIS),
+                ),
+        )
+    }
+
+    private fun disconnect(
+        room: PartyRoom,
+        playerId: String,
+    ): Step {
+        val dropped =
+            room.copy(
+                players =
+                    room.players.map {
+                        if (it.id ==
+                            playerId
+                        ) {
+                            it.copy(connected = false)
+                        } else {
+                            it
+                        }
+                    },
+            )
+        return Step(dropped, listOf(Outbound(Recipient.Everyone, dropped.lobby)))
+    }
+
+    private fun remove(
+        room: PartyRoom,
+        playerIds: Set<String>,
+    ): Step {
+        val left =
+            room.copy(
+                players = room.players.filter { it.id !in playerIds },
+                removeDroppedAt =
+                    room.removeDroppedAt - playerIds,
+            )
         return Step(left, listOf(Outbound(Recipient.Everyone, left.lobby)))
     }
 
@@ -284,7 +324,11 @@ object Party {
     ): Step {
         val canStart = room.phase == PartyPhase.Lobby && room.players.any { it.connected }
         if (!canStart) return Step(room, emptyList())
-        val fresh = room.copy(players = room.players.filter { it.connected }.map { it.copy(score = 0) })
+        val fresh =
+            room.copy(
+                players = room.players.filter { it.connected }.map { it.copy(score = 0) },
+                removeDroppedAt = emptyMap(),
+            )
         return startRound(fresh, round = 0, previous = null, nowMillis)
     }
 
@@ -379,7 +423,12 @@ object Party {
                 }
             }
 
-            PartyPhase.Lobby, PartyPhase.Podium -> {
+            PartyPhase.Lobby -> {
+                val expired = room.removeDroppedAt.filterValues { nowMillis >= it }.keys
+                if (expired.isEmpty()) Step(room, emptyList()) else remove(room, expired)
+            }
+
+            PartyPhase.Podium -> {
                 Step(room, emptyList())
             }
         }

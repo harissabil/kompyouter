@@ -7,6 +7,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.plugins.websocket.webSocket
 import io.ktor.websocket.Frame
+import io.ktor.websocket.close
 import io.ktor.websocket.readText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -18,7 +19,6 @@ const val PARTY_ADDRESS = "wss://kompyouter.dev/party/"
 class PartyLink(
     private val scope: CoroutineScope,
 ) {
-    private val client = HttpClient { install(WebSockets) }
     private val queue = Channel<ClientMessage>(Channel.UNLIMITED)
 
     fun open(
@@ -30,13 +30,19 @@ class PartyLink(
         scope.launch {
             val session =
                 runCatching {
-                    client.webSocket(PARTY_ADDRESS + path) {
-                        send(Frame.Text(PartyJson.encode(first)))
-                        val writer = launch { for (message in queue) send(Frame.Text(PartyJson.encode(message))) }
-                        for (frame in incoming) {
-                            (frame as? Frame.Text)?.readText()?.let(PartyJson::decodeServer)?.let(onMessage)
+                    HttpClient { install(WebSockets) }.use { client ->
+                        client.webSocket(PARTY_ADDRESS + path) {
+                            send(Frame.Text(PartyJson.encode(first)))
+                            val writer =
+                                launch {
+                                    for (message in queue) send(Frame.Text(PartyJson.encode(message)))
+                                    close()
+                                }
+                            for (frame in incoming) {
+                                (frame as? Frame.Text)?.readText()?.let(PartyJson::decodeServer)?.let(onMessage)
+                            }
+                            writer.cancel()
                         }
-                        writer.cancel()
                     }
                 }
             session.exceptionOrNull()?.let { if (it is CancellationException) throw it }
@@ -48,7 +54,8 @@ class PartyLink(
         queue.trySend(message)
     }
 
-    fun close() {
-        client.close()
+    fun leave() {
+        queue.trySend(ClientMessage.Leave)
+        queue.close()
     }
 }

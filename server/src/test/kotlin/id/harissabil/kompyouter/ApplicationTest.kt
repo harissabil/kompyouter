@@ -21,6 +21,7 @@ import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import io.ktor.client.plugins.websocket.WebSockets as ClientWebSockets
 
 class ApplicationTest {
@@ -85,5 +86,28 @@ class ApplicationTest {
             assertIs<ServerMessage.Lobby>(host.hear())
             host.close()
             assertEquals(ServerMessage.HostLeft, phone.hear())
+            assertNull(withTimeout(10_000) { phone.incoming.receiveCatching().getOrNull() })
+        }
+
+    @Test
+    fun aPhoneThatLeavesTheLobbyIsRemovedAndOneThatDropsIsGreyed() =
+        testApplication {
+            application { module(webRoot = null) }
+            val client = party()
+            val host = client.webSocketSession("/party/host")
+            host.say(ClientMessage.Host(emptyList()))
+            val code = assertIs<ServerMessage.Lobby>(host.hear()).code
+            val leaver = client.webSocketSession("/party/$code")
+            leaver.say(ClientMessage.Join("leaver", "Rina", CursorColor.Pink))
+            assertIs<ServerMessage.Lobby>(host.hear())
+            val dropper = client.webSocketSession("/party/$code")
+            dropper.say(ClientMessage.Join("dropper", "Bayu", CursorColor.Blue))
+            assertIs<ServerMessage.Lobby>(host.hear())
+            leaver.say(ClientMessage.Leave)
+            assertEquals(listOf("Bayu"), assertIs<ServerMessage.Lobby>(host.hear()).players.map { it.name })
+            dropper.close()
+            val greyed = assertIs<ServerMessage.Lobby>(host.hear()).players.single()
+            assertEquals("Bayu" to false, greyed.name to greyed.connected)
+            host.close()
         }
 }
