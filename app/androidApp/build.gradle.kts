@@ -34,8 +34,24 @@ android {
             libs.versions.android.targetSdk
                 .get()
                 .toInt()
-        versionCode = 1
-        versionName = "1.0"
+        val appVersion = providers.gradleProperty("appVersion").get()
+        versionName = appVersion
+        versionCode =
+            appVersion
+                .split(".")
+                .map(String::toInt)
+                .fold(0) { code, part -> code * 100 + part }
+    }
+    val releaseKeystore = providers.environmentVariable("KOMPYOUTER_KEYSTORE").orNull
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = providers.environmentVariable("KOMPYOUTER_KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("KOMPYOUTER_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("KOMPYOUTER_KEY_PASSWORD").get()
+            }
+        }
     }
     packaging {
         resources {
@@ -44,6 +60,7 @@ android {
     }
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
