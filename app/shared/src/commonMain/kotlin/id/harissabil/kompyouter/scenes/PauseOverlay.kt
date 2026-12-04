@@ -178,6 +178,7 @@ fun PauseOverlay(
                         bounds = button.bounds,
                         viewport = viewport,
                         onClick = { onChoice(button.choice) },
+                        primary = button.choice == MenuChoice.Resume,
                         focusRequester = if (index == 0) firstFocus else remember { FocusRequester() },
                     )
                 }

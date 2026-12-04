@@ -37,6 +37,7 @@ import id.harissabil.kompyouter.progress.LocalGameSave
 import id.harissabil.kompyouter.theme.GameType
 import id.harissabil.kompyouter.theme.Ink
 import id.harissabil.kompyouter.theme.LocalGameType
+import id.harissabil.kompyouter.theme.Motion
 import id.harissabil.kompyouter.theme.Palette
 import id.harissabil.kompyouter.theme.StageBox
 import id.harissabil.kompyouter.theme.Sticker
@@ -68,10 +69,12 @@ private val galleryBounds = Rect(660f, 610f, 900f, 686f)
 
 private fun DrawScope.drawArcadeBackdrop(
     viewport: Viewport,
+    idle: Long,
     fill: Color,
 ) {
+    val drift = Motion.DOT_DRIFT_PER_SECOND * idle / 1000f
     drawRect(fill, viewport.screen.topLeft, viewport.screen.size)
-    drawDots(viewport.screen, 22f, 2.5f, Palette.Ink.copy(alpha = 0.08f), Offset.Zero)
+    drawDots(viewport.screen, 22f, 2.5f, Palette.Ink.copy(alpha = 0.08f), Offset(drift, drift / 2))
 }
 
 private fun DrawScope.drawHeader(
@@ -102,12 +105,14 @@ fun ArcadeGalleryScene(
     val measurer = rememberTextMeasurer()
     val type = LocalGameType.current
     val save by LocalGameSave.current.data.collectAsState()
+    val time by rememberSceneMillis()
+    val idle = if (rememberReduceMotion()) 0L else time
     BackPress(onBack)
     StageBox(modifier) { viewport ->
         Box(Modifier.fillMaxSize()) {
             Canvas(Modifier.fillMaxSize()) {
                 onStage(viewport) {
-                    drawArcadeBackdrop(viewport, Palette.BitsyYellow)
+                    drawArcadeBackdrop(viewport, idle, Palette.BitsyYellow)
                     val open =
                         Labels.Arcade.open(
                             Arcade.openCount(save),
@@ -242,12 +247,14 @@ fun ArcadeDetailScene(
     val save by LocalGameSave.current.data.collectAsState()
     val district = Microgames.districtOf(game)
     val preview = Microgames.start(game, PREVIEW_SEED, Tempo.Slowest, Level.One)
+    val time by rememberSceneMillis()
+    val idle = if (reduceMotion) 0L else time
     BackPress(onBack)
     StageBox(modifier) { viewport ->
         Box(Modifier.fillMaxSize()) {
             Canvas(Modifier.fillMaxSize()) {
                 onStage(viewport) {
-                    drawArcadeBackdrop(viewport, Palette.BitsyYellow)
+                    drawArcadeBackdrop(viewport, idle, Palette.BitsyYellow)
                     drawHeader(
                         viewport,
                         Labels.district(district),
@@ -368,7 +375,8 @@ fun ArcadeOverScene(
             Canvas(Modifier.fillMaxSize()) {
                 onStage(viewport) {
                     val host = hostOf(summary.district)
-                    drawArcadeBackdrop(viewport, districtFill(summary.district))
+                    val idle = if (reduceMotion) 0L else time
+                    drawArcadeBackdrop(viewport, idle, districtFill(summary.district))
                     drawSticker(
                         measurer,
                         Labels.Arcade.GAME_OVER,
@@ -376,7 +384,6 @@ fun ArcadeOverScene(
                         Offset(640f, 90f),
                     )
                     drawScoreCard(summary, Arcade.best(game, save), measurer, type)
-                    val idle = if (reduceMotion) 0L else time
                     drawHostStage(
                         host,
                         HostMood.Panicked,

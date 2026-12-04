@@ -654,7 +654,7 @@ private fun SceneWipe(
             }
 
             is Transition.Iris -> {
-                drawIris(transition.center, progress)
+                drawIris(transition.center, progress, reduceMotion)
             }
 
             Transition.Cut -> {
@@ -667,14 +667,19 @@ private fun SceneWipe(
 private fun DrawScope.drawIris(
     stageCenter: Offset,
     progress: Float,
+    reduceMotion: Boolean,
 ) {
+    val closed = if (progress < 1f) easeIn(progress) else easeOut(2f - progress)
+    if (reduceMotion) {
+        drawRect(Palette.Ink, alpha = closed)
+        return
+    }
     val scale = stageScale(size)
     val offset = Offset((size.width - STAGE_WIDTH * scale) / 2, (size.height - STAGE_HEIGHT * scale) / 2)
     val center = offset + stageCenter * scale
     val farthest =
         listOf(Offset.Zero, Offset(size.width, 0f), Offset(0f, size.height), Offset(size.width, size.height))
             .maxOf { (it - center).getDistance() }
-    val closed = if (progress < 1f) easeIn(progress) else easeOut(2f - progress)
     val hole =
         Path().apply {
             fillType = PathFillType.EvenOdd

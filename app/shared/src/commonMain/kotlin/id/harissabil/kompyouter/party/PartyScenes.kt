@@ -69,12 +69,14 @@ import id.harissabil.kompyouter.scenes.posed
 import id.harissabil.kompyouter.theme.GameType
 import id.harissabil.kompyouter.theme.Ink
 import id.harissabil.kompyouter.theme.LocalGameType
+import id.harissabil.kompyouter.theme.Motion
 import id.harissabil.kompyouter.theme.Palette
 import id.harissabil.kompyouter.theme.StageBox
 import id.harissabil.kompyouter.theme.Sticker
 import id.harissabil.kompyouter.theme.StickerButton
 import id.harissabil.kompyouter.theme.StickerTile
 import id.harissabil.kompyouter.theme.Viewport
+import id.harissabil.kompyouter.theme.bob
 import id.harissabil.kompyouter.theme.drawDots
 import id.harissabil.kompyouter.theme.drawRichParagraph
 import id.harissabil.kompyouter.theme.drawSticker
@@ -85,6 +87,7 @@ import id.harissabil.kompyouter.theme.measureParagraph
 import id.harissabil.kompyouter.theme.measureSticker
 import id.harissabil.kompyouter.theme.onStage
 import id.harissabil.kompyouter.theme.rememberReduceMotion
+import id.harissabil.kompyouter.theme.rememberSceneMillis
 import id.harissabil.kompyouter.theme.stageBounds
 import id.harissabil.kompyouter.theme.svgPath
 import kotlin.random.Random
@@ -158,10 +161,12 @@ private fun DrawScope.drawLeftText(
 
 private fun DrawScope.drawPartyBackdrop(
     viewport: Viewport,
+    idle: Long,
     fill: Color,
 ) {
+    val drift = Motion.DOT_DRIFT_PER_SECOND * idle / 1000f
     drawRect(fill, viewport.screen.topLeft, viewport.screen.size)
-    drawDots(viewport.screen, 22f, 2.5f, Palette.Ink.copy(alpha = 0.08f), Offset.Zero)
+    drawDots(viewport.screen, 22f, 2.5f, Palette.Ink.copy(alpha = 0.08f), Offset(drift, drift / 2))
 }
 
 @Composable
@@ -173,12 +178,14 @@ fun PartyChoiceScene(
 ) {
     val measurer = rememberTextMeasurer()
     val type = LocalGameType.current
+    val time by rememberSceneMillis()
+    val idle = if (rememberReduceMotion()) 0L else time
     BackPress(onBack)
     StageBox(modifier) { viewport ->
         Box(Modifier.fillMaxSize()) {
             Canvas(Modifier.fillMaxSize()) {
                 onStage(viewport) {
-                    drawPartyBackdrop(viewport, Palette.SchedOrange)
+                    drawPartyBackdrop(viewport, idle, Palette.SchedOrange)
                     val title = Sticker(type.display, 50f, Palette.Cream, outline = 12f, shadow = 6f)
                     drawLeftText(
                         measurer,
@@ -280,6 +287,8 @@ fun PartyHostScene(
     val measurer = rememberTextMeasurer()
     val type = LocalGameType.current
     val reduceMotion = rememberReduceMotion()
+    val time by rememberSceneMillis()
+    val idle = if (reduceMotion) 0L else time
     LaunchedEffect(holder) { while (true) withFrameMillis(holder::onFrame) }
     when (val view = state.view) {
         is HostView.Round -> {
@@ -305,15 +314,15 @@ fun PartyHostScene(
                 onStage(viewport) {
                     when (val view = state.view) {
                         HostView.Connecting -> {
-                            drawNotice(viewport, Labels.Party.CONNECTING, measurer, type)
+                            drawNotice(viewport, idle, Labels.Party.CONNECTING, measurer, type)
                         }
 
                         HostView.Lost -> {
-                            drawNotice(viewport, Labels.Party.LOST, measurer, type)
+                            drawNotice(viewport, idle, Labels.Party.LOST, measurer, type)
                         }
 
                         is HostView.Lobby -> {
-                            drawHostLobby(viewport, view.lobby, measurer, type)
+                            drawHostLobby(viewport, idle, view.lobby, measurer, type)
                         }
 
                         is HostView.Round -> {
@@ -328,11 +337,11 @@ fun PartyHostScene(
                         }
 
                         is HostView.Results -> {
-                            drawHostResults(viewport, view, state.nowMillis, measurer, type)
+                            drawHostResults(viewport, idle, view, state.nowMillis, measurer, type)
                         }
 
                         is HostView.Podium -> {
-                            drawHostPodium(viewport, view.players, measurer, type)
+                            drawHostPodium(viewport, idle, view.players, measurer, type)
                         }
                     }
                 }
@@ -480,11 +489,12 @@ private fun DrawScope.drawDistrictChip(
 
 private fun DrawScope.drawNotice(
     viewport: Viewport,
+    idle: Long,
     text: String,
     measurer: TextMeasurer,
     type: GameType,
 ) {
-    drawPartyBackdrop(viewport, Palette.SchedOrange)
+    drawPartyBackdrop(viewport, idle, Palette.SchedOrange)
     drawSticker(
         measurer,
         text,
@@ -528,11 +538,12 @@ private fun DrawScope.drawBubble(
 
 private fun DrawScope.drawHostLobby(
     viewport: Viewport,
+    idle: Long,
     lobby: ServerMessage.Lobby,
     measurer: TextMeasurer,
     type: GameType,
 ) {
-    drawPartyBackdrop(viewport, Palette.SchedOrange)
+    drawPartyBackdrop(viewport, idle, Palette.SchedOrange)
     val chip = backChipBounds(viewport)
     drawLeftText(
         measurer,
@@ -700,12 +711,13 @@ private fun DrawScope.drawHostRound(
 
 private fun DrawScope.drawHostResults(
     viewport: Viewport,
+    idle: Long,
     view: HostView.Results,
     nowMillis: Long,
     measurer: TextMeasurer,
     type: GameType,
 ) {
-    drawPartyBackdrop(viewport, Palette.SchedOrange)
+    drawPartyBackdrop(viewport, idle, Palette.SchedOrange)
     val results = view.results
     val bold = Sticker(type.body, 26f, Palette.Ink, outline = 0f, shadow = 0f, weight = FontWeight.ExtraBold)
     val title = Labels.Party.roundTitle(results.round + 1)
@@ -782,11 +794,12 @@ private fun DrawScope.drawHostResults(
 
 private fun DrawScope.drawHostPodium(
     viewport: Viewport,
+    idle: Long,
     players: List<PartyPlayer>,
     measurer: TextMeasurer,
     type: GameType,
 ) {
-    drawPartyBackdrop(viewport, Palette.BitsyYellow)
+    drawPartyBackdrop(viewport, idle, Palette.BitsyYellow)
     val places = Party.places(players)
     val ranked = players.sortedByDescending { it.score }
     val winner = ranked.firstOrNull()?.name.orEmpty()
@@ -870,6 +883,8 @@ fun PartyPhoneScene(
     val type = LocalGameType.current
     val reduceMotion = rememberReduceMotion()
     var drag by remember { mutableStateOf<Drag?>(null) }
+    val time by rememberSceneMillis()
+    val idle = if (reduceMotion) 0L else time
     LaunchedEffect(holder) { while (true) withFrameMillis(holder::onFrame) }
     BackPress(onBack)
     StageBox(modifier) { viewport ->
@@ -888,24 +903,25 @@ fun PartyPhoneScene(
                 onStage(viewport) {
                     when (view) {
                         is PhoneView.Form -> {
-                            drawJoinForm(viewport, view, measurer, type)
+                            drawJoinForm(viewport, idle, view, measurer, type)
                         }
 
                         PhoneView.Connecting -> {
-                            drawNotice(viewport, Labels.Party.CONNECTING, measurer, type)
+                            drawNotice(viewport, idle, Labels.Party.CONNECTING, measurer, type)
                         }
 
                         PhoneView.Lost -> {
-                            drawNotice(viewport, Labels.Party.LOST, measurer, type)
+                            drawNotice(viewport, idle, Labels.Party.LOST, measurer, type)
                         }
 
                         PhoneView.HostLeft -> {
-                            drawNotice(viewport, Labels.Party.HOST_LEFT, measurer, type)
+                            drawNotice(viewport, idle, Labels.Party.HOST_LEFT, measurer, type)
                         }
 
                         is PhoneView.Lobby -> {
                             drawPhoneCard(
                                 viewport,
+                                idle,
                                 me(view.players, playerId),
                                 Labels.Party.lobbyRounds(view.settings.rounds),
                                 null,
@@ -932,7 +948,7 @@ fun PartyPhoneScene(
                         }
 
                         is PhoneView.Podium -> {
-                            drawPhonePodium(viewport, view.players, playerId, measurer, type)
+                            drawPhonePodium(viewport, idle, view.players, playerId, measurer, type)
                         }
                     }
                 }
@@ -1066,11 +1082,12 @@ private fun JoinFields(
 
 private fun DrawScope.drawJoinForm(
     viewport: Viewport,
+    idle: Long,
     form: PhoneView.Form,
     measurer: TextMeasurer,
     type: GameType,
 ) {
-    drawPartyBackdrop(viewport, Palette.SchedOrange)
+    drawPartyBackdrop(viewport, idle, Palette.SchedOrange)
     val chip = backChipBounds(viewport)
     drawLeftText(
         measurer,
@@ -1127,6 +1144,7 @@ private fun DrawScope.drawJoinForm(
 
 private fun DrawScope.drawPhoneCard(
     viewport: Viewport,
+    idle: Long,
     me: PartyPlayer?,
     pill: String,
     standing: String?,
@@ -1135,7 +1153,7 @@ private fun DrawScope.drawPhoneCard(
 ) {
     drawRect(Palette.KompyLime, viewport.screen.topLeft, viewport.screen.size)
     val color = me?.color ?: CursorColor.Lime
-    drawPartyCursor(Offset(40f, 90f), 330f, color, face = true)
+    drawPartyCursor(Offset(40f, 90f + bob(idle, 6f, 900)), 330f, color, face = true)
     val pillSticker = Sticker(type.body, 22f, Palette.Cream, outline = 0f, shadow = 0f, weight = FontWeight.ExtraBold)
     val width = measureSticker(measurer, pill, pillSticker).width + 40f
     drawRoundRect(Palette.Ink, Offset(300f, 160f), Size(width, 48f), CornerRadius(24f))
@@ -1417,6 +1435,7 @@ private fun DrawScope.drawEyesPill(
 
 private fun DrawScope.drawPhonePodium(
     viewport: Viewport,
+    idle: Long,
     players: List<PartyPlayer>,
     playerId: String,
     measurer: TextMeasurer,
@@ -1424,7 +1443,7 @@ private fun DrawScope.drawPhonePodium(
 ) {
     drawRect(Palette.BitsyYellow, viewport.screen.topLeft, viewport.screen.size)
     val me = players.firstOrNull { it.id == playerId }
-    drawPartyCursor(Offset(40f, 90f), 330f, me?.color ?: CursorColor.Lime, face = true)
+    drawPartyCursor(Offset(40f, 90f + bob(idle, 6f, 900)), 330f, me?.color ?: CursorColor.Lime, face = true)
     drawLeftText(
         measurer,
         me?.name.orEmpty(),

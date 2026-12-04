@@ -1,5 +1,7 @@
 package id.harissabil.kompyouter.scenes
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
@@ -168,6 +170,30 @@ private fun KernelContent(
         }
     }
     LaunchedEffect(Unit) { focus.requestFocus() }
+    val drop = remember { Animatable(0f) }
+    val menuFocus = remember { FocusRequester() }
+    LaunchedEffect(state.overlay) {
+        when (state.overlay) {
+            Overlay.None -> {
+                drop.snapTo(0f)
+                focus.requestFocus()
+            }
+
+            Overlay.Paused, Overlay.ConfirmQuit -> {
+                menuFocus.requestFocus()
+                if (reduceMotion) {
+                    drop.snapTo(1f)
+                } else {
+                    drop.snapTo(0f)
+                    drop.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 900f))
+                }
+            }
+
+            Overlay.Settings -> {
+                Unit
+            }
+        }
+    }
     var drag by remember { mutableStateOf<Drag?>(null) }
     Box(
         Modifier
@@ -248,8 +274,8 @@ private fun KernelContent(
                     overlay = state.overlay,
                     quitTo = QuitTarget.Map,
                     viewport = viewport,
-                    dropProgress = 1f,
-                    firstFocus = remember { FocusRequester() },
+                    dropProgress = drop.value,
+                    firstFocus = menuFocus,
                     onChoice = { choice ->
                         when (choice) {
                             MenuChoice.Resume -> holder.onResume()

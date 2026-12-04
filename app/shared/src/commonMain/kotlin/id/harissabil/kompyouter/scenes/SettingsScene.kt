@@ -1,5 +1,7 @@
 package id.harissabil.kompyouter.scenes
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -26,6 +28,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -48,11 +51,13 @@ import id.harissabil.kompyouter.progress.LocalGameSave
 import id.harissabil.kompyouter.theme.GameType
 import id.harissabil.kompyouter.theme.LocalGameType
 import id.harissabil.kompyouter.theme.LocalInputMode
+import id.harissabil.kompyouter.theme.Motion
 import id.harissabil.kompyouter.theme.Palette
 import id.harissabil.kompyouter.theme.StageBox
 import id.harissabil.kompyouter.theme.Sticker
 import id.harissabil.kompyouter.theme.StickerButton
 import id.harissabil.kompyouter.theme.Viewport
+import id.harissabil.kompyouter.theme.bob
 import id.harissabil.kompyouter.theme.drawDots
 import id.harissabil.kompyouter.theme.drawParagraph
 import id.harissabil.kompyouter.theme.drawSticker
@@ -62,6 +67,8 @@ import id.harissabil.kompyouter.theme.measureSticker
 import id.harissabil.kompyouter.theme.onStage
 import id.harissabil.kompyouter.theme.pressable
 import id.harissabil.kompyouter.theme.rememberPressFeedback
+import id.harissabil.kompyouter.theme.rememberReduceMotion
+import id.harissabil.kompyouter.theme.rememberSceneMillis
 import id.harissabil.kompyouter.theme.stageBounds
 import id.harissabil.kompyouter.theme.withStage
 
@@ -147,7 +154,14 @@ fun SettingsOverPause(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier.fillMaxSize()) { SettingsContent(viewport, onBack, extras = null) }
+    val reduceMotion = rememberReduceMotion()
+    val drop = remember { Animatable(if (reduceMotion) 1f else 0f) }
+    LaunchedEffect(Unit) { drop.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 900f)) }
+    Box(
+        modifier.fillMaxSize().graphicsLayer {
+            translationY = -(1f - drop.value) * viewport.screen.height * viewport.scale
+        },
+    ) { SettingsContent(viewport, onBack, extras = null) }
 }
 
 private class Extras(
@@ -169,6 +183,10 @@ private fun SettingsContent(
     val fullscreen = LocalFullscreen.current
     val rows = settingRows(fullscreen != null)
     var confirming by remember { mutableStateOf(false) }
+    val time by rememberSceneMillis()
+    val idle = if (rememberReduceMotion()) 0L else time
+    val kompySpot = KOMPY_SPOT + Offset(0f, bob(idle, Motion.BOB_UNITS, Motion.BOB_PERIOD_MILLIS))
+    val drift = Motion.DOT_DRIFT_PER_SECOND * idle / 1000f
     val lastRowBottom = rowY(rows.lastIndex) + ROW_STEP / 2f
     val buttonsY = lastRowBottom + 54f
     val panelBottom = if (extras != null) buttonsY + 72f else lastRowBottom + 30f
@@ -179,7 +197,7 @@ private fun SettingsContent(
         Canvas(Modifier.fillMaxSize()) {
             onStage(viewport) {
                 drawRect(Palette.Sand, viewport.screen.topLeft, viewport.screen.size)
-                drawDots(viewport.screen, 22f, 3f, Palette.SandDot, Offset.Zero)
+                drawDots(viewport.screen, 22f, 3f, Palette.SandDot, Offset(drift, drift / 2))
                 val chip = backChipBounds(viewport)
                 val title = Sticker(type.display, 64f, Palette.Cream, outline = 13f, shadow = 7f)
                 val titleWidth = measureSticker(measurer, Labels.Settings.TITLE, title).width
@@ -224,7 +242,7 @@ private fun SettingsContent(
                         pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)),
                     )
                 }
-                drawKompyAt(KOMPY_SPOT, KompyFace.Happy)
+                drawKompyAt(kompySpot, KompyFace.Happy)
             }
         }
         BackChip(backChipBounds(viewport), viewport, onBack = { if (confirming) confirming = false else onBack() })
@@ -271,7 +289,7 @@ private fun SettingsContent(
             }
         }
         if (confirming && extras != null) {
-            ResetDialog(viewport, measurer, type, onKeep = { confirming = false }) {
+            ResetDialog(viewport, kompySpot, measurer, type, onKeep = { confirming = false }) {
                 confirming = false
                 gameSave.update { it.erased() }
                 extras.onErased()
@@ -433,6 +451,7 @@ private fun ResetButton(
 @Composable
 private fun ResetDialog(
     viewport: Viewport,
+    kompySpot: Offset,
     measurer: TextMeasurer,
     type: GameType,
     onKeep: () -> Unit,
@@ -444,7 +463,7 @@ private fun ResetDialog(
         Canvas(Modifier.fillMaxSize()) {
             withStage(viewport) {
                 drawRect(Palette.Ink, viewport.screen.topLeft, viewport.screen.size, alpha = 0.55f)
-                drawKompyAt(KOMPY_SPOT, KompyFace.Shocked)
+                drawKompyAt(kompySpot, KompyFace.Shocked)
                 drawRoundRect(Palette.Ink, dialog.topLeft + Offset(10f, 12f), dialog.size, CornerRadius(26f))
                 inkRect(dialog.left, dialog.top, dialog.width, dialog.height, Palette.Cream, 8f, radius = 26f)
                 val title = Sticker(type.display, 52f, Palette.Ink, outline = 0f, shadow = 0f)
