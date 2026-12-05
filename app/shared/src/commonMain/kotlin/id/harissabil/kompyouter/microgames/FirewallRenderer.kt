@@ -67,7 +67,7 @@ fun DrawScope.drawFirewall(
     }
     drawPath(speedLines, Palette.Cream, alpha = 0.4f, style = Stroke(6f, cap = StrokeCap.Round))
     round.incoming.forEachIndexed { index, packet ->
-        drawIncoming(round, packet, tilts[index % tilts.size], effectsMillis, reduceMotion)
+        drawIncoming(packet, Offset(round.xOf(packet), packet.laneY), index, effectsMillis, reduceMotion)
     }
 }
 
@@ -81,16 +81,17 @@ private fun DrawScope.drawWall(flashing: Boolean) {
     inkRect(866f, 214f, 236f, 20f, Palette.WallCap, 5f, radius = 6f)
 }
 
-private fun DrawScope.drawIncoming(
-    round: FirewallRound,
+fun DrawScope.drawIncoming(
     packet: Incoming,
-    tilt: Float,
+    center: Offset,
+    index: Int,
     effectsMillis: Long,
     reduceMotion: Boolean,
 ) {
-    val x = round.xOf(packet)
+    val tilt = tilts[index % tilts.size]
+    val x = center.x
     val y =
-        packet.laneY +
+        center.y +
             if (reduceMotion) 0f else bob(effectsMillis + packet.spawnAtMillis, 4f, Motion.BOB_PERIOD_MILLIS / 2)
     when (val flight = packet.flight) {
         Flight.Waiting, is Flight.Arrived -> {

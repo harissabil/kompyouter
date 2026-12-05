@@ -82,7 +82,7 @@ fun DailyScene(
                     return@onStage
                 }
                 val play = state.play
-                drawDailyGame(play, viewport.screen, state.playMillis, measurer, type)
+                drawDailyGame(play, viewport.screen, state.playMillis, measurer, type, reduceMotion)
                 drawDailyHud(state.hud, measurer, type)
                 val phase = state.phase
                 if (playing && state.outcome == null) {
