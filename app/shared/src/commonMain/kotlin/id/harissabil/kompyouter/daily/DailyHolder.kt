@@ -54,6 +54,7 @@ data class DailyState(
                 DailyBreak(
                     done = results.size,
                     last = results.last().outcome,
+                    lastDistrict = plan.games[results.size - 1].district,
                     next = plan.games[results.size].district,
                     faster = plan.games[results.size].tempo != plan.games[results.size - 1].tempo,
                     beatMillis = between.millis,

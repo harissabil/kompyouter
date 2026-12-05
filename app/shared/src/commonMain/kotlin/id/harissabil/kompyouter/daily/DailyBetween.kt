@@ -7,10 +7,12 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.font.FontWeight
 import id.harissabil.kompyouter.art.KompyFace
 import id.harissabil.kompyouter.art.drawKompyFront
 import id.harissabil.kompyouter.core.game.District
 import id.harissabil.kompyouter.core.game.Outcome
+import id.harissabil.kompyouter.core.story.DailyLines
 import id.harissabil.kompyouter.core.story.Labels
 import id.harissabil.kompyouter.scenes.HostMood
 import id.harissabil.kompyouter.scenes.districtFill
@@ -21,16 +23,23 @@ import id.harissabil.kompyouter.theme.Palette
 import id.harissabil.kompyouter.theme.Sticker
 import id.harissabil.kompyouter.theme.bob
 import id.harissabil.kompyouter.theme.drawDots
+import id.harissabil.kompyouter.theme.drawParagraph
 import id.harissabil.kompyouter.theme.drawSticker
 import id.harissabil.kompyouter.theme.inkRect
+import id.harissabil.kompyouter.theme.measureParagraph
 import id.harissabil.kompyouter.theme.measureSticker
 
 private const val KOMPY_SCALE = 0.9127f
 private const val HOST_SIZE = 170f
+private const val BUBBLE_LEFT = 36f
+private const val BUBBLE_TOP = 590f
+private const val BUBBLE_WIDTH = 286f
+private const val BUBBLE_TEXT_WIDTH = 250f
 
 data class DailyBreak(
     val done: Int,
     val last: Outcome,
+    val lastDistrict: District,
     val next: District,
     val faster: Boolean,
     val beatMillis: Long,
@@ -93,6 +102,13 @@ fun DrawScope.drawDailyBetween(
             }
         }
     }
+    val line = DailyLines.kompy(between.lastDistrict, between.last == Outcome.Won)
+    val bubble = Sticker(type.body, 21f, Palette.Ink, outline = 0f, shadow = 0f, weight = FontWeight.ExtraBold)
+    val text = measureParagraph(measurer, line, bubble, BUBBLE_TEXT_WIDTH, 1.15f)
+    val bubbleHeight = text.height + 22f
+    inkRect(BUBBLE_LEFT, BUBBLE_TOP + 6f, BUBBLE_WIDTH, bubbleHeight, Palette.Ink, 5f, radius = 18f)
+    inkRect(BUBBLE_LEFT, BUBBLE_TOP, BUBBLE_WIDTH, bubbleHeight, Palette.Cream, 5f, radius = 18f)
+    drawParagraph(measurer, line, bubble, Offset(BUBBLE_LEFT + 18f, BUBBLE_TOP + 12f), BUBBLE_TEXT_WIDTH, 1.15f)
     drawHostStage(
         host = hostOf(between.next),
         mood = HostMood.Ready,
