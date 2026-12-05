@@ -29,6 +29,7 @@ import id.harissabil.kompyouter.input.mouseTracking
 
 const val STAGE_WIDTH = 1280f
 const val STAGE_HEIGHT = 720f
+val LandscapeStage = Size(STAGE_WIDTH, STAGE_HEIGHT)
 
 data class Viewport(
     val scale: Float,
@@ -37,16 +38,20 @@ data class Viewport(
     val safe: Rect,
 )
 
-fun stageScale(size: Size): Float = minOf(size.width / STAGE_WIDTH, size.height / STAGE_HEIGHT)
+fun stageScale(
+    size: Size,
+    stage: Size = LandscapeStage,
+): Float = minOf(size.width / stage.width, size.height / stage.height)
 
 fun viewport(
     size: Size,
     cutout: WindowInsets,
     density: Density,
     direction: LayoutDirection,
+    stage: Size = LandscapeStage,
 ): Viewport {
-    val scale = stageScale(size)
-    val offset = Offset((size.width - STAGE_WIDTH * scale) / 2, (size.height - STAGE_HEIGHT * scale) / 2)
+    val scale = stageScale(size, stage)
+    val offset = Offset((size.width - stage.width * scale) / 2, (size.height - stage.height * scale) / 2)
     val screen =
         Rect(
             -offset.x / scale,
@@ -69,11 +74,13 @@ val LocalStageMouse = compositionLocalOf<Offset?> { null }
 @Composable
 fun StageBox(
     modifier: Modifier = Modifier,
+    stage: Size = LandscapeStage,
     content: @Composable (Viewport) -> Unit,
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         val size = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
-        val viewport = viewport(size, WindowInsets.displayCutout, LocalDensity.current, LocalLayoutDirection.current)
+        val viewport =
+            viewport(size, WindowInsets.displayCutout, LocalDensity.current, LocalLayoutDirection.current, stage)
         var mouse by remember { mutableStateOf<Offset?>(null) }
         Box(
             Modifier
