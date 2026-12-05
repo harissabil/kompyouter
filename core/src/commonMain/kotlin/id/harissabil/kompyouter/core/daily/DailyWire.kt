@@ -2,6 +2,7 @@ package id.harissabil.kompyouter.core.daily
 
 import id.harissabil.kompyouter.core.game.District
 import id.harissabil.kompyouter.core.game.GlitchEffect
+import id.harissabil.kompyouter.core.game.MicrogameId
 import id.harissabil.kompyouter.core.game.Outcome
 import id.harissabil.kompyouter.core.story.Labels
 import kotlinx.serialization.KSerializer
@@ -29,7 +30,11 @@ data class DailyToday(
     val players: Int,
     val you: DailyStats,
     val breaks: List<DailyBreakWire> = emptyList(),
+    val testGame: String? = null,
 ) {
+    val forcedGame: MicrogameId?
+        get() = MicrogameId.entries.firstOrNull { it.name == testGame }
+
     val brokenDistricts: Map<District, GlitchEffect>
         get() =
             breaks

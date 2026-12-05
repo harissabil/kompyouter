@@ -7,11 +7,10 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import id.harissabil.kompyouter.core.daily.DailyBoot
 import id.harissabil.kompyouter.core.daily.DailyJson
 import id.harissabil.kompyouter.core.daily.DailyToday
 import id.harissabil.kompyouter.daily.DailyApp
-import id.harissabil.kompyouter.daily.portraitPools
+import id.harissabil.kompyouter.daily.dailyPlan
 import kompyouter.app.shared.generated.resources.Res
 import kompyouter.app.shared.generated.resources.baloo_2
 import kompyouter.app.shared.generated.resources.lilita_one
@@ -36,7 +35,7 @@ fun WebDailyApp() {
         DailyApp(loaded, runs) { results -> runFinished(DailyJson.request(loaded.day, results)) }
         LaunchedEffect(
             Unit,
-        ) { gameReady(DailyJson.games(DailyBoot.plan(loaded.day, portraitPools, loaded.brokenDistricts))) }
+        ) { gameReady(DailyJson.games(dailyPlan(loaded))) }
     }
 }
 

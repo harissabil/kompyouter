@@ -8,15 +8,23 @@ import id.harissabil.kompyouter.audio.SoundPlayer
 import id.harissabil.kompyouter.audio.Volumes
 import id.harissabil.kompyouter.audio.rememberAudioOut
 import id.harissabil.kompyouter.core.daily.DailyBoot
+import id.harissabil.kompyouter.core.daily.DailyPlan
 import id.harissabil.kompyouter.core.daily.DailyResult
 import id.harissabil.kompyouter.core.daily.DailyToday
+import id.harissabil.kompyouter.core.microgames.Microgames
 import id.harissabil.kompyouter.progress.GameSave
 import id.harissabil.kompyouter.progress.LocalGameSave
 import id.harissabil.kompyouter.progress.MemorySaveStore
 import id.harissabil.kompyouter.theme.KompyouterTheme
 
-val portraitPools =
+private val portraitPools =
     DailyBoot.pool.mapValues { (_, games) -> games.filter { it in portraitGames }.ifEmpty { portraitGames.toList() } }
+
+fun dailyPlan(today: DailyToday): DailyPlan {
+    val forced = today.forcedGame?.takeIf { it in portraitGames }
+    val pools = forced?.let { game -> portraitPools + (Microgames.districtOf(game) to listOf(game)) } ?: portraitPools
+    return DailyBoot.plan(today.day, pools, today.brokenDistricts)
+}
 
 @Composable
 fun DailyApp(
@@ -27,7 +35,7 @@ fun DailyApp(
     val audioOut = rememberAudioOut()
     val player = remember(audioOut) { SoundPlayer(audioOut) { Volumes(effects = 1f, music = 0.8f) } }
     val save = remember { GameSave(MemorySaveStore()) }
-    val plan = remember(today.day) { DailyBoot.plan(today.day, portraitPools, today.brokenDistricts) }
+    val plan = remember(today.day) { dailyPlan(today) }
     CompositionLocalProvider(LocalSoundPlayer provides player, LocalGameSave provides save) {
         KompyouterTheme {
             if (runs > 0) {
