@@ -6,6 +6,7 @@ import id.harissabil.kompyouter.core.game.Level
 import id.harissabil.kompyouter.core.game.MicrogameId
 import id.harissabil.kompyouter.core.game.Outcome
 import id.harissabil.kompyouter.core.game.Tempo
+import id.harissabil.kompyouter.core.microgames.Microgames
 import id.harissabil.kompyouter.core.party.Party
 import kotlin.random.Random
 
@@ -60,19 +61,13 @@ object DailyBoot {
     private const val DAY_SEED = 86_400_013L
 
     val pool: Map<District, List<MicrogameId>> =
-        mapOf(
-            District.SiliconStreet to listOf(MicrogameId.BitFlip, MicrogameId.PixelMix),
-            District.OsDiner to listOf(MicrogameId.LockIt, MicrogameId.Interrupt),
-            District.NetworkDocks to listOf(MicrogameId.Firewall, MicrogameId.LostPacket),
-            District.MemoryLane to listOf(MicrogameId.StackTower, MicrogameId.Defrag),
-            District.CodeLibrary to listOf(MicrogameId.MissingPiece, MicrogameId.LoopCount),
-        )
+        Microgames.plans.mapValues { (_, plan) -> plan.games }
 
     val twists = listOf(GlitchEffect.Mirror, GlitchEffect.UpsideDown, GlitchEffect.Blink)
 
     fun fairBreaks(pools: Map<District, List<MicrogameId>>): Map<District, List<GlitchEffect>> =
         pools
-            .mapValues { (_, games) -> twists.filter { twist -> games.all(twist::fairOn) } }
+            .mapValues { (_, games) -> twists.filter { twist -> games.any(twist::fairOn) } }
             .filterValues { it.isNotEmpty() }
 
     fun number(day: Long): Long = day - FIRST_DAY + 1
@@ -86,7 +81,11 @@ object DailyBoot {
         val difficulty = Difficulty.of(day)
         val games =
             District.entries.mapIndexed { index, district ->
-                val choices = pools.getValue(district)
+                val twist = breaks[district]?.takeIf { it in twists }
+                val choices =
+                    pools.getValue(district).let { all ->
+                        all.filter { twist?.fairOn(it) == true }.ifEmpty { all }
+                    }
                 val id = choices[random.nextInt(choices.size)]
                 DailyGame(
                     id = id,
@@ -94,7 +93,7 @@ object DailyBoot {
                     seed = random.nextLong(),
                     tempo = Tempo.forParty(difficulty.steps[index]),
                     level = difficulty.levels[index],
-                    twist = breaks[district]?.takeIf { it in twists && it.fairOn(id) },
+                    twist = twist?.takeIf { it.fairOn(id) },
                 )
             }
         return DailyPlan(day, difficulty, games)

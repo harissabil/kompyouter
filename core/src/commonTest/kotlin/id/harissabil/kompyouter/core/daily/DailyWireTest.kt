@@ -35,7 +35,7 @@ class DailyWireTest {
     @Test
     fun theDaysGamesAreSentByName() {
         val plan = DailyBoot.plan(20_800, DailyBoot.pool.mapValues { (_, games) -> games.take(1) })
-        assertEquals("""["Bit Flip","Lock It","Firewall","Stack Tower","Missing Piece"]""", DailyJson.games(plan))
+        assertEquals("""["Bit Flip","Core Juggle","Packet Rush","Sweep","Same List?"]""", DailyJson.games(plan))
     }
 
     @Test

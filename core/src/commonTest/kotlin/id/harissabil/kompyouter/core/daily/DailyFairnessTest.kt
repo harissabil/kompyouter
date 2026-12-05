@@ -9,6 +9,7 @@ import id.harissabil.kompyouter.core.game.perfectMove
 import id.harissabil.kompyouter.core.microgames.Microgames
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 private const val FRAME_MILLIS = 16L
 private const val SEEDS = 40L
@@ -44,12 +45,13 @@ class DailyFairnessTest {
     }
 
     @Test
-    fun glitchCanOnlyBreakADistrictWithATwistThatIsFairForEveryGameInItsPool() {
+    fun glitchCanOnlyBreakADistrictWithATwistThatIsFairForAtLeastOneOfItsGames() {
         assertEquals(
             mapOf(
-                District.SiliconStreet to listOf(GlitchEffect.Blink),
-                District.OsDiner to listOf(GlitchEffect.Mirror, GlitchEffect.UpsideDown),
-                District.MemoryLane to listOf(GlitchEffect.Blink),
+                District.SiliconStreet to listOf(GlitchEffect.Mirror, GlitchEffect.UpsideDown, GlitchEffect.Blink),
+                District.OsDiner to listOf(GlitchEffect.Mirror, GlitchEffect.UpsideDown, GlitchEffect.Blink),
+                District.NetworkDocks to listOf(GlitchEffect.Mirror, GlitchEffect.UpsideDown, GlitchEffect.Blink),
+                District.MemoryLane to listOf(GlitchEffect.UpsideDown, GlitchEffect.Blink),
             ),
             DailyBoot.fairBreaks(DailyBoot.pool),
         )
@@ -67,5 +69,6 @@ class DailyFairnessTest {
                 ),
             )
         assertEquals(listOf(null, GlitchEffect.Mirror, null, null, null), plan.games.map { it.twist })
+        assertTrue(GlitchEffect.Mirror.fairOn(plan.games[1].id))
     }
 }

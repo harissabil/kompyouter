@@ -71,7 +71,7 @@ private fun level(strength: Strength): Float =
 
 private fun pixelColor(pixel: Pixel): Color = Color(level(pixel.red), level(pixel.green), level(pixel.blue))
 
-private fun DrawScope.drawPixelFrame(
+fun DrawScope.drawPixelFrame(
     topLeft: Offset,
     pixel: Pixel,
 ) {
@@ -79,7 +79,7 @@ private fun DrawScope.drawPixelFrame(
     inkRect(topLeft.x + 40f, topLeft.y + 40f, 220f, 220f, pixelColor(pixel), 6f)
 }
 
-private fun DrawScope.drawLight(
+fun DrawScope.drawLight(
     center: Offset,
     channel: Channel,
     strength: Strength,
@@ -92,7 +92,7 @@ private fun DrawScope.drawLight(
     }
 }
 
-private fun DrawScope.drawChannelButton(
+fun DrawScope.drawChannelButton(
     channel: Channel,
     strength: Strength,
     measurer: TextMeasurer,

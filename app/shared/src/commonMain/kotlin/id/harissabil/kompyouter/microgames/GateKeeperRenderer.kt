@@ -28,7 +28,7 @@ import id.harissabil.kompyouter.theme.svgPath
 private val panel = Rect(120f, 210f, 1160f, 630f)
 private val bulbWave = svgPath("M-16 6 q8 -18 16 0 q8 18 16 0")
 private val bulbThreads = svgPath("M-26 62 H26 M-26 73 H26")
-private val notTriangle = svgPath("M-40 -34 L22 0 L-40 34 Z")
+val notTriangle = svgPath("M-40 -34 L22 0 L-40 34 Z")
 
 private data class GateSpot(
     val bounds: Rect,
@@ -164,26 +164,7 @@ private fun DrawScope.drawGate(
     type: GameType,
 ) {
     val radius = bounds.height / 2
-    val shape =
-        when (logic) {
-            Logic.And -> {
-                svgPath(
-                    "M${bounds.left} ${bounds.top} H${bounds.right - radius} " +
-                        "A$radius $radius 0 0 1 ${bounds.right - radius} ${bounds.bottom} H${bounds.left} Z",
-                )
-            }
-
-            Logic.Or -> {
-                val left = bounds.left
-                val middle = bounds.center.y
-                svgPath(
-                    "M$left ${bounds.top} Q${bounds.right - radius * 0.6f} ${bounds.top} ${bounds.right} $middle " +
-                        "Q${bounds.right - radius * 0.6f} ${bounds.bottom} $left ${bounds.bottom} " +
-                        "Q${left + radius * 0.45f} $middle $left ${bounds.top} Z",
-                )
-            }
-        }
-    inkPath(shape, Palette.Case, 9f)
+    inkPath(gateShape(logic, bounds), Palette.Case, 9f)
     val label = if (logic == Logic.And) Labels.Art.GATE_AND else Labels.Art.GATE_OR
     val size = 46f * (bounds.height / 180f).coerceAtLeast(0.8f)
     drawSticker(
@@ -192,6 +173,31 @@ private fun DrawScope.drawGate(
         Sticker(type.display, size, Palette.Ink, outline = 0f, shadow = 0f),
         Offset(bounds.center.x - radius * 0.1f, bounds.center.y),
     )
+}
+
+fun gateShape(
+    logic: Logic,
+    bounds: Rect,
+): Path {
+    val radius = bounds.height / 2
+    return when (logic) {
+        Logic.And -> {
+            svgPath(
+                "M${bounds.left} ${bounds.top} H${bounds.right - radius} " +
+                    "A$radius $radius 0 0 1 ${bounds.right - radius} ${bounds.bottom} H${bounds.left} Z",
+            )
+        }
+
+        Logic.Or -> {
+            val left = bounds.left
+            val middle = bounds.center.y
+            svgPath(
+                "M$left ${bounds.top} Q${bounds.right - radius * 0.6f} ${bounds.top} ${bounds.right} $middle " +
+                    "Q${bounds.right - radius * 0.6f} ${bounds.bottom} $left ${bounds.bottom} " +
+                    "Q${left + radius * 0.45f} $middle $left ${bounds.top} Z",
+            )
+        }
+    }
 }
 
 private fun DrawScope.drawNot(
@@ -211,7 +217,7 @@ private fun DrawScope.drawNot(
     )
 }
 
-private fun DrawScope.drawLamp(
+fun DrawScope.drawLamp(
     center: Offset,
     lit: Boolean,
 ) {
