@@ -24,10 +24,10 @@ import id.harissabil.kompyouter.theme.GameType
 import id.harissabil.kompyouter.theme.Palette
 import kotlin.math.abs
 
-private const val FRAME_SCALE = 0.6f
+private const val FRAME_SCALE = 0.55f
 private const val FRAME_SIZE = 300f * FRAME_SCALE
 private const val TARGET_TOP = 180f
-private const val YOURS_TOP = 410f
+private const val YOURS_TOP = 398f
 private const val PANEL_TOP = 632f
 private const val LIGHT_Y = 662f
 private const val BUTTON_Y = 728f

@@ -25,7 +25,7 @@ import id.harissabil.kompyouter.theme.inkRect
 
 private const val WIRE_X = 220f
 private const val WIRE_TOP = 180f
-private const val WIRE_BOTTOM = 780f
+private const val WIRE_BOTTOM = 700f
 private const val GATE_Y = 600f
 private const val GATE_HALF = 60f
 
@@ -39,7 +39,7 @@ fun DrawScope.drawDailyClockTick(
     type: GameType,
 ) {
     drawSiliconBackdrop(screen)
-    drawLedPanel(Rect(80f, 160f, PortraitStage.width - 80f, 800f))
+    drawLedPanel(Rect(24f, 160f, PortraitStage.width - 24f, 800f))
     drawLine(
         Palette.Screw,
         Offset(WIRE_X, WIRE_TOP),
