@@ -9,8 +9,11 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.util.lerp
+import id.harissabil.kompyouter.core.game.District
 import id.harissabil.kompyouter.core.game.Outcome
 import id.harissabil.kompyouter.core.game.Stage
+import id.harissabil.kompyouter.scenes.districtFill
+import id.harissabil.kompyouter.scenes.districtText
 import id.harissabil.kompyouter.theme.GameType
 import id.harissabil.kompyouter.theme.Ink
 import id.harissabil.kompyouter.theme.Motion
@@ -28,6 +31,8 @@ import id.harissabil.kompyouter.theme.svgPath
 private const val PIP_Y = 38f
 private const val CURRENT_PIP_RADIUS = 26f
 private const val PIP_RADIUS = 19f
+private const val DONE_PIP_RADIUS = 21f
+private const val PIP_MARK_STROKE = 3.5f
 private const val PIP_GAP = 7f
 private const val FIRST_PIP_LEFT = 14f
 private const val COMMAND_Y = 112f
@@ -39,6 +44,8 @@ private const val RESULT_RADIUS = 70f
 private val spark = svgPath("M0 9 L7 27 L26 25 L11 37 L20 55 L0 44 L-20 55 L-11 37 L-26 25 L-7 27 Z")
 private val check = svgPath("M-34 3 L-10 27 L37 -25")
 private val cross = svgPath("M-26 -26 L26 26 M26 -26 L-26 26")
+private val pipTick = svgPath("M-7 0 L-2 5 L7 -5")
+private val pipCross = svgPath("M-5 -5 L5 5 M5 -5 L-5 5")
 
 enum class Pip { Waiting, Current, Won, Lost }
 
@@ -54,7 +61,12 @@ fun DrawScope.drawDailyHud(
 ) {
     var left = FIRST_PIP_LEFT
     hud.pips.forEachIndexed { index, pip ->
-        val radius = if (pip == Pip.Current) CURRENT_PIP_RADIUS else PIP_RADIUS
+        val radius =
+            when (pip) {
+                Pip.Current -> CURRENT_PIP_RADIUS
+                Pip.Won, Pip.Lost -> DONE_PIP_RADIUS
+                Pip.Waiting -> PIP_RADIUS
+            }
         val center = Offset(left + radius, PIP_Y)
         when (pip) {
             Pip.Current -> {
@@ -73,23 +85,15 @@ fun DrawScope.drawDailyHud(
                 inkCircle(center.x, center.y, radius - 2f, Palette.Ink.copy(alpha = 0f), 4f)
             }
 
-            Pip.Won, Pip.Lost -> {
-                inkCircle(
-                    center.x,
-                    center.y,
-                    radius - 2f,
-                    if (pip ==
-                        Pip.Won
-                    ) {
-                        Palette.KompyLime
-                    } else {
-                        Palette.GlitchPink
-                    },
-                    4f,
-                )
-                translate(center.x, center.y) {
-                    scale(0.42f, Offset.Zero) { inkLine(if (pip == Pip.Won) check else cross, 12f) }
-                }
+            Pip.Won -> {
+                val district = District.entries[index]
+                inkCircle(center.x, center.y, radius - 2f, districtFill(district), 4f)
+                translate(center.x, center.y) { inkLine(pipTick, PIP_MARK_STROKE, districtText(district)) }
+            }
+
+            Pip.Lost -> {
+                inkCircle(center.x, center.y, radius - 2f, Palette.InkMuted, 4f)
+                translate(center.x, center.y) { inkLine(pipCross, PIP_MARK_STROKE, Palette.GlitchPink) }
             }
         }
         left += radius * 2 + PIP_GAP

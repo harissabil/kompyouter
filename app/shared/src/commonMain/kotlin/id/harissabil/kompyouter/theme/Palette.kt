@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Color
 object Palette {
     val Ink = Color(0xFF1A1423)
     val InkSoft = Color(0xFF3A2F48)
+    val InkMuted = Color(0xFF3A3346)
     val White = Color(0xFFFFFFFF)
     val Cream = Color(0xFFFFF6DD)
     val Case = Color(0xFFE9DFC7)
