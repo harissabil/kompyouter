@@ -34,7 +34,14 @@ import id.harissabil.kompyouter.core.microgames.TrafficJamPlay
 import id.harissabil.kompyouter.core.microgames.UntanglePlay
 import id.harissabil.kompyouter.theme.GameType
 
-val portraitGames = setOf(MicrogameId.BitFlip, MicrogameId.LockIt, MicrogameId.Firewall, MicrogameId.StackTower)
+val portraitGames =
+    setOf(
+        MicrogameId.BitFlip,
+        MicrogameId.LockIt,
+        MicrogameId.Firewall,
+        MicrogameId.StackTower,
+        MicrogameId.MissingPiece,
+    )
 
 fun DrawScope.drawDailyGame(
     play: MicrogamePlay<*>,
@@ -53,6 +60,8 @@ fun DrawScope.drawDailyGame(
 
         is StackTowerPlay -> drawDailyStackTower(play.round, screen, idleMillis, measurer, type)
 
+        is MissingPiecePlay -> drawDailyMissingPiece(play.round, screen, measurer, type)
+
         is GateKeeperPlay,
         is ClockTickPlay,
         is PixelMixPlay,
@@ -72,7 +81,6 @@ fun DrawScope.drawDailyGame(
         is SameListPlay,
         is FindTheBugPlay,
         is LoopCountPlay,
-        is MissingPiecePlay,
         is InfiniteLoopPlay,
         -> Unit
     }
@@ -91,6 +99,8 @@ fun dailyTap(
 
         is StackTowerPlay -> dailyStackTowerTap(play.round, at)
 
+        is MissingPiecePlay -> dailyMissingPieceTap(play.round, at)
+
         is GateKeeperPlay,
         is ClockTickPlay,
         is PixelMixPlay,
@@ -110,7 +120,6 @@ fun dailyTap(
         is SameListPlay,
         is FindTheBugPlay,
         is LoopCountPlay,
-        is MissingPiecePlay,
         is InfiniteLoopPlay,
         -> null
     }
