@@ -15,6 +15,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import id.harissabil.kompyouter.art.drawBitsyIcon
 import id.harissabil.kompyouter.audio.LocalSoundPlayer
 import id.harissabil.kompyouter.audio.SoundId
+import id.harissabil.kompyouter.core.daily.DailyPlan
+import id.harissabil.kompyouter.core.daily.DailyResult
+import id.harissabil.kompyouter.core.daily.DailyRunReceipt
 import id.harissabil.kompyouter.core.game.Gesture
 import id.harissabil.kompyouter.core.game.Outcome
 import id.harissabil.kompyouter.core.microgames.BitFlipPlay
@@ -26,12 +29,25 @@ import id.harissabil.kompyouter.theme.StageBox
 import id.harissabil.kompyouter.theme.onStage
 import id.harissabil.kompyouter.theme.rememberReduceMotion
 
+sealed interface DailyEnding {
+    data object Sending : DailyEnding
+
+    data object Practice : DailyEnding
+
+    data class Counted(
+        val receipt: DailyRunReceipt,
+    ) : DailyEnding
+}
+
 @Composable
 fun DailyScene(
-    seed: Long,
+    plan: DailyPlan,
+    ending: DailyEnding?,
+    onFinished: (List<DailyResult>) -> Unit,
+    onPractice: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val holder = viewModel(key = "daily-$seed") { DailyHolder(seed) }
+    val holder = viewModel(key = "daily-${plan.day}") { DailyHolder(plan, onFinished) }
     val state by holder.state.collectAsStateWithLifecycle()
     val sounds = LocalSoundPlayer.current
     val measurer = rememberTextMeasurer()
@@ -58,7 +74,20 @@ fun DailyScene(
                 .sceneGestures(
                     viewport,
                     onGesture = { gesture ->
-                        if (gesture is Gesture.Tap) holder.onTap(Offset(gesture.at.x, gesture.at.y))
+                        when {
+                            gesture !is Gesture.Tap -> {
+                                Unit
+                            }
+
+                            state.finished && ending != null && ending != DailyEnding.Sending -> {
+                                holder.onPractice()
+                                onPractice()
+                            }
+
+                            else -> {
+                                holder.onTap(Offset(gesture.at.x, gesture.at.y))
+                            }
+                        }
                     },
                     onDrag = { _, _ -> },
                 ),
@@ -78,7 +107,11 @@ fun DailyScene(
                     viewport = viewport,
                     reduceMotion = reduceMotion,
                 ) { drawBitsyIcon(it) }
-                outcome?.let { drawDailyResult(it, state.resultMillis, reduceMotion) }
+                if (state.finished) {
+                    ending?.let { drawDailyEnding(it, state.score, viewport.screen, measurer, type) }
+                } else {
+                    outcome?.let { drawDailyResult(it, state.resultMillis, reduceMotion) }
+                }
             }
         }
     }

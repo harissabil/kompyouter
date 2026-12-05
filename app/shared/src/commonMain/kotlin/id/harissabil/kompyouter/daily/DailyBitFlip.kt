@@ -30,6 +30,7 @@ import kotlin.math.abs
 private val panel = Rect(26f, 190f, 414f, 710f)
 private val numberBox = Rect(70f, 228f, 370f, 378f)
 private const val SWITCH_STEP = 92f
+private const val SWITCH_SPAN = 300f
 private const val LED_Y = 516f
 private const val SLOT_TOP = 546f
 private const val SLOT_WIDTH = 64f
@@ -40,10 +41,12 @@ private const val WEIGHT_Y = 660f
 private const val TOUCH_TOP = 496f
 private const val TOUCH_BOTTOM = 696f
 
+private fun switchStep(count: Int): Float = minOf(SWITCH_STEP, SWITCH_SPAN / (count - 1).coerceAtLeast(1))
+
 private fun switchX(
     index: Int,
     count: Int,
-): Float = PortraitStage.width / 2 + (index - (count - 1) / 2f) * SWITCH_STEP
+): Float = PortraitStage.width / 2 + (index - (count - 1) / 2f) * switchStep(count)
 
 fun DrawScope.drawDailyBitFlip(
     round: BitFlipRound,
@@ -120,6 +123,7 @@ fun dailyBitFlipTap(
     at: Offset,
 ): Gesture? {
     if (at.y !in TOUCH_TOP..TOUCH_BOTTOM) return null
-    val index = round.switches.indices.firstOrNull { abs(at.x - switchX(it, round.switches.size)) <= SWITCH_STEP / 2 }
+    val count = round.switches.size
+    val index = round.switches.indices.firstOrNull { abs(at.x - switchX(it, count)) <= switchStep(count) / 2 }
     return index?.let { Gesture.Tap(round.switchCenter(it)) }
 }

@@ -2,42 +2,50 @@ package id.harissabil.kompyouter.daily
 
 import androidx.compose.ui.geometry.Offset
 import androidx.lifecycle.ViewModel
-import id.harissabil.kompyouter.core.game.Gesture
-import id.harissabil.kompyouter.core.game.Level
-import id.harissabil.kompyouter.core.game.MicrogameId
+import id.harissabil.kompyouter.core.daily.DailyBoot
+import id.harissabil.kompyouter.core.daily.DailyPlan
+import id.harissabil.kompyouter.core.daily.DailyResult
 import id.harissabil.kompyouter.core.game.Outcome
-import id.harissabil.kompyouter.core.game.Tempo
 import id.harissabil.kompyouter.core.microgames.BitFlipPlay
 import id.harissabil.kompyouter.core.microgames.MicrogamePlay
 import id.harissabil.kompyouter.core.microgames.Microgames
-import id.harissabil.kompyouter.core.party.Party
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-const val DAILY_GAMES = 5
 private const val RESULT_HOLD_MILLIS = 1_500L
 
 data class DailyState(
+    val plan: DailyPlan,
     val game: Int,
     val play: MicrogamePlay<*>,
     val playMillis: Long,
-    val results: List<Outcome>,
-    val score: Int,
+    val results: List<DailyResult>,
     val resultMillis: Long,
+    val finished: Boolean,
 ) {
     val outcome: Outcome?
         get() = Microgames.outcome(play)
+
+    val score: Int
+        get() {
+            val done = plan.games.zip(results).sumOf { (game, result) -> DailyBoot.score(result, game) }
+            val current =
+                outcome?.takeIf { !finished }?.let {
+                    DailyBoot.score(DailyResult(it, play.durationMillis - play.elapsedMillis), plan.games[game])
+                }
+            return done + (current ?: 0)
+        }
 
     val hud: DailyHud
         get() =
             DailyHud(
                 pips =
-                    List(DAILY_GAMES) { index ->
+                    List(DailyBoot.GAMES) { index ->
                         when {
-                            index < results.size -> if (results[index] == Outcome.Won) Pip.Won else Pip.Lost
-                            index == game -> Pip.Current
+                            index < results.size -> if (results[index].outcome == Outcome.Won) Pip.Won else Pip.Lost
+                            index == game && !finished -> Pip.Current
                             else -> Pip.Waiting
                         }
                     },
@@ -46,24 +54,28 @@ data class DailyState(
 }
 
 class DailyHolder(
-    private val seed: Long,
+    private val plan: DailyPlan,
+    private val onFinished: (List<DailyResult>) -> Unit,
 ) : ViewModel() {
     private var lastFrameMillis: Long? = null
-    private val mutableState = MutableStateFlow(fresh(game = 0, results = emptyList(), score = 0))
+    private val mutableState = MutableStateFlow(fresh(game = 0, results = emptyList()))
     val state: StateFlow<DailyState> = mutableState.asStateFlow()
 
     private fun fresh(
         game: Int,
-        results: List<Outcome>,
-        score: Int,
-    ) = DailyState(
-        game = game,
-        play = Microgames.start(MicrogameId.BitFlip, seed * DAILY_GAMES + game, Tempo.Slowest, Level.One),
-        playMillis = 0,
-        results = results,
-        score = score,
-        resultMillis = 0,
-    )
+        results: List<DailyResult>,
+    ): DailyState {
+        val planned = plan.games[game]
+        return DailyState(
+            plan = plan,
+            game = game,
+            play = Microgames.start(planned.id, planned.seed, planned.tempo, planned.level),
+            playMillis = 0,
+            results = results,
+            resultMillis = 0,
+            finished = false,
+        )
+    }
 
     fun onFramesStart() {
         lastFrameMillis = null
@@ -72,17 +84,17 @@ class DailyHolder(
     fun onFrame(frameMillis: Long) {
         val elapsed = frameMillis - (lastFrameMillis ?: frameMillis)
         lastFrameMillis = frameMillis
+        var finished: List<DailyResult>? = null
         mutableState.update { state ->
             val outcome = state.outcome
             when {
+                state.finished -> {
+                    state
+                }
+
                 outcome == null -> {
                     val playMillis = state.playMillis + elapsed
-                    val play = Microgames.tick(state.play, playMillis)
-                    val ended = Microgames.outcome(play)
-                    val points =
-                        ended?.let { Party.score(it, play.durationMillis - play.elapsedMillis, play.durationMillis) }
-                            ?: 0
-                    state.copy(play = play, playMillis = playMillis, score = state.score + points)
+                    state.copy(play = Microgames.tick(state.play, playMillis), playMillis = playMillis)
                 }
 
                 state.resultMillis + elapsed < RESULT_HOLD_MILLIS -> {
@@ -90,28 +102,30 @@ class DailyHolder(
                 }
 
                 else -> {
-                    val results = state.results + outcome
-                    if (results.size == DAILY_GAMES) {
-                        fresh(game = 0, results = emptyList(), score = 0)
+                    val results =
+                        state.results + DailyResult(outcome, state.play.durationMillis - state.play.elapsedMillis)
+                    if (results.size == DailyBoot.GAMES) {
+                        finished = results
+                        state.copy(results = results, finished = true)
                     } else {
-                        fresh(game = state.game + 1, results = results, score = state.score)
+                        fresh(game = state.game + 1, results = results)
                     }
                 }
             }
         }
+        finished?.let(onFinished)
     }
 
     fun onTap(at: Offset) {
         mutableState.update { state ->
             val play = state.play
-            if (state.outcome != null || play !is BitFlipPlay) return@update state
-            val gesture: Gesture = dailyBitFlipTap(play.round, at) ?: return@update state
-            val handled = Microgames.handle(play, gesture)
-            val points =
-                Microgames.outcome(handled)?.let {
-                    Party.score(it, handled.durationMillis - handled.elapsedMillis, handled.durationMillis)
-                } ?: 0
-            state.copy(play = handled, score = state.score + points)
+            if (state.finished || state.outcome != null || play !is BitFlipPlay) return@update state
+            val gesture = dailyBitFlipTap(play.round, at) ?: return@update state
+            state.copy(play = Microgames.handle(play, gesture))
         }
+    }
+
+    fun onPractice() {
+        mutableState.update { fresh(game = 0, results = emptyList()) }
     }
 }

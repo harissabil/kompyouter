@@ -503,6 +503,16 @@ object Labels {
         const val TAP_TO_CONTINUE = "tap to continue"
     }
 
+    object Daily {
+        const val PRACTICE = "Practice today's games"
+        const val PRACTICE_RUN = "Practice run, not scored"
+
+        fun rank(
+            rank: Int,
+            players: Int,
+        ): String = "#$rank of $players today"
+    }
+
     object Kernel {
         const val NAME = "Kernel Panic"
         const val COMPLETE_START = "Komp·"
