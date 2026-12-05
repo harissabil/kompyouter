@@ -1,0 +1,111 @@
+package id.harissabil.kompyouter.daily
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.text.TextMeasurer
+import id.harissabil.kompyouter.core.game.Gesture
+import id.harissabil.kompyouter.core.game.MicrogameId
+import id.harissabil.kompyouter.core.microgames.BitFlipPlay
+import id.harissabil.kompyouter.core.microgames.CacheCatchPlay
+import id.harissabil.kompyouter.core.microgames.ClockTickPlay
+import id.harissabil.kompyouter.core.microgames.CoreJugglePlay
+import id.harissabil.kompyouter.core.microgames.DefragPlay
+import id.harissabil.kompyouter.core.microgames.DinnerRushPlay
+import id.harissabil.kompyouter.core.microgames.FindTheBugPlay
+import id.harissabil.kompyouter.core.microgames.FirewallPlay
+import id.harissabil.kompyouter.core.microgames.FullAdderPlay
+import id.harissabil.kompyouter.core.microgames.GateKeeperPlay
+import id.harissabil.kompyouter.core.microgames.InfiniteLoopPlay
+import id.harissabil.kompyouter.core.microgames.InterruptPlay
+import id.harissabil.kompyouter.core.microgames.LockItPlay
+import id.harissabil.kompyouter.core.microgames.LoopCountPlay
+import id.harissabil.kompyouter.core.microgames.LostPacketPlay
+import id.harissabil.kompyouter.core.microgames.MemoryLeakPlay
+import id.harissabil.kompyouter.core.microgames.MicrogamePlay
+import id.harissabil.kompyouter.core.microgames.MissingPiecePlay
+import id.harissabil.kompyouter.core.microgames.NameLookupPlay
+import id.harissabil.kompyouter.core.microgames.PacketRushPlay
+import id.harissabil.kompyouter.core.microgames.PixelMixPlay
+import id.harissabil.kompyouter.core.microgames.SameListPlay
+import id.harissabil.kompyouter.core.microgames.StackTowerPlay
+import id.harissabil.kompyouter.core.microgames.SweepPlay
+import id.harissabil.kompyouter.core.microgames.TrafficJamPlay
+import id.harissabil.kompyouter.core.microgames.UntanglePlay
+import id.harissabil.kompyouter.theme.GameType
+
+val portraitGames = setOf(MicrogameId.BitFlip, MicrogameId.LockIt)
+
+fun DrawScope.drawDailyGame(
+    play: MicrogamePlay<*>,
+    screen: Rect,
+    idleMillis: Long,
+    measurer: TextMeasurer,
+    type: GameType,
+) {
+    when (play) {
+        is BitFlipPlay -> drawDailyBitFlip(play.round, screen, idleMillis, measurer, type)
+
+        is LockItPlay -> drawDailyLockIt(play.round, screen, idleMillis, measurer, type)
+
+        is GateKeeperPlay,
+        is ClockTickPlay,
+        is PixelMixPlay,
+        is FullAdderPlay,
+        is CoreJugglePlay,
+        is InterruptPlay,
+        is UntanglePlay,
+        is DinnerRushPlay,
+        is PacketRushPlay,
+        is FirewallPlay,
+        is LostPacketPlay,
+        is NameLookupPlay,
+        is TrafficJamPlay,
+        is SweepPlay,
+        is CacheCatchPlay,
+        is DefragPlay,
+        is StackTowerPlay,
+        is MemoryLeakPlay,
+        is SameListPlay,
+        is FindTheBugPlay,
+        is LoopCountPlay,
+        is MissingPiecePlay,
+        is InfiniteLoopPlay,
+        -> Unit
+    }
+}
+
+fun dailyTap(
+    play: MicrogamePlay<*>,
+    at: Offset,
+): Gesture? =
+    when (play) {
+        is BitFlipPlay -> dailyBitFlipTap(play.round, at)
+
+        is LockItPlay -> dailyLockItTap(at)
+
+        is GateKeeperPlay,
+        is ClockTickPlay,
+        is PixelMixPlay,
+        is FullAdderPlay,
+        is CoreJugglePlay,
+        is InterruptPlay,
+        is UntanglePlay,
+        is DinnerRushPlay,
+        is PacketRushPlay,
+        is FirewallPlay,
+        is LostPacketPlay,
+        is NameLookupPlay,
+        is TrafficJamPlay,
+        is SweepPlay,
+        is CacheCatchPlay,
+        is DefragPlay,
+        is StackTowerPlay,
+        is MemoryLeakPlay,
+        is SameListPlay,
+        is FindTheBugPlay,
+        is LoopCountPlay,
+        is MissingPiecePlay,
+        is InfiniteLoopPlay,
+        -> null
+    }

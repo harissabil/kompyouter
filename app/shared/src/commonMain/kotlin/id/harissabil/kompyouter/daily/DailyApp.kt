@@ -10,13 +10,10 @@ import id.harissabil.kompyouter.audio.rememberAudioOut
 import id.harissabil.kompyouter.core.daily.DailyBoot
 import id.harissabil.kompyouter.core.daily.DailyResult
 import id.harissabil.kompyouter.core.daily.DailyToday
-import id.harissabil.kompyouter.core.game.MicrogameId
 import id.harissabil.kompyouter.progress.GameSave
 import id.harissabil.kompyouter.progress.LocalGameSave
 import id.harissabil.kompyouter.progress.MemorySaveStore
 import id.harissabil.kompyouter.theme.KompyouterTheme
-
-private val portraitGames = setOf(MicrogameId.BitFlip)
 
 val portraitPools =
     DailyBoot.pool.mapValues { (_, games) -> games.filter { it in portraitGames }.ifEmpty { portraitGames.toList() } }

@@ -82,7 +82,7 @@ fun DailyScene(
                     return@onStage
                 }
                 val play = state.play
-                if (play is BitFlipPlay) drawDailyBitFlip(play.round, viewport.screen, state.playMillis, measurer, type)
+                drawDailyGame(play, viewport.screen, state.playMillis, measurer, type)
                 drawDailyHud(state.hud, measurer, type)
                 val phase = state.phase
                 if (playing && state.outcome == null) {

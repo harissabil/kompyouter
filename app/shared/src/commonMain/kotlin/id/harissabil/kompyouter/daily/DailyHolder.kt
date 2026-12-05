@@ -6,7 +6,6 @@ import id.harissabil.kompyouter.core.daily.DailyBoot
 import id.harissabil.kompyouter.core.daily.DailyPlan
 import id.harissabil.kompyouter.core.daily.DailyResult
 import id.harissabil.kompyouter.core.game.Outcome
-import id.harissabil.kompyouter.core.microgames.BitFlipPlay
 import id.harissabil.kompyouter.core.microgames.MicrogamePlay
 import id.harissabil.kompyouter.core.microgames.Microgames
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -153,8 +152,8 @@ class DailyHolder(
     fun onTap(at: Offset) {
         mutableState.update { state ->
             val play = state.play
-            if (state.phase != DailyPhase.Playing || play !is BitFlipPlay) return@update state
-            val gesture = dailyBitFlipTap(play.round, at) ?: return@update state
+            if (state.phase != DailyPhase.Playing) return@update state
+            val gesture = dailyTap(play, at) ?: return@update state
             state.copy(play = Microgames.handle(play, gesture))
         }
     }
