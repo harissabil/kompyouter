@@ -33,7 +33,16 @@ fun DailyApp(
     val plan = remember(today.day) { DailyBoot.plan(today.day, portraitPools) }
     CompositionLocalProvider(LocalSoundPlayer provides player, LocalGameSave provides save) {
         KompyouterTheme {
-            if (runs > 0) DailyScene(plan = plan, showHint = today.you.fresh, runs = runs, onFinished = onFinished)
+            if (runs >
+                0
+            ) {
+                DailyScene(
+                    plan = plan,
+                    showHint = today.you.fresh && runs == 1,
+                    runs = runs,
+                    onFinished = onFinished,
+                )
+            }
         }
     }
 }
