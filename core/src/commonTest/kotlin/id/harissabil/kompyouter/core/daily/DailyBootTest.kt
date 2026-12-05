@@ -33,22 +33,61 @@ class DailyBootTest {
     }
 
     @Test
-    fun tempoNeverDropsAndNoGameIsLevelThree() {
-        val games = DailyBoot.plan(day, DailyBoot.pool).games
-        assertEquals(DailyBoot.GAMES, games.size)
-        games.zipWithNext().forEach { (before, after) -> assertTrue(after.tempo.speed >= before.tempo.speed) }
-        assertTrue(games.last().tempo.speed > games.first().tempo.speed)
-        assertTrue(games.none { it.level == Level.Three })
+    fun theWeekRunsFromAWarmMondayToABrutalSunday() {
+        assertEquals(Difficulty.Brutal, Difficulty.of(DailyBoot.FIRST_DAY))
+        assertEquals(
+            listOf(
+                Difficulty.WarmBoot,
+                Difficulty.Normal,
+                Difficulty.Normal,
+                Difficulty.Hard,
+                Difficulty.Hard,
+                Difficulty.Harder,
+            ),
+            (1L..6L).map { Difficulty.of(DailyBoot.FIRST_DAY + it) },
+        )
+        assertEquals(Difficulty.Brutal, DailyBoot.plan(DailyBoot.FIRST_DAY + 7, DailyBoot.pool).difficulty)
     }
 
     @Test
-    fun aPerfectRunScoresTheMaximumAndFailsScoreNothing() {
-        val plan = DailyBoot.plan(day, DailyBoot.pool)
-        val perfect = plan.games.map { DailyResult(Outcome.Won, it.tempo.microgameMillis) }
-        assertEquals(DailyBoot.MAX_SCORE, DailyBoot.total(plan, perfect))
-        assertEquals(0, DailyBoot.total(plan, plan.games.map { DailyResult(Outcome.Lost, it.tempo.microgameMillis) }))
+    fun tempoRisesWithinTwoTimesAndTheFirstGameIsTheGentlest() {
+        Difficulty.entries.forEach { difficulty ->
+            val games =
+                DailyBoot
+                    .plan(
+                        DailyBoot.FIRST_DAY + Difficulty.entries.indexOf(difficulty),
+                        DailyBoot.pool,
+                    ).games
+            games.zipWithNext().forEach { (before, after) ->
+                assertTrue(after.tempo.speed >= before.tempo.speed, "$difficulty")
+            }
+            assertTrue(games.all { it.tempo.speed <= 2f }, "$difficulty")
+            assertTrue(
+                games.drop(1).all {
+                    it.level >= games.first().level &&
+                        it.tempo.speed >= games.first().tempo.speed
+                },
+            )
+        }
+        assertTrue(Difficulty.Brutal.levels.all { it == Level.Three })
+    }
+
+    @Test
+    fun aPerfectRunScoresTheDaysMaximumAndFailsScoreNothing() {
+        listOf(day, DailyBoot.FIRST_DAY).forEach { someDay ->
+            val plan = DailyBoot.plan(someDay, DailyBoot.pool)
+            val perfect = plan.games.map { DailyResult(Outcome.Won, it.tempo.microgameMillis) }
+            assertEquals(plan.difficulty.maxScore, DailyBoot.total(plan, perfect))
+            assertEquals(
+                0,
+                DailyBoot.total(plan, plan.games.map { DailyResult(Outcome.Lost, it.tempo.microgameMillis) }),
+            )
+        }
+        assertEquals(2_500, Difficulty.WarmBoot.maxScore)
+        assertEquals(3_750, Difficulty.Brutal.maxScore)
+        val sunday = DailyBoot.plan(DailyBoot.FIRST_DAY, DailyBoot.pool)
         val oneWinNoTimeLeft = listOf(DailyResult(Outcome.Won, 0)) + List(4) { DailyResult(Outcome.Lost, 0) }
-        assertEquals(100, DailyBoot.total(plan, oneWinNoTimeLeft))
+        assertEquals(150, DailyBoot.total(sunday, oneWinNoTimeLeft))
     }
 
     @Test

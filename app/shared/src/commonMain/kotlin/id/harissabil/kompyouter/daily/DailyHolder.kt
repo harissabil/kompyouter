@@ -45,7 +45,7 @@ data class DailyState(
         get() = results + listOfNotNull((phase as? DailyPhase.Result)?.result)
 
     val score: Int
-        get() = plan.games.zip(shown).sumOf { (game, result) -> DailyBoot.score(result, game) }
+        get() = plan.games.zip(shown).sumOf { (game, result) -> DailyBoot.score(result, game, plan.difficulty) }
 
     val pause: DailyBreak?
         get() =

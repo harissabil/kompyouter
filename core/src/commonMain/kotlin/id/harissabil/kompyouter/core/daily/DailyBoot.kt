@@ -18,8 +18,32 @@ data class DailyGame(
 
 data class DailyPlan(
     val day: Long,
+    val difficulty: Difficulty,
     val games: List<DailyGame>,
 )
+
+enum class Difficulty(
+    val steps: List<Int>,
+    val levels: List<Level>,
+    val percent: Int,
+    val glitchedDistricts: Int,
+) {
+    WarmBoot(listOf(2, 2, 3, 3, 3), listOf(Level.One, Level.One, Level.Two, Level.Two, Level.Two), 100, 1),
+    Normal(listOf(3, 3, 3, 4, 4), listOf(Level.One, Level.Two, Level.Two, Level.Two, Level.Three), 115, 1),
+    Hard(listOf(3, 3, 4, 4, 5), listOf(Level.Two, Level.Two, Level.Three, Level.Three, Level.Three), 130, 1),
+    Harder(listOf(3, 4, 4, 5, 5), listOf(Level.Two, Level.Three, Level.Three, Level.Three, Level.Three), 140, 2),
+    Brutal(listOf(3, 4, 4, 5, 5), List(5) { Level.Three }, 150, 2),
+    ;
+
+    val maxScore: Int
+        get() = DailyBoot.PERFECT_POINTS * percent / 100
+
+    companion object {
+        private val week = listOf(Brutal, WarmBoot, Normal, Normal, Hard, Hard, Harder)
+
+        fun of(day: Long): Difficulty = week[((day + 4) % 7).toInt()]
+    }
+}
 
 data class DailyResult(
     val outcome: Outcome,
@@ -29,11 +53,9 @@ data class DailyResult(
 object DailyBoot {
     const val GAMES = 5
     const val FIRST_DAY = 20_793L
-    const val MAX_SCORE = 2_500
+    const val PERFECT_POINTS = 2_500
 
     private const val DAY_SEED = 86_400_013L
-    private val clearedForTempo = listOf(0, 0, 4, 4, 8)
-    private val levels = listOf(Level.One, Level.One, Level.One, Level.Two, Level.Two)
 
     val pool: Map<District, List<MicrogameId>> =
         mapOf(
@@ -51,6 +73,7 @@ object DailyBoot {
         pools: Map<District, List<MicrogameId>>,
     ): DailyPlan {
         val random = Random(day * DAY_SEED)
+        val difficulty = Difficulty.of(day)
         val games =
             District.entries.mapIndexed { index, district ->
                 val choices = pools.getValue(district)
@@ -58,17 +81,19 @@ object DailyBoot {
                     id = choices[random.nextInt(choices.size)],
                     district = district,
                     seed = random.nextLong(),
-                    tempo = Tempo.forCleared(clearedForTempo[index]),
-                    level = levels[index],
+                    tempo = Tempo.forParty(difficulty.steps[index]),
+                    level = difficulty.levels[index],
                 )
             }
-        return DailyPlan(day, games)
+        return DailyPlan(day, difficulty, games)
     }
 
     fun score(
         result: DailyResult,
         game: DailyGame,
-    ): Int = Party.score(result.outcome, result.millisLeft, game.tempo.microgameMillis)
+        difficulty: Difficulty,
+    ): Int =
+        (Party.score(result.outcome, result.millisLeft, game.tempo.microgameMillis) * difficulty.percent + 50) / 100
 
     fun total(
         plan: DailyPlan,
@@ -76,6 +101,6 @@ object DailyBoot {
     ): Int =
         plan.games
             .zip(results)
-            .sumOf { (game, result) -> score(result, game) }
-            .coerceAtMost(MAX_SCORE)
+            .sumOf { (game, result) -> score(result, game, plan.difficulty) }
+            .coerceAtMost(plan.difficulty.maxScore)
 }
