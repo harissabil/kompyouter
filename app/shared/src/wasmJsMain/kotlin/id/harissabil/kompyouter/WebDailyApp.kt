@@ -34,7 +34,9 @@ fun WebDailyApp() {
     val loaded = today
     if (loaded != null && fonts.all { it.value != null }) {
         DailyApp(loaded, runs) { results -> runFinished(DailyJson.request(loaded.day, results)) }
-        LaunchedEffect(Unit) { gameReady(DailyJson.games(DailyBoot.plan(loaded.day, portraitPools))) }
+        LaunchedEffect(
+            Unit,
+        ) { gameReady(DailyJson.games(DailyBoot.plan(loaded.day, portraitPools, loaded.brokenDistricts))) }
     }
 }
 

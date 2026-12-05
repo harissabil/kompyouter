@@ -1,5 +1,7 @@
 package id.harissabil.kompyouter.core.daily
 
+import id.harissabil.kompyouter.core.game.District
+import id.harissabil.kompyouter.core.game.GlitchEffect
 import id.harissabil.kompyouter.core.game.Outcome
 import id.harissabil.kompyouter.core.story.Labels
 import kotlinx.serialization.KSerializer
@@ -26,6 +28,22 @@ data class DailyToday(
     val number: Long,
     val players: Int,
     val you: DailyStats,
+    val breaks: List<DailyBreakWire> = emptyList(),
+) {
+    val brokenDistricts: Map<District, GlitchEffect>
+        get() =
+            breaks
+                .mapNotNull { wire ->
+                    val district = District.entries.firstOrNull { it.name == wire.district }
+                    val twist = DailyBoot.twists.firstOrNull { it.name == wire.twist }
+                    if (district != null && twist != null) district to twist else null
+                }.toMap()
+}
+
+@Serializable
+data class DailyBreakWire(
+    val district: String,
+    val twist: String,
 )
 
 @Serializable

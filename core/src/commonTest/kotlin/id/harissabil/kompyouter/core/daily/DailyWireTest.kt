@@ -1,5 +1,7 @@
 package id.harissabil.kompyouter.core.daily
 
+import id.harissabil.kompyouter.core.game.District
+import id.harissabil.kompyouter.core.game.GlitchEffect
 import id.harissabil.kompyouter.core.game.Outcome
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -34,5 +36,15 @@ class DailyWireTest {
     fun theDaysGamesAreSentByName() {
         val plan = DailyBoot.plan(20_800, DailyBoot.pool.mapValues { (_, games) -> games.take(1) })
         assertEquals("""["Bit Flip","Lock It","Firewall","Stack Tower","Missing Piece"]""", DailyJson.games(plan))
+    }
+
+    @Test
+    fun glitchsBreakIsReadAndUnknownTwistsAreDropped() {
+        val today =
+            DailyJson.today(
+                """{"day":20800,"number":8,"players":3,"you":{"streak":0,"best":0,"played":false},""" +
+                    """"breaks":[{"district":"OsDiner","twist":"Mirror"},{"district":"MemoryLane","twist":"Junk"}]}""",
+            )
+        assertEquals(mapOf(District.OsDiner to GlitchEffect.Mirror), today?.brokenDistricts)
     }
 }

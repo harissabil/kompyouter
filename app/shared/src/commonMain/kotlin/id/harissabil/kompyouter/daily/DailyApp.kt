@@ -27,7 +27,7 @@ fun DailyApp(
     val audioOut = rememberAudioOut()
     val player = remember(audioOut) { SoundPlayer(audioOut) { Volumes(effects = 1f, music = 0.8f) } }
     val save = remember { GameSave(MemorySaveStore()) }
-    val plan = remember(today.day) { DailyBoot.plan(today.day, portraitPools) }
+    val plan = remember(today.day) { DailyBoot.plan(today.day, portraitPools, today.brokenDistricts) }
     CompositionLocalProvider(LocalSoundPlayer provides player, LocalGameSave provides save) {
         KompyouterTheme {
             if (runs > 0) {

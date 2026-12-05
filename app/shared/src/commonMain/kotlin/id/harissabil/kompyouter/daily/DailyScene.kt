@@ -82,17 +82,29 @@ fun DailyScene(
                     return@onStage
                 }
                 val play = state.play
-                drawDailyGame(play, viewport.screen, state.playMillis, measurer, type, reduceMotion)
+                val twist = plan.games[state.results.size.coerceAtMost(plan.games.size - 1)].twist
+                drawTwisted(twist, play.elapsedMillis, play.durationMillis, reduceMotion) {
+                    drawDailyGame(play, viewport.screen, state.playMillis, measurer, type, reduceMotion)
+                }
                 drawDailyHud(state.hud, measurer, type)
                 val phase = state.phase
                 if (playing && state.outcome == null) {
                     drawDailyCommand(Labels.command(play), state.playMillis, measurer, type, reduceMotion)
+                    twist?.let {
+                        drawSticker(
+                            measurer,
+                            Labels.Kernel.trick(it),
+                            Sticker(type.display, 30f, Palette.GlitchPink, outline = 8f, shadow = 4f),
+                            Offset(PortraitStage.width / 2, 176f),
+                            rotationDegrees = 4f,
+                        )
+                    }
                     if (showHint && state.results.isEmpty() && play is BitFlipPlay) {
                         drawSticker(
                             measurer,
                             Labels.Daily.BIT_FLIP_HINT,
                             Sticker(type.body, 22f, Palette.Cream, outline = 6f, shadow = 0f),
-                            Offset(PortraitStage.width / 2, 180f),
+                            Offset(PortraitStage.width / 2, if (twist == null) 180f else 216f),
                         )
                     }
                 }

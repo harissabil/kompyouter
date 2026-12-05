@@ -1,6 +1,7 @@
 package id.harissabil.kompyouter.core.daily
 
 import id.harissabil.kompyouter.core.game.District
+import id.harissabil.kompyouter.core.game.GlitchEffect
 import id.harissabil.kompyouter.core.game.Level
 import id.harissabil.kompyouter.core.game.MicrogameId
 import id.harissabil.kompyouter.core.game.Outcome
@@ -14,6 +15,7 @@ data class DailyGame(
     val seed: Long,
     val tempo: Tempo,
     val level: Level,
+    val twist: GlitchEffect? = null,
 )
 
 data class DailyPlan(
@@ -66,23 +68,33 @@ object DailyBoot {
             District.CodeLibrary to listOf(MicrogameId.MissingPiece, MicrogameId.LoopCount),
         )
 
+    val twists = listOf(GlitchEffect.Mirror, GlitchEffect.UpsideDown, GlitchEffect.Blink)
+
+    fun fairBreaks(pools: Map<District, List<MicrogameId>>): Map<District, List<GlitchEffect>> =
+        pools
+            .mapValues { (_, games) -> twists.filter { twist -> games.all(twist::fairOn) } }
+            .filterValues { it.isNotEmpty() }
+
     fun number(day: Long): Long = day - FIRST_DAY + 1
 
     fun plan(
         day: Long,
         pools: Map<District, List<MicrogameId>>,
+        breaks: Map<District, GlitchEffect> = emptyMap(),
     ): DailyPlan {
         val random = Random(day * DAY_SEED)
         val difficulty = Difficulty.of(day)
         val games =
             District.entries.mapIndexed { index, district ->
                 val choices = pools.getValue(district)
+                val id = choices[random.nextInt(choices.size)]
                 DailyGame(
-                    id = choices[random.nextInt(choices.size)],
+                    id = id,
                     district = district,
                     seed = random.nextLong(),
                     tempo = Tempo.forParty(difficulty.steps[index]),
                     level = difficulty.levels[index],
+                    twist = breaks[district]?.takeIf { it in twists && it.fairOn(id) },
                 )
             }
         return DailyPlan(day, difficulty, games)

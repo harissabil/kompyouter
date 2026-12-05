@@ -153,7 +153,8 @@ class DailyHolder(
         mutableState.update { state ->
             val play = state.play
             if (state.phase != DailyPhase.Playing) return@update state
-            val gesture = dailyTap(play, at) ?: return@update state
+            val twist = plan.games[state.results.size].twist
+            val gesture = dailyTap(play, untwisted(twist, at)) ?: return@update state
             state.copy(play = Microgames.handle(play, gesture))
         }
     }

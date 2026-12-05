@@ -195,7 +195,7 @@ fun DrawScope.drawWithEffect(
         GlitchEffect.Blink -> {
             drawScene()
             if (coverBlink && durationMillis > 0L && nowMillis >= GlitchEffect.blinkShowMillis(durationMillis)) {
-                drawBlinkStatic(if (reduceMotion) 0L else nowMillis)
+                drawBlinkStatic(if (reduceMotion) 0L else nowMillis, Size(STAGE_WIDTH, STAGE_HEIGHT))
                 if (blinkFlashMillis in 0L..BLINK_FLASH_MILLIS) {
                     val alpha = (1f - blinkFlashMillis.toFloat() / BLINK_FLASH_MILLIS) * 0.45f
                     drawRect(Palette.KompyLime, Offset.Zero, Size(STAGE_WIDTH, STAGE_HEIGHT), alpha = alpha)
@@ -224,11 +224,14 @@ fun DrawScope.drawWithEffect(
     }
 }
 
-private fun DrawScope.drawBlinkStatic(nowMillis: Long) {
-    drawRect(Palette.Ink, Offset.Zero, Size(STAGE_WIDTH, STAGE_HEIGHT))
+fun DrawScope.drawBlinkStatic(
+    nowMillis: Long,
+    area: Size,
+) {
+    drawRect(Palette.Ink, Offset.Zero, area)
     val frame = (nowMillis / BLINK_STEP_MILLIS).toInt()
-    val cols = (STAGE_WIDTH / BLINK_CELL).toInt()
-    val rows = (STAGE_HEIGHT / BLINK_CELL).toInt()
+    val cols = (area.width / BLINK_CELL).toInt()
+    val rows = (area.height / BLINK_CELL).toInt()
     for (row in 0 until rows) {
         for (col in 0 until cols) {
             val hash = ((col * 73 + row * 151 + frame * 37) and 0x7FFFFFFF) % 11
