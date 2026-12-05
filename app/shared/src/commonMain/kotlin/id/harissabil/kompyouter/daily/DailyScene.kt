@@ -95,7 +95,7 @@ fun DailyScene(
                             measurer,
                             Labels.Kernel.trick(it),
                             Sticker(type.display, 30f, Palette.GlitchPink, outline = 8f, shadow = 4f),
-                            Offset(PortraitStage.width / 2, 176f),
+                            Offset(PortraitStage.width / 2, 160f),
                             rotationDegrees = 4f,
                         )
                     }
