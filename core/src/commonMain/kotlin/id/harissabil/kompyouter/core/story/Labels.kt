@@ -504,13 +504,12 @@ object Labels {
     }
 
     object Daily {
-        const val PRACTICE = "Practice today's games"
-        const val PRACTICE_RUN = "Practice run, not scored"
+        const val FASTER = "Faster!"
+        const val BIT_FLIP_HINT = "Tap the switches to make the number"
 
-        fun rank(
-            rank: Int,
-            players: Int,
-        ): String = "#$rank of $players today"
+        fun done(games: Int): String = "$games of 5 done"
+
+        fun nextUp(district: District): String = "Next up: ${district(district)}"
     }
 
     object Kernel {

@@ -12,39 +12,32 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import id.harissabil.kompyouter.art.drawBitsyIcon
 import id.harissabil.kompyouter.audio.LocalSoundPlayer
 import id.harissabil.kompyouter.audio.SoundId
 import id.harissabil.kompyouter.core.daily.DailyPlan
 import id.harissabil.kompyouter.core.daily.DailyResult
-import id.harissabil.kompyouter.core.daily.DailyRunReceipt
 import id.harissabil.kompyouter.core.game.Gesture
 import id.harissabil.kompyouter.core.game.Outcome
 import id.harissabil.kompyouter.core.microgames.BitFlipPlay
 import id.harissabil.kompyouter.core.story.Labels
 import id.harissabil.kompyouter.input.sceneGestures
 import id.harissabil.kompyouter.microgames.tally
+import id.harissabil.kompyouter.scenes.drawHostIcon
+import id.harissabil.kompyouter.scenes.hostOf
 import id.harissabil.kompyouter.theme.LocalGameType
+import id.harissabil.kompyouter.theme.Palette
 import id.harissabil.kompyouter.theme.StageBox
+import id.harissabil.kompyouter.theme.Sticker
+import id.harissabil.kompyouter.theme.drawSticker
 import id.harissabil.kompyouter.theme.onStage
 import id.harissabil.kompyouter.theme.rememberReduceMotion
-
-sealed interface DailyEnding {
-    data object Sending : DailyEnding
-
-    data object Practice : DailyEnding
-
-    data class Counted(
-        val receipt: DailyRunReceipt,
-    ) : DailyEnding
-}
 
 @Composable
 fun DailyScene(
     plan: DailyPlan,
-    ending: DailyEnding?,
+    showHint: Boolean,
+    runs: Int,
     onFinished: (List<DailyResult>) -> Unit,
-    onPractice: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val holder = viewModel(key = "daily-${plan.day}") { DailyHolder(plan, onFinished) }
@@ -57,12 +50,14 @@ fun DailyScene(
         holder.onFramesStart()
         while (true) withFrameMillis(holder::onFrame)
     }
-    LaunchedEffect(state.game, state.results.size) { sounds.play(SoundId.GameCommand) }
+    LaunchedEffect(runs) { if (runs > 1) holder.onPractice() }
+    val playing = state.phase == DailyPhase.Playing
+    LaunchedEffect(state.results.size, playing) { if (playing) sounds.play(SoundId.GameCommand) }
     LaunchedEffect(state.outcome) {
         state.outcome?.let { sounds.play(if (it == Outcome.Won) SoundId.GameWin else SoundId.GameFail) }
     }
     val good = state.play.tally().good
-    val lastGood = remember(state.game, state.results.size) { intArrayOf(good) }
+    val lastGood = remember(state.results.size) { intArrayOf(good) }
     LaunchedEffect(good) {
         if (good > lastGood[0]) sounds.playVaried(SoundId.GameTick)
         lastGood[0] = good
@@ -74,44 +69,46 @@ fun DailyScene(
                 .sceneGestures(
                     viewport,
                     onGesture = { gesture ->
-                        when {
-                            gesture !is Gesture.Tap -> {
-                                Unit
-                            }
-
-                            state.finished && ending != null && ending != DailyEnding.Sending -> {
-                                holder.onPractice()
-                                onPractice()
-                            }
-
-                            else -> {
-                                holder.onTap(Offset(gesture.at.x, gesture.at.y))
-                            }
-                        }
+                        if (gesture is Gesture.Tap) holder.onTap(Offset(gesture.at.x, gesture.at.y))
                     },
                     onDrag = { _, _ -> },
                 ),
         ) {
             onStage(viewport) {
+                val pause = state.pause
+                if (pause != null) {
+                    drawDailyBetween(pause, viewport.screen, measurer, type, reduceMotion)
+                    drawDailyHud(state.hud, measurer, type)
+                    return@onStage
+                }
                 val play = state.play
                 if (play is BitFlipPlay) drawDailyBitFlip(play.round, viewport.screen, state.playMillis, measurer, type)
                 drawDailyHud(state.hud, measurer, type)
-                val outcome = state.outcome
-                if (outcome == null) {
-                    drawDailyCommand(Labels.command(state.play), state.playMillis, measurer, type, reduceMotion)
+                val phase = state.phase
+                if (playing && state.outcome == null) {
+                    drawDailyCommand(Labels.command(play), state.playMillis, measurer, type, reduceMotion)
+                    if (showHint && state.results.isEmpty() && play is BitFlipPlay) {
+                        drawSticker(
+                            measurer,
+                            Labels.Daily.BIT_FLIP_HINT,
+                            Sticker(type.body, 22f, Palette.Cream, outline = 6f, shadow = 0f),
+                            Offset(PortraitStage.width / 2, 180f),
+                        )
+                    }
                 }
-                val millisLeft = state.play.durationMillis - state.play.elapsedMillis
+                val millisLeft = play.durationMillis - play.elapsedMillis
                 drawDailyFuse(
-                    fuseLeft = if (outcome == null) millisLeft.toFloat() / state.play.durationMillis else 0f,
+                    fuseLeft = if (playing && state.outcome == null) millisLeft.toFloat() / play.durationMillis else 0f,
                     millisLeft = millisLeft,
                     viewport = viewport,
                     reduceMotion = reduceMotion,
-                ) { drawBitsyIcon(it) }
-                if (state.finished) {
-                    ending?.let { drawDailyEnding(it, state.score, viewport.screen, measurer, type) }
-                } else {
-                    outcome?.let { drawDailyResult(it, state.resultMillis, reduceMotion) }
+                ) {
+                    drawHostIcon(
+                        hostOf(plan.games[state.results.size.coerceAtMost(plan.games.size - 1)].district),
+                        it,
+                    )
                 }
+                if (phase is DailyPhase.Result) drawDailyResult(phase.result.outcome, phase.millis, reduceMotion)
             }
         }
     }

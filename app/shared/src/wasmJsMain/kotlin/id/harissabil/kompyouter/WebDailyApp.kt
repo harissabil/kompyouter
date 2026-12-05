@@ -3,14 +3,15 @@ package id.harissabil.kompyouter
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import id.harissabil.kompyouter.core.daily.DailyBoot
 import id.harissabil.kompyouter.core.daily.DailyJson
-import id.harissabil.kompyouter.core.daily.DailyResult
-import id.harissabil.kompyouter.core.daily.DailyRunReceipt
 import id.harissabil.kompyouter.core.daily.DailyToday
 import id.harissabil.kompyouter.daily.DailyApp
+import id.harissabil.kompyouter.daily.portraitPools
 import kompyouter.app.shared.generated.resources.Res
 import kompyouter.app.shared.generated.resources.baloo_2
 import kompyouter.app.shared.generated.resources.lilita_one
@@ -25,30 +26,26 @@ import kotlin.js.Promise
 fun WebDailyApp() {
     val fonts = listOf(preloadFont(Res.font.lilita_one), preloadFont(Res.font.baloo_2), preloadFont(Res.font.vt323))
     var today by remember { mutableStateOf<DailyToday?>(null) }
-    LaunchedEffect(Unit) { today = DailyJson.today(fetchText("/api/today", null)) }
+    var runs by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        onStart { runs += 1 }
+        today = DailyJson.today(todayText().await<JsString>().toString())
+    }
     val loaded = today
     if (loaded != null && fonts.all { it.value != null }) {
-        DailyApp(loaded) { results -> submitRun(loaded.day, results) }
+        DailyApp(loaded, runs) { results -> runFinished(DailyJson.request(loaded.day, results)) }
+        LaunchedEffect(Unit) { gameReady(DailyJson.games(DailyBoot.plan(loaded.day, portraitPools))) }
     }
 }
 
-private suspend fun submitRun(
-    day: Long,
-    results: List<DailyResult>,
-): DailyRunReceipt? = DailyJson.receipt(fetchText("/api/run", DailyJson.request(day, results)))
-
-private suspend fun fetchText(
-    path: String,
-    body: String?,
-): String = fetchPromise(path, body).await<JsString>().toString()
+@OptIn(ExperimentalWasmJsInterop::class)
+private fun todayText(): Promise<JsString> = js("fetch('/api/today').then(response => response.text())")
 
 @OptIn(ExperimentalWasmJsInterop::class)
-private fun fetchPromise(
-    path: String,
-    body: String?,
-): Promise<JsString> =
-    js(
-        "fetch(path, body === null ? {} : " +
-            "{ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body })" +
-            ".then(response => response.text())",
-    )
+private fun runFinished(request: String): Unit = js("window.kompyouterRunFinished(request)")
+
+@OptIn(ExperimentalWasmJsInterop::class)
+private fun gameReady(games: String): Unit = js("window.kompyouterGameReady(games)")
+
+@OptIn(ExperimentalWasmJsInterop::class)
+private fun onStart(start: () -> Unit): Unit = js("window.kompyouterStart = start")

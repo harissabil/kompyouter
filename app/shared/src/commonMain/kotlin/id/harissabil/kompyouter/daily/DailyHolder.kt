@@ -14,29 +14,51 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-private const val RESULT_HOLD_MILLIS = 1_500L
+private const val RESULT_HOLD_MILLIS = 1_000L
+private const val BETWEEN_MILLIS = 1_500L
+
+sealed interface DailyPhase {
+    data object Playing : DailyPhase
+
+    data class Result(
+        val result: DailyResult,
+        val millis: Long,
+    ) : DailyPhase
+
+    data class Between(
+        val millis: Long,
+    ) : DailyPhase
+
+    data object Finished : DailyPhase
+}
 
 data class DailyState(
     val plan: DailyPlan,
-    val game: Int,
     val play: MicrogamePlay<*>,
     val playMillis: Long,
     val results: List<DailyResult>,
-    val resultMillis: Long,
-    val finished: Boolean,
+    val phase: DailyPhase,
 ) {
     val outcome: Outcome?
         get() = Microgames.outcome(play)
 
+    private val shown: List<DailyResult>
+        get() = results + listOfNotNull((phase as? DailyPhase.Result)?.result)
+
     val score: Int
-        get() {
-            val done = plan.games.zip(results).sumOf { (game, result) -> DailyBoot.score(result, game) }
-            val current =
-                outcome?.takeIf { !finished }?.let {
-                    DailyBoot.score(DailyResult(it, play.durationMillis - play.elapsedMillis), plan.games[game])
-                }
-            return done + (current ?: 0)
-        }
+        get() = plan.games.zip(shown).sumOf { (game, result) -> DailyBoot.score(result, game) }
+
+    val pause: DailyBreak?
+        get() =
+            (phase as? DailyPhase.Between)?.let { between ->
+                DailyBreak(
+                    done = results.size,
+                    last = results.last().outcome,
+                    next = plan.games[results.size].district,
+                    faster = plan.games[results.size].tempo != plan.games[results.size - 1].tempo,
+                    beatMillis = between.millis,
+                )
+            }
 
     val hud: DailyHud
         get() =
@@ -44,8 +66,8 @@ data class DailyState(
                 pips =
                     List(DailyBoot.GAMES) { index ->
                         when {
-                            index < results.size -> if (results[index].outcome == Outcome.Won) Pip.Won else Pip.Lost
-                            index == game && !finished -> Pip.Current
+                            index < shown.size -> if (shown[index].outcome == Outcome.Won) Pip.Won else Pip.Lost
+                            index == results.size && phase != DailyPhase.Finished -> Pip.Current
                             else -> Pip.Waiting
                         }
                     },
@@ -58,22 +80,17 @@ class DailyHolder(
     private val onFinished: (List<DailyResult>) -> Unit,
 ) : ViewModel() {
     private var lastFrameMillis: Long? = null
-    private val mutableState = MutableStateFlow(fresh(game = 0, results = emptyList()))
+    private val mutableState = MutableStateFlow(fresh(emptyList()))
     val state: StateFlow<DailyState> = mutableState.asStateFlow()
 
-    private fun fresh(
-        game: Int,
-        results: List<DailyResult>,
-    ): DailyState {
-        val planned = plan.games[game]
+    private fun fresh(results: List<DailyResult>): DailyState {
+        val planned = plan.games[results.size]
         return DailyState(
             plan = plan,
-            game = game,
             play = Microgames.start(planned.id, planned.seed, planned.tempo, planned.level),
             playMillis = 0,
             results = results,
-            resultMillis = 0,
-            finished = false,
+            phase = DailyPhase.Playing,
         )
     }
 
@@ -86,29 +103,45 @@ class DailyHolder(
         lastFrameMillis = frameMillis
         var finished: List<DailyResult>? = null
         mutableState.update { state ->
-            val outcome = state.outcome
-            when {
-                state.finished -> {
+            when (val phase = state.phase) {
+                DailyPhase.Finished -> {
                     state
                 }
 
-                outcome == null -> {
-                    val playMillis = state.playMillis + elapsed
-                    state.copy(play = Microgames.tick(state.play, playMillis), playMillis = playMillis)
-                }
-
-                state.resultMillis + elapsed < RESULT_HOLD_MILLIS -> {
-                    state.copy(resultMillis = state.resultMillis + elapsed)
-                }
-
-                else -> {
-                    val results =
-                        state.results + DailyResult(outcome, state.play.durationMillis - state.play.elapsedMillis)
-                    if (results.size == DailyBoot.GAMES) {
-                        finished = results
-                        state.copy(results = results, finished = true)
+                DailyPhase.Playing -> {
+                    val outcome = state.outcome
+                    if (outcome == null) {
+                        val playMillis = state.playMillis + elapsed
+                        state.copy(play = Microgames.tick(state.play, playMillis), playMillis = playMillis)
                     } else {
-                        fresh(game = state.game + 1, results = results)
+                        val result = DailyResult(outcome, state.play.durationMillis - state.play.elapsedMillis)
+                        state.copy(phase = DailyPhase.Result(result, 0))
+                    }
+                }
+
+                is DailyPhase.Result -> {
+                    val results = state.results + phase.result
+                    when {
+                        phase.millis + elapsed < RESULT_HOLD_MILLIS -> {
+                            state.copy(phase = phase.copy(millis = phase.millis + elapsed))
+                        }
+
+                        results.size == DailyBoot.GAMES -> {
+                            finished = results
+                            state.copy(results = results, phase = DailyPhase.Finished)
+                        }
+
+                        else -> {
+                            state.copy(results = results, phase = DailyPhase.Between(0))
+                        }
+                    }
+                }
+
+                is DailyPhase.Between -> {
+                    if (phase.millis + elapsed < BETWEEN_MILLIS) {
+                        state.copy(phase = DailyPhase.Between(phase.millis + elapsed))
+                    } else {
+                        fresh(state.results)
                     }
                 }
             }
@@ -119,13 +152,13 @@ class DailyHolder(
     fun onTap(at: Offset) {
         mutableState.update { state ->
             val play = state.play
-            if (state.finished || state.outcome != null || play !is BitFlipPlay) return@update state
+            if (state.phase != DailyPhase.Playing || play !is BitFlipPlay) return@update state
             val gesture = dailyBitFlipTap(play.round, at) ?: return@update state
             state.copy(play = Microgames.handle(play, gesture))
         }
     }
 
     fun onPractice() {
-        mutableState.update { fresh(game = 0, results = emptyList()) }
+        mutableState.update { fresh(emptyList()) }
     }
 }

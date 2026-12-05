@@ -16,21 +16,23 @@ class DailyWireTest {
     }
 
     @Test
-    fun theServersTodayAndReceiptAreRead() {
+    fun theServersTodayIsRead() {
         val today =
             DailyJson.today(
-                """{"day":20800,"number":8,"players":3,"you":{"streak":2,"best":900,"played":false,"score":null,"rank":null,"marks":null},"extra":1}""",
+                """{"day":20800,"number":8,"players":3,"you":{"streak":2,"best":900,"played":false,"fresh":true,"score":null,"rank":null,"marks":null},"extra":1}""",
             )
-        assertEquals(DailyToday(20_800, 8, 3, DailyStats(streak = 2, best = 900, played = false)), today)
-        assertEquals(
-            DailyRunReceipt(counted = true, score = 1_840, rank = 1, players = 4, streak = 3, best = 1_840),
-            DailyJson.receipt("""{"counted":true,"score":1840,"rank":1,"players":4,"streak":3,"best":1840}"""),
-        )
+        assertEquals(DailyToday(20_800, 8, 3, DailyStats(streak = 2, best = 900, played = false, fresh = true)), today)
     }
 
     @Test
     fun brokenServerTextIsRejected() {
         assertNull(DailyJson.today("not json"))
-        assertNull(DailyJson.receipt("""{"error":"server error","status":500}"""))
+        assertNull(DailyJson.today("""{"error":"server error","status":500}"""))
+    }
+
+    @Test
+    fun theDaysGamesAreSentByName() {
+        val plan = DailyBoot.plan(20_800, DailyBoot.pool.mapValues { (_, games) -> games.take(1) })
+        assertEquals("""["Bit Flip","Lock It","Firewall","Stack Tower","Missing Piece"]""", DailyJson.games(plan))
     }
 }

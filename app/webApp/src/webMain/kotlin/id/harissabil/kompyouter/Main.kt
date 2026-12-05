@@ -7,8 +7,10 @@ import id.harissabil.kompyouter.core.game.StartPoints
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
     val start = if (DEV_OPTIONS) startFromUrl()?.let(StartPoints::parse) else null
-    ComposeViewport {
-        if (dailyMode()) WebDailyApp() else WebApp(start)
+    if (dailyMode()) {
+        ComposeViewport("compose") { WebDailyApp() }
+    } else {
+        ComposeViewport { WebApp(start) }
     }
 }
 
