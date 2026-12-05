@@ -68,24 +68,20 @@ fun DrawScope.drawDailyClockTick(
         val y = round.pulseY(arrival)
         if (index >= round.hits && y in WIRE_TOP..WIRE_BOTTOM) drawPulse(y)
     }
-    drawSticker(
-        measurer,
-        Labels.Art.TAP_ON_THE_GATE,
-        Sticker(type.terminal, 30f, Palette.WallCap, outline = 0f, shadow = 0f),
-        Offset(
-            WIRE_X,
-            GATE_Y + 100f,
-        ),
-    )
+    val hint = Sticker(type.terminal, 28f, Palette.WallCap, outline = 0f, shadow = 0f)
+    val words = Labels.Art.TAP_ON_THE_GATE.split(' ')
+    val half = (words.size + 1) / 2
+    drawSticker(measurer, words.take(half).joinToString(" "), hint, Offset(WIRE_X, 732f))
+    drawSticker(measurer, words.drop(half).joinToString(" "), hint, Offset(WIRE_X, 762f))
     drawSticker(
         measurer,
         Labels.Art.BEATS,
         Sticker(type.terminal, 28f, Palette.WallCap, outline = 0f, shadow = 0f),
-        Offset(320f, 210f),
+        Offset(345f, 210f),
     )
     repeat(ClockTick.PULSES) { index ->
         inkCircle(
-            320f + (index - 1) * 40f,
+            345f + (index - 1) * 38f,
             250f,
             14f,
             if (index <
