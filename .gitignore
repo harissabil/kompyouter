@@ -302,12 +302,6 @@ obj/
 
 !/gradle/wrapper/gradle-wrapper.jar
 
-# Claude Code local/personal files
-.claude/
-CLAUDE.local.md
-docs/
-Claude outputs/
-
 # End of https://www.toptal.com/developers/gitignore/api/android,kotlin,java,jetbrains,androidstudio
 
 # Kotlin compiler metadata
