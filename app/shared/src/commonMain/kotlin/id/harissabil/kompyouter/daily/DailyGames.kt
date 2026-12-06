@@ -32,6 +32,7 @@ import id.harissabil.kompyouter.core.microgames.StackTowerPlay
 import id.harissabil.kompyouter.core.microgames.SweepPlay
 import id.harissabil.kompyouter.core.microgames.TrafficJamPlay
 import id.harissabil.kompyouter.core.microgames.UntanglePlay
+import id.harissabil.kompyouter.microgames.Drag
 import id.harissabil.kompyouter.theme.GameType
 
 val portraitGames =
@@ -47,6 +48,9 @@ val portraitGames =
         MicrogameId.Interrupt,
         MicrogameId.CoreJuggle,
         MicrogameId.Untangle,
+        MicrogameId.PacketRush,
+        MicrogameId.LostPacket,
+        MicrogameId.NameLookup,
     )
 
 fun DrawScope.drawDailyGame(
@@ -56,6 +60,7 @@ fun DrawScope.drawDailyGame(
     measurer: TextMeasurer,
     type: GameType,
     reduceMotion: Boolean,
+    drag: Drag?,
 ) {
     when (play) {
         is BitFlipPlay -> drawDailyBitFlip(play.round, screen, idleMillis, measurer, type)
@@ -80,11 +85,14 @@ fun DrawScope.drawDailyGame(
 
         is UntanglePlay -> drawDailyUntangle(play.round, screen, idleMillis, measurer, type)
 
+        is PacketRushPlay -> drawDailyPacketRush(play.round, screen, idleMillis, reduceMotion)
+
+        is LostPacketPlay -> drawDailyLostPacket(play.round, screen, measurer, type)
+
+        is NameLookupPlay -> drawDailyNameLookup(play.round, screen, drag, measurer, type)
+
         is FullAdderPlay,
         is DinnerRushPlay,
-        is PacketRushPlay,
-        is LostPacketPlay,
-        is NameLookupPlay,
         is TrafficJamPlay,
         is SweepPlay,
         is CacheCatchPlay,
@@ -125,10 +133,11 @@ fun dailyTap(
 
         is UntanglePlay -> dailyUntangleTap(play.round, at)
 
+        is LostPacketPlay -> dailyLostPacketTap(play.round, at)
+
         is FullAdderPlay,
         is DinnerRushPlay,
         is PacketRushPlay,
-        is LostPacketPlay,
         is NameLookupPlay,
         is TrafficJamPlay,
         is SweepPlay,
@@ -140,4 +149,49 @@ fun dailyTap(
         is LoopCountPlay,
         is InfiniteLoopPlay,
         -> null
+    }
+
+fun dailySwipe(
+    play: MicrogamePlay<*>,
+    from: Offset,
+    to: Offset,
+): Gesture? =
+    when (play) {
+        is PacketRushPlay -> dailyPacketRushSwipe(play.round, from, to)
+
+        is NameLookupPlay -> dailyNameLookupSwipe(play.round, from, to)
+
+        is BitFlipPlay,
+        is GateKeeperPlay,
+        is ClockTickPlay,
+        is PixelMixPlay,
+        is FullAdderPlay,
+        is CoreJugglePlay,
+        is LockItPlay,
+        is InterruptPlay,
+        is UntanglePlay,
+        is DinnerRushPlay,
+        is FirewallPlay,
+        is LostPacketPlay,
+        is TrafficJamPlay,
+        is SweepPlay,
+        is CacheCatchPlay,
+        is DefragPlay,
+        is StackTowerPlay,
+        is MemoryLeakPlay,
+        is SameListPlay,
+        is FindTheBugPlay,
+        is LoopCountPlay,
+        is MissingPiecePlay,
+        is InfiniteLoopPlay,
+        -> null
+    }
+
+fun dailyInput(
+    play: MicrogamePlay<*>,
+    gesture: Gesture,
+): Gesture? =
+    when (gesture) {
+        is Gesture.Tap -> dailyTap(play, Offset(gesture.at.x, gesture.at.y))
+        is Gesture.Swipe -> dailySwipe(play, Offset(gesture.from.x, gesture.from.y), Offset(gesture.to.x, gesture.to.y))
     }

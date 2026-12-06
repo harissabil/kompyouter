@@ -69,7 +69,7 @@ private fun DrawScope.drawPier() {
     inkRect(80f, 380f, 1120f, 40f, Palette.Pier, 7f, radius = 8f)
 }
 
-private fun DrawScope.drawNumberedLetter(
+fun DrawScope.drawNumberedLetter(
     number: Int,
     center: Offset,
     tilt: Float,
@@ -86,7 +86,7 @@ private fun DrawScope.drawNumberedLetter(
     )
 }
 
-private fun DrawScope.drawGap(
+fun DrawScope.drawGap(
     center: Offset,
     measurer: TextMeasurer,
     type: GameType,
@@ -113,7 +113,7 @@ private fun DrawScope.drawGap(
     )
 }
 
-private fun DrawScope.drawNumberButton(
+fun DrawScope.drawNumberButton(
     round: LostPacketRound,
     button: NumberButton,
     tilt: Float,

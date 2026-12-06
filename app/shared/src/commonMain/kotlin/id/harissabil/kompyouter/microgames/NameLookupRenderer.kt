@@ -119,7 +119,7 @@ private fun DrawScope.drawPhonebook(
     drawRect(Palette.Ink, Offset(864f, 230f), Size(4f, 340f))
 }
 
-private fun DrawScope.drawCard(
+fun DrawScope.drawCard(
     target: String,
     center: Offset,
     size: Float,

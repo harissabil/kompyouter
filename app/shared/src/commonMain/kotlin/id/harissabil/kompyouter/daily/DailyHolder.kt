@@ -1,10 +1,10 @@
 package id.harissabil.kompyouter.daily
 
-import androidx.compose.ui.geometry.Offset
 import androidx.lifecycle.ViewModel
 import id.harissabil.kompyouter.core.daily.DailyBoot
 import id.harissabil.kompyouter.core.daily.DailyPlan
 import id.harissabil.kompyouter.core.daily.DailyResult
+import id.harissabil.kompyouter.core.game.Gesture
 import id.harissabil.kompyouter.core.game.Outcome
 import id.harissabil.kompyouter.core.microgames.MicrogamePlay
 import id.harissabil.kompyouter.core.microgames.Microgames
@@ -149,13 +149,13 @@ class DailyHolder(
         finished?.let(onFinished)
     }
 
-    fun onTap(at: Offset) {
+    fun onGesture(gesture: Gesture) {
         mutableState.update { state ->
             val play = state.play
             if (state.phase != DailyPhase.Playing) return@update state
             val twist = plan.games[state.results.size].twist
-            val gesture = dailyTap(play, untwisted(twist, at)) ?: return@update state
-            state.copy(play = Microgames.handle(play, gesture))
+            val mapped = dailyInput(play, untwisted(twist, gesture)) ?: return@update state
+            state.copy(play = Microgames.handle(play, mapped))
         }
     }
 

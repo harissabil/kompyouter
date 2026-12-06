@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -21,6 +23,7 @@ import id.harissabil.kompyouter.core.game.Outcome
 import id.harissabil.kompyouter.core.microgames.BitFlipPlay
 import id.harissabil.kompyouter.core.story.Labels
 import id.harissabil.kompyouter.input.sceneGestures
+import id.harissabil.kompyouter.microgames.Drag
 import id.harissabil.kompyouter.microgames.tally
 import id.harissabil.kompyouter.scenes.drawHostIcon
 import id.harissabil.kompyouter.scenes.hostOf
@@ -43,6 +46,7 @@ fun DailyScene(
     val holder = viewModel(key = "daily-${plan.day}") { DailyHolder(plan, onFinished) }
     val state by holder.state.collectAsStateWithLifecycle()
     val sounds = LocalSoundPlayer.current
+    var drag by remember { mutableStateOf<Drag?>(null) }
     val measurer = rememberTextMeasurer()
     val type = LocalGameType.current
     val reduceMotion = rememberReduceMotion()
@@ -68,10 +72,8 @@ fun DailyScene(
                 .fillMaxSize()
                 .sceneGestures(
                     viewport,
-                    onGesture = { gesture ->
-                        if (gesture is Gesture.Tap) holder.onTap(Offset(gesture.at.x, gesture.at.y))
-                    },
-                    onDrag = { _, _ -> },
+                    onGesture = holder::onGesture,
+                    onDrag = { from, at -> drag = at?.let { Drag(from, it) } },
                 ),
         ) {
             onStage(viewport) {
@@ -84,7 +86,8 @@ fun DailyScene(
                 val play = state.play
                 val twist = plan.games[state.results.size.coerceAtMost(plan.games.size - 1)].twist
                 drawTwisted(twist, play.elapsedMillis, play.durationMillis, reduceMotion) {
-                    drawDailyGame(play, viewport.screen, state.playMillis, measurer, type, reduceMotion)
+                    val held = drag?.let { Drag(untwisted(twist, it.from), untwisted(twist, it.at)) }
+                    drawDailyGame(play, viewport.screen, state.playMillis, measurer, type, reduceMotion, held)
                 }
                 drawDailyHud(state.hud, measurer, type)
                 val phase = state.phase

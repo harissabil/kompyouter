@@ -128,7 +128,7 @@ private fun DrawScope.drawRoute(house: House) {
     inkLine(route, Ink.HEAVY, Palette.Cream, dashes = floatArrayOf(4f, 22f))
 }
 
-private fun DrawScope.drawHouse(
+fun DrawScope.drawHouse(
     house: House,
     arrival: Packet.Delivered?,
     effectsMillis: Long,
