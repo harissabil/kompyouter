@@ -59,6 +59,13 @@ object DailyBoot {
     const val PERFECT_POINTS = 2_500
 
     private const val DAY_SEED = 86_400_013L
+    private const val WEDNESDAY = 3
+    private const val WEEK = 7
+
+    fun featured(day: Long): District? =
+        District.entries
+            .takeIf { ((day + 4) % WEEK).toInt() == WEDNESDAY }
+            ?.let { it[((day / WEEK) % it.size).toInt()] }
 
     val pool: Map<District, List<MicrogameId>> =
         Microgames.plans.mapValues { (_, plan) -> plan.games }
@@ -83,14 +90,18 @@ object DailyBoot {
     ): DailyPlan {
         val random = Random(day * DAY_SEED)
         val difficulty = Difficulty.of(day)
+        val featured = featured(day)
+        val featuredGames = featured?.let { pools.getValue(it).shuffled(random) }
         val games =
-            District.entries.mapIndexed { index, district ->
+            List(GAMES) { index ->
+                val district = featured ?: District.entries[index]
                 val twist = breaks[district]?.takeIf { it in twists }
-                val choices =
-                    pools.getValue(district).let { all ->
-                        all.filter { twist?.fairOn(it) == true }.ifEmpty { all }
-                    }
-                val id = choices[random.nextInt(choices.size)]
+                val id =
+                    featuredGames?.let { it[index % it.size] }
+                        ?: pools.getValue(district).let { all ->
+                            val choices = all.filter { twist?.fairOn(it) == true }.ifEmpty { all }
+                            choices[random.nextInt(choices.size)]
+                        }
                 DailyGame(
                     id = id,
                     district = district,

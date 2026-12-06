@@ -51,6 +51,7 @@ enum class Pip { Waiting, Current, Won, Lost }
 
 data class DailyHud(
     val pips: List<Pip>,
+    val districts: List<District>,
     val score: Int,
 )
 
@@ -86,7 +87,7 @@ fun DrawScope.drawDailyHud(
             }
 
             Pip.Won -> {
-                val district = District.entries[index]
+                val district = hud.districts[index]
                 inkCircle(center.x, center.y, radius - 2f, districtFill(district), 4f)
                 translate(center.x, center.y) { inkLine(pipTick, PIP_MARK_STROKE, districtText(district)) }
             }

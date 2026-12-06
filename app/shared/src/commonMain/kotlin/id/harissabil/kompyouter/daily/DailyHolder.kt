@@ -74,6 +74,7 @@ data class DailyState(
                             else -> Pip.Waiting
                         }
                     },
+                districts = plan.games.map { it.district },
                 score = score,
             )
 }

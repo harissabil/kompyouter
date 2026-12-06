@@ -6,6 +6,7 @@ import id.harissabil.kompyouter.core.game.Outcome
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 const val SUNDAY = 20_793L
@@ -27,10 +28,40 @@ class DailyBootTest {
 
     @Test
     fun oneGamePerDistrictInDistrictOrderFromItsPool() {
-        (0L until 30L).forEach { offset ->
+        (0L until 30L).filter { DailyBoot.featured(day + it) == null }.forEach { offset ->
             val plan = DailyBoot.plan(day + offset, DailyBoot.pool)
             assertEquals(District.entries, plan.games.map { it.district })
             plan.games.forEach { assertTrue(it.id in DailyBoot.pool.getValue(it.district), "$offset ${it.id}") }
+        }
+    }
+
+    @Test
+    fun wednesdayIsDistrictDayRotatingThroughEveryDistrict() {
+        val wednesday = SUNDAY + 3
+        assertEquals(
+            listOf(null, null, null, District.SiliconStreet, null, null, null),
+            (0L until 7L).map { DailyBoot.featured(SUNDAY + it) },
+        )
+        assertEquals(
+            District.entries.toSet(),
+            (0L until 5L).mapNotNull { DailyBoot.featured(wednesday + it * 7) }.toSet(),
+        )
+    }
+
+    @Test
+    fun districtDayPlaysEveryGameOfItsDistrictWithOneRepeatOnANewSeed() {
+        (0L until 5L).map { SUNDAY + 3 + it * 7 }.forEach { wednesday ->
+            val district = assertNotNull(DailyBoot.featured(wednesday))
+            val plan = DailyBoot.plan(wednesday, DailyBoot.pool)
+            assertEquals(List(DailyBoot.GAMES) { district }, plan.games.map { it.district })
+            assertEquals(DailyBoot.pool.getValue(district).toSet(), plan.games.map { it.id }.toSet())
+            assertEquals(
+                DailyBoot.GAMES,
+                plan.games
+                    .map { it.seed }
+                    .toSet()
+                    .size,
+            )
         }
     }
 
