@@ -87,7 +87,7 @@ class DailyHolder(
         val planned = plan.games[results.size]
         return DailyState(
             plan = plan,
-            play = Microgames.start(planned.id, planned.seed, planned.tempo, planned.level),
+            play = portraitStart(Microgames.start(planned.id, planned.seed, planned.tempo, planned.level)),
             playMillis = 0,
             results = results,
             phase = DailyPhase.Playing,

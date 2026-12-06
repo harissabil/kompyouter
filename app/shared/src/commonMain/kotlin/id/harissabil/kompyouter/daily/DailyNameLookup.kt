@@ -7,6 +7,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.font.FontWeight
 import id.harissabil.kompyouter.core.game.Gesture
 import id.harissabil.kompyouter.core.game.ScenePoint
 import id.harissabil.kompyouter.core.microgames.network.NameLookup
@@ -26,14 +27,23 @@ import id.harissabil.kompyouter.theme.measureSticker
 import id.harissabil.kompyouter.theme.svgPath
 import kotlin.math.abs
 
-private val cardCenter = Offset(220f, 245f)
+private val cardCenter = Offset(220f, 210f)
 private const val CARD_SIZE = 0.85f
 private const val BOOK_LEFT = 24f
 private const val BOOK_RIGHT = 416f
-private const val FIRST_ROW_Y = 430f
-private const val ROW_STEP = 82f
-private const val ROW_HALF = 36f
-private val hint = svgPath("M220 330 V375")
+private const val BOOK_TOP = 340f
+private const val FIRST_ROW_Y = 428f
+private const val ROW_STEP = 92f
+private const val ROW_HALF = 42f
+private const val NAME_SIZE = 38f
+private const val ADDRESS_SIZE = 28f
+private const val CARD_NAME_SIZE = 52f
+private val hint = svgPath("M220 292 V330")
+
+private fun nameSticker(
+    type: GameType,
+    size: Float,
+): Sticker = Sticker(type.body, size, Palette.Ink, outline = 0f, shadow = 0f, weight = FontWeight.ExtraBold)
 
 private fun rowY(index: Int): Float = FIRST_ROW_Y + index * ROW_STEP
 
@@ -59,22 +69,23 @@ fun DrawScope.drawDailyNameLookup(
     val bottom = rowY(round.rows.size - 1) + ROW_HALF + 16f
     drawRoundRect(
         Palette.Ink,
-        Offset(BOOK_LEFT - 12f, 380f),
-        Size(BOOK_RIGHT - BOOK_LEFT + 24f, bottom - 372f),
+        Offset(BOOK_LEFT - 12f, BOOK_TOP + 8f),
+        Size(BOOK_RIGHT - BOOK_LEFT + 24f, bottom - BOOK_TOP),
         CornerRadius(20f),
     )
-    inkRect(BOOK_LEFT - 12f, 372f, BOOK_RIGHT - BOOK_LEFT + 24f, bottom - 372f, Palette.Brick, 8f, radius = 20f)
-    inkRect(BOOK_LEFT, 384f, BOOK_RIGHT - BOOK_LEFT, bottom - 396f, Palette.Cream, 5f, radius = 8f)
+    inkRect(BOOK_LEFT - 12f, BOOK_TOP, BOOK_RIGHT - BOOK_LEFT + 24f, bottom - BOOK_TOP, Palette.Brick, 8f, radius = 20f)
+    inkRect(BOOK_LEFT, BOOK_TOP + 12f, BOOK_RIGHT - BOOK_LEFT, bottom - BOOK_TOP - 24f, Palette.Cream, 5f, radius = 8f)
     val header = Sticker(type.display, 24f, Palette.Ink, outline = 0f, shadow = 0f)
-    drawSticker(measurer, Labels.Stage.NAME, header, Offset(BOOK_LEFT + 70f, 404f))
-    drawSticker(measurer, Labels.Stage.ADDRESS, header, Offset(BOOK_RIGHT - 70f, 404f))
-    val entry = Sticker(type.terminal, 32f, Palette.Ink, outline = 0f, shadow = 0f)
+    drawSticker(measurer, Labels.Stage.NAME, header, Offset(BOOK_LEFT + 70f, BOOK_TOP + 32f))
+    drawSticker(measurer, Labels.Stage.ADDRESS, header, Offset(BOOK_RIGHT - 70f, BOOK_TOP + 32f))
+    val entry = nameSticker(type, NAME_SIZE)
+    val address = Sticker(type.body, ADDRESS_SIZE, Palette.Deck, outline = 0f, shadow = 0f, weight = FontWeight.Bold)
     round.rows.forEachIndexed { index, row ->
         drawRow(round, row, rowY(index), index == hovered)
-        val name = measureSticker(measurer, row.name, entry).width
-        drawSticker(measurer, row.name, entry, Offset(BOOK_LEFT + 14f + name / 2, rowY(index) + 6f))
-        val address = measureSticker(measurer, row.address, entry).width
-        drawSticker(measurer, row.address, entry, Offset(BOOK_RIGHT - 14f - address / 2, rowY(index) + 6f))
+        val nameWidth = measureSticker(measurer, row.name, entry).width
+        drawSticker(measurer, row.name, entry, Offset(BOOK_LEFT + 14f + nameWidth / 2, rowY(index)))
+        val addressWidth = measureSticker(measurer, row.address, address).width
+        drawSticker(measurer, row.address, address, Offset(BOOK_RIGHT - 14f - addressWidth / 2, rowY(index)))
     }
     val chosen = round.chosen?.let { round.rows.indexOf(it) }
     val center =
@@ -83,7 +94,15 @@ fun DrawScope.drawDailyNameLookup(
             chosen != null -> Offset(PortraitStage.width / 2f, rowY(chosen) - 60f)
             else -> cardCenter
         }
-    drawCard(round.target, center, if (chosen != null) 0.6f else CARD_SIZE, lifted = dragging != null, measurer, type)
+    drawCard(
+        round.target,
+        center,
+        if (chosen != null) 0.6f else CARD_SIZE,
+        lifted = dragging != null,
+        measurer,
+        type,
+        nameSticker(type, CARD_NAME_SIZE),
+    )
 }
 
 private fun DrawScope.drawRow(

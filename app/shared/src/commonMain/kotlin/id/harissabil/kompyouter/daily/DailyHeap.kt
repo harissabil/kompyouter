@@ -1,10 +1,8 @@
 package id.harissabil.kompyouter.daily
 
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextMeasurer
 import id.harissabil.kompyouter.core.game.ScenePoint
 import id.harissabil.kompyouter.core.microgames.memory.Heap
@@ -21,17 +19,47 @@ const val HEAP_BOX_HALF_WIDTH = 58f
 const val HEAP_BOX_HALF_HEIGHT = 28f
 private const val GAP = 8f
 private const val HEAD = 14f
+private const val PAIR_OFFSET = 9f
+private const val CROSSING_COST = 10_000f
+private val slotX = listOf(85f, 220f, 355f)
+private val layerY = listOf(340f, 500f, 660f)
+private val rootSeat = ScenePoint(PortraitStage.width / 2f, 200f)
 
-fun portraitSeat(
-    landscape: ScenePoint,
-    root: ScenePoint,
+private fun arrangements(count: Int): List<List<Float>> =
+    if (count == 0) {
+        listOf(emptyList())
+    } else {
+        arrangements(count - 1).flatMap { picked -> slotX.filter { it !in picked }.map { picked + it } }
+    }
+
+fun portraitSeats(
+    heap: Heap,
     columns: List<Float>,
-    rows: List<Float>,
-): ScenePoint {
-    if (landscape == root) return ScenePoint(PortraitStage.width / 2f, 200f)
-    val column = columns.indices.minBy { abs(columns[it] - landscape.x) }
-    val row = rows.indices.minBy { abs(rows[it] - landscape.y) }
-    return ScenePoint(listOf(85f, 220f, 355f)[row], listOf(340f, 500f, 660f)[column])
+): List<ScenePoint> {
+    val depth =
+        heap.boxes.mapIndexed { index, box ->
+            if (index == Heap.ROOT) -1 else columns.indices.minBy { abs(columns[it] - box.center.x) }
+        }
+    val layouts =
+        columns.indices.fold(listOf(mapOf(Heap.ROOT to rootSeat.x))) { partial, layer ->
+            val members = heap.boxes.indices.filter { depth[it] == layer }
+            partial.flatMap { seats -> arrangements(members.size).map { slots -> seats + members.zip(slots) } }
+        }
+    val edges = heap.pointers.map { if (depth[it.from] < depth[it.to]) it.from to it.to else it.to to it.from }
+    val best =
+        layouts.minBy { x ->
+            edges.sumOf { (upper, lower) ->
+                edges.count { (otherUpper, otherLower) ->
+                    depth[upper] == depth[otherUpper] &&
+                        depth[lower] == depth[otherLower] &&
+                        (x.getValue(upper) - x.getValue(otherUpper)) * (x.getValue(lower) - x.getValue(otherLower)) < 0f
+                }
+            } * CROSSING_COST +
+                edges.sumOf { (upper, lower) -> abs(x.getValue(upper) - x.getValue(lower)).toDouble() }.toFloat()
+        }
+    return heap.boxes.indices.map { index ->
+        if (index == Heap.ROOT) rootSeat else ScenePoint(best.getValue(index), layerY[depth[index]])
+    }
 }
 
 fun DrawScope.drawPortraitHeap(
@@ -63,33 +91,25 @@ fun DrawScope.drawPortraitHeap(
     }
 }
 
+private fun edgeDistance(unit: Offset): Float =
+    minOf(
+        HEAP_BOX_HALF_WIDTH / abs(unit.x),
+        HEAP_BOX_HALF_HEIGHT / abs(unit.y),
+    )
+
 private fun DrawScope.drawPortraitArrow(
     from: Offset,
     to: Offset,
     paired: Boolean,
     alpha: Float,
 ) {
-    val sameRow = abs(to.y - from.y) < HEAP_BOX_HALF_HEIGHT
-    val bend = if (paired) 18f else 0f
-    val start: Offset
-    val end: Offset
-    if (sameRow) {
-        val direction = if (to.x > from.x) 1f else -1f
-        start = Offset(from.x + direction * HEAP_BOX_HALF_WIDTH, from.y - bend)
-        end = Offset(to.x - direction * (HEAP_BOX_HALF_WIDTH + GAP), to.y - bend)
-    } else {
-        val direction = if (to.y > from.y) 1f else -1f
-        start = Offset(from.x + bend, from.y + direction * HEAP_BOX_HALF_HEIGHT)
-        end = Offset(to.x + bend, to.y - direction * (HEAP_BOX_HALF_HEIGHT + GAP))
-    }
-    val control = Offset((start.x + end.x) / 2f + bend, (start.y + end.y) / 2f)
-    val path =
-        Path().apply {
-            moveTo(start.x, start.y)
-            quadraticTo(control.x, control.y, end.x, end.y)
-        }
-    drawPath(path, Palette.White, alpha = alpha, style = Stroke(5f, cap = StrokeCap.Round))
-    val angle = atan2(end.y - control.y, end.x - control.x)
+    val along = to - from
+    val unit = along / along.getDistance()
+    val side = if (paired) Offset(-unit.y, unit.x) * PAIR_OFFSET else Offset.Zero
+    val start = from + unit * edgeDistance(unit) + side
+    val end = to - unit * (edgeDistance(unit) + GAP) + side
+    drawLine(Palette.White, start, end, strokeWidth = 5f, cap = StrokeCap.Round, alpha = alpha)
+    val angle = atan2(unit.y, unit.x)
     listOf(angle - 0.5f, angle + 0.5f).forEach {
         drawLine(
             Palette.White,

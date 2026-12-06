@@ -5,7 +5,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.text.TextMeasurer
 import id.harissabil.kompyouter.core.game.Gesture
-import id.harissabil.kompyouter.core.game.ScenePoint
 import id.harissabil.kompyouter.core.microgames.memory.Heap
 import id.harissabil.kompyouter.core.microgames.memory.Sweep
 import id.harissabil.kompyouter.core.microgames.memory.SweepRound
@@ -22,9 +21,8 @@ import kotlin.math.abs
 
 private const val TOUCH_MARGIN = 12f
 
-private fun seat(landscape: ScenePoint): ScenePoint = portraitSeat(landscape, Sweep.root, Sweep.columnX, Sweep.rowY)
-
-private fun Heap.portrait(): Heap = copy(boxes = boxes.map { it.copy(center = seat(it.center)) })
+private fun Heap.portrait(): Heap =
+    copy(boxes = boxes.zip(portraitSeats(this, Sweep.columnX)) { box, seat -> box.copy(center = seat) })
 
 fun DrawScope.drawDailySweep(
     round: SweepRound,
@@ -70,11 +68,13 @@ fun DrawScope.drawDailySweep(
 fun dailySweepTap(
     round: SweepRound,
     at: Offset,
-): Gesture? =
-    round.heap.boxes.indices
+): Gesture? {
+    val seats = portraitSeats(round.heap, Sweep.columnX)
+    return round.heap.boxes.indices
         .firstOrNull { index ->
-            val center = seat(round.heap.boxes[index].center)
+            val center = seats[index]
             index != Heap.ROOT &&
                 abs(center.x - at.x) < HEAP_BOX_HALF_WIDTH + TOUCH_MARGIN &&
                 abs(center.y - at.y) < HEAP_BOX_HALF_HEIGHT + TOUCH_MARGIN
         }?.let { Gesture.Tap(round.heap.boxes[it].center) }
+}

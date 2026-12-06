@@ -56,4 +56,14 @@ class NameLookupTest {
         assertEquals(NameLookup.start(9, slowest, Level.Three), NameLookup.start(9, slowest, Level.Three))
         assertNotEquals(NameLookup.start(9, slowest, Level.One), NameLookup.start(13, slowest, Level.One))
     }
+
+    @Test
+    fun noTwoRowsShareAName() {
+        Level.entries.forEach { level ->
+            (0L until 200L).forEach { seed ->
+                val names = NameLookup.start(seed, slowest, level).rows.map { it.name }
+                assertEquals(names.size, names.toSet().size, "seed $seed at $level")
+            }
+        }
+    }
 }

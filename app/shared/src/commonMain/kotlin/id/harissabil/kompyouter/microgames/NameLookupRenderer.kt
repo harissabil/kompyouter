@@ -61,7 +61,15 @@ fun DrawScope.drawNameLookup(
             }
         }
     val shrink = if (chosen != null) 0.7f else 1f
-    drawCard(round.target, cardCenter, shrink, lifted = dragging != null, measurer, type)
+    drawCard(
+        round.target,
+        cardCenter,
+        shrink,
+        lifted = dragging != null,
+        measurer,
+        type,
+        Sticker(type.terminal, 56f, Palette.Ink, outline = 0f, shadow = 0f),
+    )
 }
 
 private fun rowAt(
@@ -126,6 +134,7 @@ fun DrawScope.drawCard(
     lifted: Boolean,
     measurer: TextMeasurer,
     type: GameType,
+    nameFont: Sticker,
 ) {
     val width = NameLookup.CARD_HALF_WIDTH * 2 * size
     val height = NameLookup.CARD_HALF_HEIGHT * 2 * size
@@ -147,7 +156,7 @@ fun DrawScope.drawCard(
         drawSticker(
             measurer,
             target,
-            Sticker(type.terminal, 56f * size, Palette.Ink, outline = 0f, shadow = 0f),
+            nameFont.copy(fontSize = nameFont.fontSize * size),
             Offset(center.x, center.y + 14f * size - lift),
         )
     }

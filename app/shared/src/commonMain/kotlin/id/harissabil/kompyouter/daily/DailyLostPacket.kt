@@ -23,7 +23,7 @@ import id.harissabil.kompyouter.theme.inkRect
 import kotlin.math.abs
 
 private const val COLUMN_X = 200f
-private const val FIRST_Y = 220f
+private const val FIRST_Y = 238f
 private const val LAST_Y = 610f
 private const val LETTER_SCALE = 0.8f
 private const val BUTTON_Y = 725f
@@ -52,7 +52,7 @@ fun DrawScope.drawDailyLostPacket(
         measurer,
         Labels.Stage.message(round.total),
         Sticker(type.body, 24f, Palette.Cream, outline = 0f, shadow = 0f, weight = FontWeight.ExtraBold),
-        Offset(PortraitStage.width / 2f, 170f),
+        Offset(PortraitStage.width / 2f, 128f),
     )
     val step = (LAST_Y - FIRST_Y) / (round.total - 1)
     (1..round.total).forEach { number ->
