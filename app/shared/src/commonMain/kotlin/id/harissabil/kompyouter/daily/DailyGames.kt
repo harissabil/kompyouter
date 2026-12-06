@@ -54,6 +54,9 @@ val portraitGames =
         MicrogameId.Sweep,
         MicrogameId.CacheCatch,
         MicrogameId.Defrag,
+        MicrogameId.SameList,
+        MicrogameId.FindTheBug,
+        MicrogameId.LoopCount,
     )
 
 fun DrawScope.drawDailyGame(
@@ -100,13 +103,16 @@ fun DrawScope.drawDailyGame(
 
         is DefragPlay -> drawDailyDefrag(play.round, screen, measurer, type)
 
+        is SameListPlay -> drawDailySameList(play.round, screen, measurer, type)
+
+        is FindTheBugPlay -> drawDailyFindTheBug(play.round, screen, measurer, type)
+
+        is LoopCountPlay -> drawDailyLoopCount(play.round, screen, idleMillis, measurer, type)
+
         is FullAdderPlay,
         is DinnerRushPlay,
         is TrafficJamPlay,
         is MemoryLeakPlay,
-        is SameListPlay,
-        is FindTheBugPlay,
-        is LoopCountPlay,
         is InfiniteLoopPlay,
         -> Unit
     }
@@ -147,15 +153,18 @@ fun dailyTap(
 
         is DefragPlay -> dailyDefragTap(at)
 
+        is SameListPlay -> dailySameListTap(play.round, at)
+
+        is FindTheBugPlay -> dailyFindTheBugTap(play.round, at)
+
+        is LoopCountPlay -> dailyLoopCountTap(play.round, at)
+
         is FullAdderPlay,
         is DinnerRushPlay,
         is PacketRushPlay,
         is NameLookupPlay,
         is TrafficJamPlay,
         is MemoryLeakPlay,
-        is SameListPlay,
-        is FindTheBugPlay,
-        is LoopCountPlay,
         is InfiniteLoopPlay,
         -> null
     }

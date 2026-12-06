@@ -5,8 +5,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.TextMeasurer
 import id.harissabil.kompyouter.core.game.Gesture
 import id.harissabil.kompyouter.core.microgames.library.MissingPiece
@@ -31,7 +29,6 @@ private val shelfBooks =
         Rect(350f, 430f, 382f, 530f) to Palette.SchedOrange,
         Rect(386f, 452f, 414f, 530f) to Palette.GaryPurple,
     )
-private const val CARD_MAX_WIDTH = 408f
 private const val TRAY_Y = 600f
 private const val TRAY_STEP = 130f
 private const val TRAY_HALF = 54f
@@ -61,24 +58,21 @@ fun DrawScope.drawDailyMissingPiece(
     }
     val open = round.gaps.drop(round.filled)
     val card = MissingPiece.card
-    val rect = cardRect(card, round.lines, 0f)
-    val fit = minOf(1f, CARD_MAX_WIDTH / rect.width)
-    translate(PortraitStage.width / 2f - rect.center.x, CARD_TOP - rect.top) {
-        scale(fit, Offset(rect.center.x, rect.top)) {
-            drawCodeCard(
-                card,
-                round.lines,
-                rect,
-                measurer,
-                type,
-                hidden = open.map { it.line to it.token }.toSet(),
-                padded = round.gapCells,
-            )
-            val boxes = card.boxes(round.lines, round.gapCells)
-            open.forEach { gap ->
-                val box = boxes.first { it.line == gap.line && it.token == gap.token }
-                drawPieceGap(Offset(box.center.x, box.center.y))
-            }
+    val fitted = FittedCard(cardRect(card, round.lines, 0f), CARD_TOP)
+    drawFitted(fitted) {
+        drawCodeCard(
+            card,
+            round.lines,
+            fitted.rect,
+            measurer,
+            type,
+            hidden = open.map { it.line to it.token }.toSet(),
+            padded = round.gapCells,
+        )
+        val boxes = card.boxes(round.lines, round.gapCells)
+        open.forEach { gap ->
+            val box = boxes.first { it.line == gap.line && it.token == gap.token }
+            drawPieceGap(Offset(box.center.x, box.center.y))
         }
     }
     round.tray.forEachIndexed { slot, piece ->
