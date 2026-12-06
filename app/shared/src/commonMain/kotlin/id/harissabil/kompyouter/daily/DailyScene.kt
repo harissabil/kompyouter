@@ -35,6 +35,9 @@ import id.harissabil.kompyouter.theme.drawSticker
 import id.harissabil.kompyouter.theme.onStage
 import id.harissabil.kompyouter.theme.rememberReduceMotion
 
+private const val TWIST_X = 320f
+private const val TWIST_Y = 40f
+
 @Composable
 fun DailyScene(
     plan: DailyPlan,
@@ -99,8 +102,8 @@ fun DailyScene(
                         drawSticker(
                             measurer,
                             Labels.Kernel.trick(it),
-                            Sticker(type.display, 30f, Palette.GlitchPink, outline = 8f, shadow = 4f),
-                            Offset(PortraitStage.width / 2, 160f),
+                            Sticker(type.display, 18f, Palette.GlitchPink, outline = 6f, shadow = 3f),
+                            Offset(TWIST_X, TWIST_Y),
                             rotationDegrees = 4f,
                         )
                     }
@@ -109,7 +112,7 @@ fun DailyScene(
                             measurer,
                             Labels.Daily.BIT_FLIP_HINT,
                             Sticker(type.body, 22f, Palette.Cream, outline = 6f, shadow = 0f),
-                            Offset(PortraitStage.width / 2, if (twist == null) 180f else 216f),
+                            Offset(PortraitStage.width / 2, 180f),
                         )
                     }
                 }
