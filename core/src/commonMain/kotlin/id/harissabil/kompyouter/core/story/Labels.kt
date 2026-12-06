@@ -510,6 +510,8 @@ object Labels {
         fun done(games: Int): String = "$games of 5 done"
 
         fun nextUp(district: District): String = "Next up: ${district(district)}"
+
+        fun bugBy(name: String): String = "Bonus bug by u/$name"
     }
 
     object Kernel {

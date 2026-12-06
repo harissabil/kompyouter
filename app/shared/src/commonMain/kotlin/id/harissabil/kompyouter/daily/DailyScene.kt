@@ -40,10 +40,12 @@ fun DailyScene(
     plan: DailyPlan,
     showHint: Boolean,
     runs: Int,
+    bonus: DailyBonus?,
     onFinished: (List<DailyResult>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val holder = viewModel(key = "daily-${plan.day}") { DailyHolder(plan, onFinished) }
+    val key = if (bonus == null) "daily-${plan.day}" else "bonus-${plan.day}"
+    val holder = viewModel(key = key) { DailyHolder(plan, bonus?.bug, onFinished) }
     val state by holder.state.collectAsStateWithLifecycle()
     val sounds = LocalSoundPlayer.current
     var drag by remember { mutableStateOf<Drag?>(null) }
@@ -89,7 +91,7 @@ fun DailyScene(
                     val held = drag?.let { Drag(untwisted(twist, it.from), untwisted(twist, it.at)) }
                     drawDailyGame(play, viewport.screen, state.playMillis, measurer, type, reduceMotion, held)
                 }
-                drawDailyHud(state.hud, measurer, type)
+                if (bonus == null) drawDailyHud(state.hud, measurer, type) else drawBonusCredit(bonus, measurer, type)
                 val phase = state.phase
                 if (playing && state.outcome == null) {
                     drawDailyCommand(Labels.command(play), state.playMillis, measurer, type, reduceMotion)

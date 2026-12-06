@@ -6,8 +6,11 @@ import id.harissabil.kompyouter.core.daily.DailyPlan
 import id.harissabil.kompyouter.core.daily.DailyResult
 import id.harissabil.kompyouter.core.game.Gesture
 import id.harissabil.kompyouter.core.game.Outcome
+import id.harissabil.kompyouter.core.lang.Bug
+import id.harissabil.kompyouter.core.microgames.FindTheBugPlay
 import id.harissabil.kompyouter.core.microgames.MicrogamePlay
 import id.harissabil.kompyouter.core.microgames.Microgames
+import id.harissabil.kompyouter.core.microgames.library.FindTheBug
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -64,7 +67,7 @@ data class DailyState(
         get() =
             DailyHud(
                 pips =
-                    List(DailyBoot.GAMES) { index ->
+                    List(plan.games.size) { index ->
                         when {
                             index < shown.size -> if (shown[index].outcome == Outcome.Won) Pip.Won else Pip.Lost
                             index == results.size && phase != DailyPhase.Finished -> Pip.Current
@@ -77,6 +80,7 @@ data class DailyState(
 
 class DailyHolder(
     private val plan: DailyPlan,
+    private val bug: Bug?,
     private val onFinished: (List<DailyResult>) -> Unit,
 ) : ViewModel() {
     private var lastFrameMillis: Long? = null
@@ -87,7 +91,9 @@ class DailyHolder(
         val planned = plan.games[results.size]
         return DailyState(
             plan = plan,
-            play = portraitStart(Microgames.start(planned.id, planned.seed, planned.tempo, planned.level)),
+            play =
+                bug?.let { FindTheBugPlay(FindTheBug.round(it, planned.tempo)) }
+                    ?: portraitStart(Microgames.start(planned.id, planned.seed, planned.tempo, planned.level)),
             playMillis = 0,
             results = results,
             phase = DailyPhase.Playing,
@@ -126,7 +132,7 @@ class DailyHolder(
                             state.copy(phase = phase.copy(millis = phase.millis + elapsed))
                         }
 
-                        results.size == DailyBoot.GAMES -> {
+                        results.size == plan.games.size -> {
                             finished = results
                             state.copy(results = results, phase = DailyPhase.Finished)
                         }

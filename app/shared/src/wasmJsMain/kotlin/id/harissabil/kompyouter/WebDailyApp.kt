@@ -26,16 +26,32 @@ fun WebDailyApp() {
     val fonts = listOf(preloadFont(Res.font.lilita_one), preloadFont(Res.font.baloo_2), preloadFont(Res.font.vt323))
     var today by remember { mutableStateOf<DailyToday?>(null) }
     var runs by remember { mutableIntStateOf(0) }
+    var bonusRuns by remember { mutableIntStateOf(0) }
+    var showBonus by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        onStart { runs += 1 }
+        onStart {
+            showBonus = false
+            runs += 1
+        }
+        onBonus {
+            showBonus = true
+            bonusRuns += 1
+        }
         today = DailyJson.today(todayText().await<JsString>().toString())
     }
     val loaded = today
     if (loaded != null && fonts.all { it.value != null }) {
-        DailyApp(loaded, runs) { results -> runFinished(DailyJson.request(loaded.day, results)) }
+        DailyApp(
+            today = loaded,
+            runs = runs,
+            bonusRuns = bonusRuns,
+            showBonus = showBonus,
+            onFinished = { results -> runFinished(DailyJson.request(loaded.day, results)) },
+            onBonusFinished = ::bonusFinished,
+        )
         LaunchedEffect(Unit) {
             val plan = dailyPlan(loaded)
-            gameReady(DailyJson.games(plan), DailyJson.cards(plan))
+            gameReady(DailyJson.games(plan), DailyJson.cards(plan), DailyJson.bugs())
         }
     }
 }
@@ -50,7 +66,14 @@ private fun runFinished(request: String): Unit = js("window.kompyouterRunFinishe
 private fun gameReady(
     games: String,
     cards: String,
-): Unit = js("window.kompyouterGameReady(games, cards)")
+    bugs: String,
+): Unit = js("window.kompyouterGameReady(games, cards, bugs)")
+
+@OptIn(ExperimentalWasmJsInterop::class)
+private fun bonusFinished(won: Boolean): Unit = js("window.kompyouterBonusFinished(won)")
+
+@OptIn(ExperimentalWasmJsInterop::class)
+private fun onBonus(start: () -> Unit): Unit = js("window.kompyouterBonus = start")
 
 @OptIn(ExperimentalWasmJsInterop::class)
 private fun onStart(start: () -> Unit): Unit = js("window.kompyouterStart = start")

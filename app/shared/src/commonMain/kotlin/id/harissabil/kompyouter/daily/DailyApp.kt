@@ -11,6 +11,7 @@ import id.harissabil.kompyouter.core.daily.DailyBoot
 import id.harissabil.kompyouter.core.daily.DailyPlan
 import id.harissabil.kompyouter.core.daily.DailyResult
 import id.harissabil.kompyouter.core.daily.DailyToday
+import id.harissabil.kompyouter.core.game.Outcome
 import id.harissabil.kompyouter.core.microgames.Microgames
 import id.harissabil.kompyouter.progress.GameSave
 import id.harissabil.kompyouter.progress.LocalGameSave
@@ -30,19 +31,32 @@ fun dailyPlan(today: DailyToday): DailyPlan {
 fun DailyApp(
     today: DailyToday,
     runs: Int,
+    bonusRuns: Int,
+    showBonus: Boolean,
     onFinished: (List<DailyResult>) -> Unit,
+    onBonusFinished: (Boolean) -> Unit,
 ) {
     val audioOut = rememberAudioOut()
     val player = remember(audioOut) { SoundPlayer(audioOut) { Volumes(effects = 1f, music = 0.8f) } }
     val save = remember { GameSave(MemorySaveStore()) }
     val plan = remember(today.day) { dailyPlan(today) }
+    val bonus = remember(today.day) { dailyBonus(today) }
     CompositionLocalProvider(LocalSoundPlayer provides player, LocalGameSave provides save) {
         KompyouterTheme {
-            if (runs > 0) {
+            if (showBonus && bonus != null && bonusRuns > 0) {
+                DailyScene(
+                    plan = remember(plan) { bonusPlan(plan) },
+                    showHint = false,
+                    runs = bonusRuns,
+                    bonus = bonus,
+                    onFinished = { results -> onBonusFinished(results.single().outcome == Outcome.Won) },
+                )
+            } else if (runs > 0) {
                 DailyScene(
                     plan = plan,
                     showHint = today.you.fresh && runs == 1,
                     runs = runs,
+                    bonus = null,
                     onFinished = onFinished,
                 )
             }
