@@ -35,6 +35,7 @@ data class DailyToday(
     val you: DailyStats,
     val breaks: List<DailyBreakWire> = emptyList(),
     val testGame: String? = null,
+    val bonus: DailyBonusWire? = null,
 ) {
     val forcedGame: MicrogameId?
         get() = MicrogameId.entries.firstOrNull { it.name == testGame }
@@ -124,6 +125,8 @@ object DailyJson {
     }
 
     fun today(text: String): DailyToday? = decode(text, DailyToday.serializer())
+
+    fun bugs(): String = json.encodeToString(ListSerializer(BugProgramWire.serializer()), DailyBugs.catalog())
 
     private fun <T> decode(
         text: String,

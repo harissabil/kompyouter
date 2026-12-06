@@ -8,6 +8,7 @@ import id.harissabil.kompyouter.core.game.MicrogameId
 import id.harissabil.kompyouter.core.game.Outcome
 import id.harissabil.kompyouter.core.game.Tempo
 import id.harissabil.kompyouter.core.game.Timed
+import id.harissabil.kompyouter.core.lang.Bug
 import id.harissabil.kompyouter.core.lang.CodeCard
 import id.harissabil.kompyouter.core.lang.CodeLine
 import id.harissabil.kompyouter.core.lang.Compare
@@ -44,7 +45,7 @@ object FindTheBug : Microgame<FindTheBugRound> {
     override val id = MicrogameId.FindTheBug
     override val district = District.CodeLibrary
 
-    private fun correct(
+    internal fun correct(
         random: Random,
         level: Level,
     ): Program =
@@ -125,7 +126,14 @@ object FindTheBug : Microgame<FindTheBugRound> {
             generateSequence(0) {
                 it + 1
             }.firstNotNullOf { planBug(random, correct(random, level), canBreak(level), endless = false) }
-        return FindTheBugRound(
+        return round(bug, tempo)
+    }
+
+    fun round(
+        bug: Bug,
+        tempo: Tempo,
+    ): FindTheBugRound =
+        FindTheBugRound(
             bug.shown,
             bug.shown.print(),
             bug.want,
@@ -135,7 +143,6 @@ object FindTheBug : Microgame<FindTheBugRound> {
             tempo.microgameMillis,
             0,
         )
-    }
 
     override fun tick(
         round: FindTheBugRound,
