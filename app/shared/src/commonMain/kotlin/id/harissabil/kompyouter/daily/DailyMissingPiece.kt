@@ -25,6 +25,12 @@ import id.harissabil.kompyouter.theme.inkStroke
 import kotlin.math.abs
 
 private const val CARD_TOP = 200f
+private val shelfBooks =
+    listOf(
+        Rect(318f, 446f, 346f, 530f) to Palette.InterTeal,
+        Rect(350f, 430f, 382f, 530f) to Palette.SchedOrange,
+        Rect(386f, 452f, 414f, 530f) to Palette.GaryPurple,
+    )
 private const val CARD_MAX_WIDTH = 408f
 private const val TRAY_Y = 600f
 private const val TRAY_STEP = 130f
@@ -42,7 +48,17 @@ fun DrawScope.drawDailyMissingPiece(
     measurer: TextMeasurer,
     type: GameType,
 ) {
-    drawLibraryBackdrop(screen, measurer, type, interMood(MissingPiece.outcome(round)), interFeet = Offset(380f, 812f))
+    drawLibraryBackdrop(
+        screen,
+        measurer,
+        type,
+        interMood(MissingPiece.outcome(round)),
+        interFeet = Offset(380f, 812f),
+        books = false,
+    )
+    shelfBooks.forEach { (book, color) ->
+        inkRect(book.left, book.top, book.width, book.height, color, 5f, radius = 4f)
+    }
     val open = round.gaps.drop(round.filled)
     val card = MissingPiece.card
     val rect = cardRect(card, round.lines, 0f)

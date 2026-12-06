@@ -70,6 +70,7 @@ fun DrawScope.drawLibraryBackdrop(
     type: GameType,
     mood: InterMood,
     interFeet: Offset = Offset(1165f, 640f),
+    books: Boolean = true,
 ) {
     drawRect(Palette.LibraryDoor, screen.topLeft, screen.size)
     var y = SHELF_TOP - SHELF_GAP * 2
@@ -77,8 +78,10 @@ fun DrawScope.drawLibraryBackdrop(
         drawRect(Palette.LibraryShelf, Offset(screen.left, y), Size(screen.width, SHELF_HEIGHT))
         y += SHELF_GAP
     }
-    (leftBooks + rightBooks).forEach { (book, color) ->
-        inkRect(book.left, book.top, book.width, book.height, color, 5f, radius = 4f)
+    if (books) {
+        (leftBooks + rightBooks).forEach { (book, color) ->
+            inkRect(book.left, book.top, book.width, book.height, color, 5f, radius = 4f)
+        }
     }
     drawInterAt(interFeet, 0.5f, mood, blink = false, arms = false, measurer = measurer, type = type)
 }
