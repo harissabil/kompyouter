@@ -4,6 +4,10 @@ import id.harissabil.kompyouter.core.game.District
 import id.harissabil.kompyouter.core.game.GlitchEffect
 import id.harissabil.kompyouter.core.game.MicrogameId
 import id.harissabil.kompyouter.core.game.Outcome
+import id.harissabil.kompyouter.core.kompydex.CardDetail
+import id.harissabil.kompyouter.core.kompydex.Cards
+import id.harissabil.kompyouter.core.kompydex.Unlocks
+import id.harissabil.kompyouter.core.microgames.Microgames
 import id.harissabil.kompyouter.core.story.Labels
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -63,6 +67,20 @@ data class DailyRunRequest(
     val results: List<DailyRunGame>,
 )
 
+@Serializable
+data class DailyCardWire(
+    val number: Int,
+    val title: String,
+    val line: String,
+    val district: String,
+)
+
+@Serializable
+data class DailyCards(
+    val today: DailyCardWire,
+    val all: List<DailyCardWire>,
+)
+
 object DailyJson {
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -77,6 +95,33 @@ object DailyJson {
 
     fun games(plan: DailyPlan): String =
         json.encodeToString(ListSerializer(String.serializer()), plan.games.map { Labels.microgame(it.id) })
+
+    fun cards(plan: DailyPlan): String {
+        val all =
+            (1..Unlocks.LAST_CONCEPT).map { number ->
+                val concept = Cards.details.getValue(number) as CardDetail.Concept
+                val district =
+                    MicrogameId.entries
+                        .firstOrNull {
+                            number in
+                                Unlocks.conceptsOf(
+                                    it,
+                                )
+                        }?.let(Microgames::districtOf)
+                DailyCardWire(
+                    number = number,
+                    title = concept.title,
+                    line =
+                        concept.explanation
+                            .substringBefore(". ")
+                            .trimEnd('.')
+                            .replace("**", "") + ".",
+                    district = (district ?: District.CodeLibrary).name,
+                )
+            }
+        val today = DailyBoot.card(plan)
+        return json.encodeToString(DailyCards.serializer(), DailyCards(all.first { it.number == today }, all))
+    }
 
     fun today(text: String): DailyToday? = decode(text, DailyToday.serializer())
 

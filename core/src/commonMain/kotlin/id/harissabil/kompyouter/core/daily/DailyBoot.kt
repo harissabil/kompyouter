@@ -6,6 +6,7 @@ import id.harissabil.kompyouter.core.game.Level
 import id.harissabil.kompyouter.core.game.MicrogameId
 import id.harissabil.kompyouter.core.game.Outcome
 import id.harissabil.kompyouter.core.game.Tempo
+import id.harissabil.kompyouter.core.kompydex.Unlocks
 import id.harissabil.kompyouter.core.microgames.Microgames
 import id.harissabil.kompyouter.core.party.Party
 import kotlin.random.Random
@@ -63,6 +64,12 @@ object DailyBoot {
         Microgames.plans.mapValues { (_, plan) -> plan.games }
 
     val twists = listOf(GlitchEffect.Mirror, GlitchEffect.UpsideDown, GlitchEffect.Blink)
+
+    fun card(plan: DailyPlan): Int {
+        val game = plan.games[(plan.day % GAMES).toInt()]
+        val concepts = Unlocks.conceptsOf(game.id)
+        return concepts[((plan.day / GAMES) % concepts.size).toInt()]
+    }
 
     fun fairBreaks(pools: Map<District, List<MicrogameId>>): Map<District, List<GlitchEffect>> =
         pools

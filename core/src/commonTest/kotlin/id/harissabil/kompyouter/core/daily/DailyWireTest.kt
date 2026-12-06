@@ -3,9 +3,12 @@ package id.harissabil.kompyouter.core.daily
 import id.harissabil.kompyouter.core.game.District
 import id.harissabil.kompyouter.core.game.GlitchEffect
 import id.harissabil.kompyouter.core.game.Outcome
+import id.harissabil.kompyouter.core.kompydex.Unlocks
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class DailyWireTest {
     @Test
@@ -46,5 +49,27 @@ class DailyWireTest {
                     """"breaks":[{"district":"OsDiner","twist":"Mirror"},{"district":"MemoryLane","twist":"Junk"}]}""",
             )
         assertEquals(mapOf(District.OsDiner to GlitchEffect.Mirror), today?.brokenDistricts)
+    }
+
+    @Test
+    fun todaysCardIsAConceptFromOneOfTodaysGames() {
+        repeat(40) { offset ->
+            val plan = DailyBoot.plan(SUNDAY + offset, DailyBoot.pool)
+            val card = DailyBoot.card(plan)
+            assertTrue(plan.games.any { card in Unlocks.conceptsOf(it.id) }, "day $offset card $card")
+        }
+    }
+
+    @Test
+    fun thePageGetsTheThirtyConceptCardsWithoutMarkdown() {
+        val cards =
+            Json.decodeFromString(
+                DailyCards.serializer(),
+                DailyJson.cards(DailyBoot.plan(SUNDAY, DailyBoot.pool)),
+            )
+        assertEquals((1..30).toList(), cards.all.map { it.number })
+        assertTrue(cards.all.none { "**" in it.line })
+        assertEquals("Binary" to "SiliconStreet", cards.all.first().title to cards.all.first().district)
+        assertEquals(cards.all.first { it.number == cards.today.number }, cards.today)
     }
 }

@@ -33,9 +33,10 @@ fun WebDailyApp() {
     val loaded = today
     if (loaded != null && fonts.all { it.value != null }) {
         DailyApp(loaded, runs) { results -> runFinished(DailyJson.request(loaded.day, results)) }
-        LaunchedEffect(
-            Unit,
-        ) { gameReady(DailyJson.games(dailyPlan(loaded))) }
+        LaunchedEffect(Unit) {
+            val plan = dailyPlan(loaded)
+            gameReady(DailyJson.games(plan), DailyJson.cards(plan))
+        }
     }
 }
 
@@ -46,7 +47,10 @@ private fun todayText(): Promise<JsString> = js("fetch('/api/today').then(respon
 private fun runFinished(request: String): Unit = js("window.kompyouterRunFinished(request)")
 
 @OptIn(ExperimentalWasmJsInterop::class)
-private fun gameReady(games: String): Unit = js("window.kompyouterGameReady(games)")
+private fun gameReady(
+    games: String,
+    cards: String,
+): Unit = js("window.kompyouterGameReady(games, cards)")
 
 @OptIn(ExperimentalWasmJsInterop::class)
 private fun onStart(start: () -> Unit): Unit = js("window.kompyouterStart = start")

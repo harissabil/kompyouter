@@ -62,6 +62,14 @@ object Unlocks {
 
     fun conceptOf(game: MicrogameId): Int? = byClears[game]?.firstOrNull()?.second
 
+    fun conceptsOf(game: MicrogameId): List<Int> =
+        byClears[game].orEmpty().map { it.second }.filter {
+            it <=
+                LAST_CONCEPT
+        }
+
+    const val LAST_CONCEPT = 30
+
     fun earned(save: SaveData): Set<Int> =
         buildSet {
             byClears.forEach { (id, rules) ->
