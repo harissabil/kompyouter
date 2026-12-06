@@ -63,7 +63,7 @@ fun DrawScope.drawUntangle(
     }
 }
 
-private fun DrawScope.drawWaitArrow(
+fun DrawScope.drawWaitArrow(
     from: Diner,
     to: Diner,
     color: Color,
@@ -92,7 +92,7 @@ private fun DrawScope.drawWaitArrow(
     inkPath(tip, color, 3f)
 }
 
-private fun DrawScope.drawDiner(
+fun DrawScope.drawDiner(
     diner: Diner,
     cheering: Boolean,
     released: Boolean,

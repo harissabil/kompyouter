@@ -44,6 +44,9 @@ val portraitGames =
         MicrogameId.PixelMix,
         MicrogameId.GateKeeper,
         MicrogameId.ClockTick,
+        MicrogameId.Interrupt,
+        MicrogameId.CoreJuggle,
+        MicrogameId.Untangle,
     )
 
 fun DrawScope.drawDailyGame(
@@ -71,10 +74,13 @@ fun DrawScope.drawDailyGame(
 
         is ClockTickPlay -> drawDailyClockTick(play.round, screen, measurer, type)
 
+        is InterruptPlay -> drawDailyInterrupt(play.round, screen, idleMillis)
+
+        is CoreJugglePlay -> drawDailyCoreJuggle(play.round, screen, idleMillis)
+
+        is UntanglePlay -> drawDailyUntangle(play.round, screen, idleMillis, measurer, type)
+
         is FullAdderPlay,
-        is CoreJugglePlay,
-        is InterruptPlay,
-        is UntanglePlay,
         is DinnerRushPlay,
         is PacketRushPlay,
         is LostPacketPlay,
@@ -113,10 +119,13 @@ fun dailyTap(
 
         is ClockTickPlay -> dailyClockTickTap()
 
+        is InterruptPlay -> dailyInterruptTap(play.round, at)
+
+        is CoreJugglePlay -> dailyCoreJuggleTap(play.round, at)
+
+        is UntanglePlay -> dailyUntangleTap(play.round, at)
+
         is FullAdderPlay,
-        is CoreJugglePlay,
-        is InterruptPlay,
-        is UntanglePlay,
         is DinnerRushPlay,
         is PacketRushPlay,
         is LostPacketPlay,

@@ -51,6 +51,8 @@ private val angryBrows = svgPath("M-26 -30 l18 10 M26 -30 l-18 10")
 private val angrySteam = svgPath("M30 -46 q8 -10 0 -20 M40 -40 q10 -8 4 -20")
 private val angryMouth = svgPath("M-14 22 Q0 8 14 22")
 
+private const val STOOL_DROP = 63f
+
 fun DrawScope.drawDinerBackdrop(screen: Rect) {
     drawRect(Palette.DinerMint, screen.topLeft, screen.size)
     drawDots(screen, 26f, 3f, Palette.DinerMintDot, Offset.Zero)
@@ -96,7 +98,9 @@ fun DrawScope.drawKitchen(
         val center = Offset(stove.x, stove.y)
         rotate(wobble, center) { drawStove(center, kitchen.cookingOn(index, now)?.customer?.dish, idle) }
     }
-    kitchen.layout.seats.forEach { seat -> inkRect(seat.x - 43f, 518f, 86f, 42f, Palette.Brick, 6f, radius = 10f) }
+    kitchen.layout.seats.forEach { seat ->
+        inkRect(seat.x - 43f, seat.y + STOOL_DROP, 86f, 42f, Palette.Brick, 6f, radius = 10f)
+    }
     val showDish = kitchen.hasBigDishes()
     kitchen.waiting.forEach { seated ->
         val seat = kitchen.layout.seats[seated.seat]
