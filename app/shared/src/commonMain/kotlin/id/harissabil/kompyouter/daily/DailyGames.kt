@@ -51,6 +51,9 @@ val portraitGames =
         MicrogameId.PacketRush,
         MicrogameId.LostPacket,
         MicrogameId.NameLookup,
+        MicrogameId.Sweep,
+        MicrogameId.CacheCatch,
+        MicrogameId.Defrag,
     )
 
 fun DrawScope.drawDailyGame(
@@ -91,12 +94,15 @@ fun DrawScope.drawDailyGame(
 
         is NameLookupPlay -> drawDailyNameLookup(play.round, screen, drag, measurer, type)
 
+        is SweepPlay -> drawDailySweep(play.round, screen, idleMillis, measurer, type)
+
+        is CacheCatchPlay -> drawDailyCacheCatch(play.round, screen, measurer, type)
+
+        is DefragPlay -> drawDailyDefrag(play.round, screen, measurer, type)
+
         is FullAdderPlay,
         is DinnerRushPlay,
         is TrafficJamPlay,
-        is SweepPlay,
-        is CacheCatchPlay,
-        is DefragPlay,
         is MemoryLeakPlay,
         is SameListPlay,
         is FindTheBugPlay,
@@ -135,14 +141,17 @@ fun dailyTap(
 
         is LostPacketPlay -> dailyLostPacketTap(play.round, at)
 
+        is SweepPlay -> dailySweepTap(play.round, at)
+
+        is CacheCatchPlay -> dailyCacheCatchTap(play.round, at)
+
+        is DefragPlay -> dailyDefragTap(at)
+
         is FullAdderPlay,
         is DinnerRushPlay,
         is PacketRushPlay,
         is NameLookupPlay,
         is TrafficJamPlay,
-        is SweepPlay,
-        is CacheCatchPlay,
-        is DefragPlay,
         is MemoryLeakPlay,
         is SameListPlay,
         is FindTheBugPlay,
@@ -161,6 +170,8 @@ fun dailySwipe(
 
         is NameLookupPlay -> dailyNameLookupSwipe(play.round, from, to)
 
+        is DefragPlay -> dailyDefragSwipe(from, to)
+
         is BitFlipPlay,
         is GateKeeperPlay,
         is ClockTickPlay,
@@ -176,7 +187,6 @@ fun dailySwipe(
         is TrafficJamPlay,
         is SweepPlay,
         is CacheCatchPlay,
-        is DefragPlay,
         is StackTowerPlay,
         is MemoryLeakPlay,
         is SameListPlay,

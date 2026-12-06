@@ -37,8 +37,8 @@ private data class Sketch(
 
 object Sweep : Microgame<SweepRound> {
     val root = ScenePoint(190f, 390f)
-    private val columnX = listOf(480f, 770f, 1060f)
-    private val rowY = listOf(250f, 390f, 530f)
+    val columnX = listOf(480f, 770f, 1060f)
+    val rowY = listOf(250f, 390f, 530f)
 
     override val id = MicrogameId.Sweep
     override val district = District.MemoryLane

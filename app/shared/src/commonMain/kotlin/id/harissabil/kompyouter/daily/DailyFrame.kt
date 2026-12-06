@@ -106,6 +106,8 @@ fun DrawScope.drawDailyHud(
     drawSticker(measurer, text, scoreSticker, Offset(right - width / 2, 32f))
 }
 
+private const val COMMAND_WIDTH = 380f
+
 fun DrawScope.drawDailyCommand(
     command: String,
     beatMillis: Long,
@@ -116,10 +118,12 @@ fun DrawScope.drawDailyCommand(
     val leaving = progress(beatMillis - Stage.COMMAND_MILLIS, Motion.SHRINK_MILLIS)
     if (leaving >= 1f) return
     val slam = lerp(1.6f, 1f, spring(beatMillis, Motion.COMMAND_DAMPING, Motion.COMMAND_STIFFNESS))
+    val sticker = Sticker(type.display, fontSize = 72f, fill = Palette.BitsyYellow, outline = 16f, shadow = 9f)
+    val fit = minOf(1f, COMMAND_WIDTH / measureSticker(measurer, command, sticker).width)
     drawSticker(
         measurer = measurer,
         text = command,
-        sticker = Sticker(type.display, fontSize = 72f, fill = Palette.BitsyYellow, outline = 16f, shadow = 9f),
+        sticker = sticker.copy(fontSize = sticker.fontSize * fit),
         center = Offset(PortraitStage.width / 2, COMMAND_Y),
         rotationDegrees = -4f,
         scale = if (reduceMotion) 1f else slam * lerp(1f, 0.6f, leaving),
