@@ -55,7 +55,6 @@ data class DailyResult(
 
 object DailyBoot {
     const val GAMES = 5
-    const val FIRST_DAY = 20_793L
     const val PERFECT_POINTS = 2_500
 
     private const val DAY_SEED = 86_400_013L
@@ -69,8 +68,6 @@ object DailyBoot {
         pools
             .mapValues { (_, games) -> twists.filter { twist -> games.any(twist::fairOn) } }
             .filterValues { it.isNotEmpty() }
-
-    fun number(day: Long): Long = day - FIRST_DAY + 1
 
     fun plan(
         day: Long,

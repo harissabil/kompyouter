@@ -8,8 +8,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
+const val SUNDAY = 20_793L
+
 class DailyBootTest {
-    private val day = DailyBoot.FIRST_DAY + 6
+    private val day = SUNDAY + 6
 
     @Test
     fun theSameDayGivesEveryoneTheSameRun() {
@@ -34,7 +36,7 @@ class DailyBootTest {
 
     @Test
     fun theWeekRunsFromAWarmMondayToABrutalSunday() {
-        assertEquals(Difficulty.Brutal, Difficulty.of(DailyBoot.FIRST_DAY))
+        assertEquals(Difficulty.Brutal, Difficulty.of(SUNDAY))
         assertEquals(
             listOf(
                 Difficulty.WarmBoot,
@@ -44,9 +46,9 @@ class DailyBootTest {
                 Difficulty.Hard,
                 Difficulty.Harder,
             ),
-            (1L..6L).map { Difficulty.of(DailyBoot.FIRST_DAY + it) },
+            (1L..6L).map { Difficulty.of(SUNDAY + it) },
         )
-        assertEquals(Difficulty.Brutal, DailyBoot.plan(DailyBoot.FIRST_DAY + 7, DailyBoot.pool).difficulty)
+        assertEquals(Difficulty.Brutal, DailyBoot.plan(SUNDAY + 7, DailyBoot.pool).difficulty)
     }
 
     @Test
@@ -55,7 +57,7 @@ class DailyBootTest {
             val games =
                 DailyBoot
                     .plan(
-                        DailyBoot.FIRST_DAY + Difficulty.entries.indexOf(difficulty),
+                        SUNDAY + Difficulty.entries.indexOf(difficulty),
                         DailyBoot.pool,
                     ).games
             games.zipWithNext().forEach { (before, after) ->
@@ -74,7 +76,7 @@ class DailyBootTest {
 
     @Test
     fun aPerfectRunScoresTheDaysMaximumAndFailsScoreNothing() {
-        listOf(day, DailyBoot.FIRST_DAY).forEach { someDay ->
+        listOf(day, SUNDAY).forEach { someDay ->
             val plan = DailyBoot.plan(someDay, DailyBoot.pool)
             val perfect = plan.games.map { DailyResult(Outcome.Won, it.tempo.microgameMillis) }
             assertEquals(plan.difficulty.maxScore, DailyBoot.total(plan, perfect))
@@ -85,14 +87,8 @@ class DailyBootTest {
         }
         assertEquals(2_500, Difficulty.WarmBoot.maxScore)
         assertEquals(3_750, Difficulty.Brutal.maxScore)
-        val sunday = DailyBoot.plan(DailyBoot.FIRST_DAY, DailyBoot.pool)
+        val sunday = DailyBoot.plan(SUNDAY, DailyBoot.pool)
         val oneWinNoTimeLeft = listOf(DailyResult(Outcome.Won, 0)) + List(4) { DailyResult(Outcome.Lost, 0) }
         assertEquals(150, DailyBoot.total(sunday, oneWinNoTimeLeft))
-    }
-
-    @Test
-    fun bootsAreNumberedFromTheFirstDay() {
-        assertEquals(1, DailyBoot.number(DailyBoot.FIRST_DAY))
-        assertEquals(12, DailyBoot.number(DailyBoot.FIRST_DAY + 11))
     }
 }

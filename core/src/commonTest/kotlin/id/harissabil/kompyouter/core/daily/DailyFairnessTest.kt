@@ -61,7 +61,7 @@ class DailyFairnessTest {
     fun aBreakTwistsOnlyItsDistrictsGameAndNeverAnUnfairOne() {
         val plan =
             DailyBoot.plan(
-                DailyBoot.FIRST_DAY,
+                SUNDAY,
                 DailyBoot.pool,
                 mapOf(
                     District.OsDiner to GlitchEffect.Mirror,
