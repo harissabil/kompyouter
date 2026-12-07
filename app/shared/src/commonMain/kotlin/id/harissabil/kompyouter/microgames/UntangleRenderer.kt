@@ -99,6 +99,7 @@ fun DrawScope.drawDiner(
     shake: Float,
     measurer: TextMeasurer,
     type: GameType,
+    labelAt: Offset = Offset(0f, -76f),
 ) {
     translate(diner.center.x + shake, diner.center.y) {
         inkCircle(0f, 0f, Untangle.DINER_RADIUS - 4f, Palette.SchedOrange, 8f)
@@ -109,7 +110,7 @@ fun DrawScope.drawDiner(
             measurer,
             Labels.Art.process(diner.label),
             Sticker(type.display, 30f, Palette.Ink, outline = 0f, shadow = 0f),
-            Offset(0f, -76f),
+            labelAt,
         )
         if (!released) translate(56f, 30f) { drawTool(diner.tool) }
     }

@@ -534,7 +534,7 @@ object Labels {
 
                 MicrogameId.Sweep -> "Tap the boxes main can't reach"
 
-                MicrogameId.CacheCatch -> "Keep the items asked for next"
+                MicrogameId.CacheCatch -> "Keep what's asked for most"
 
                 MicrogameId.Defrag -> "Swipe files up to close the gaps"
 

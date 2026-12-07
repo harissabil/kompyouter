@@ -31,6 +31,15 @@ private fun seat(landscape: ScenePoint): ScenePoint =
 
 private fun Diner.portrait(): Diner = copy(center = seat(center))
 
+private const val BOTTOM_ROW_Y = 700f
+
+private fun labelAt(seat: ScenePoint): Offset =
+    when {
+        seat.y < BOTTOM_ROW_Y -> Offset(0f, -76f)
+        seat.x < PortraitStage.width / 2 -> Offset(-62f, -64f)
+        else -> Offset(62f, -64f)
+    }
+
 fun DrawScope.drawDailyUntangle(
     round: UntangleRound,
     screen: Rect,
@@ -55,6 +64,7 @@ fun DrawScope.drawDailyUntangle(
             shake,
             measurer,
             type,
+            labelAt(diner.center),
         )
     }
     diners.forEach { diner ->
