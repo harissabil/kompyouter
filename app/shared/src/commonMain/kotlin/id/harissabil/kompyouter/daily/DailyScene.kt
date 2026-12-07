@@ -19,8 +19,8 @@ import id.harissabil.kompyouter.audio.SoundId
 import id.harissabil.kompyouter.core.daily.DailyPlan
 import id.harissabil.kompyouter.core.daily.DailyResult
 import id.harissabil.kompyouter.core.game.Gesture
+import id.harissabil.kompyouter.core.game.MicrogameId
 import id.harissabil.kompyouter.core.game.Outcome
-import id.harissabil.kompyouter.core.microgames.BitFlipPlay
 import id.harissabil.kompyouter.core.story.Labels
 import id.harissabil.kompyouter.input.sceneGestures
 import id.harissabil.kompyouter.microgames.Drag
@@ -41,7 +41,7 @@ private const val TWIST_Y = 40f
 @Composable
 fun DailyScene(
     plan: DailyPlan,
-    showHint: Boolean,
+    met: Set<MicrogameId>,
     runs: Int,
     bonus: DailyBonus?,
     onFinished: (List<DailyResult>) -> Unit,
@@ -107,10 +107,10 @@ fun DailyScene(
                             rotationDegrees = 4f,
                         )
                     }
-                    if (showHint && state.results.isEmpty() && play is BitFlipPlay) {
+                    Labels.Daily.hint(play.microgame.id)?.takeIf { play.microgame.id !in met }?.let { hint ->
                         drawSticker(
                             measurer,
-                            Labels.Daily.BIT_FLIP_HINT,
+                            hint,
                             Sticker(type.body, 22f, Palette.Cream, outline = 6f, shadow = 0f),
                             Offset(PortraitStage.width / 2, 180f),
                         )

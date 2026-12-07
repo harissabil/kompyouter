@@ -46,7 +46,7 @@ fun WebDailyApp() {
             runs = runs,
             bonusRuns = bonusRuns,
             showBonus = showBonus,
-            onFinished = { results -> runFinished(DailyJson.request(loaded.day, results)) },
+            onFinished = { results -> runFinished(DailyJson.request(dailyPlan(loaded), results)) },
             onBonusFinished = ::bonusFinished,
         )
         LaunchedEffect(Unit) {

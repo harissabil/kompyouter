@@ -22,6 +22,8 @@ data class DailyStats(
     val best: Int,
     val played: Boolean,
     val fresh: Boolean = false,
+    val guest: Boolean = false,
+    val met: List<String> = emptyList(),
     val score: Int? = null,
     val rank: Int? = null,
     val marks: String? = null,
@@ -39,6 +41,9 @@ data class DailyToday(
 ) {
     val forcedGame: MicrogameId?
         get() = MicrogameId.entries.firstOrNull { it.name == testGame }
+
+    val metGames: Set<MicrogameId>
+        get() = MicrogameId.entries.filter { it.name in you.met }.toSet()
 
     val brokenDistricts: Map<District, GlitchEffect>
         get() =
@@ -66,6 +71,7 @@ data class DailyRunGame(
 data class DailyRunRequest(
     val day: Long,
     val results: List<DailyRunGame>,
+    val games: List<String>,
 )
 
 @Serializable
@@ -87,12 +93,16 @@ object DailyJson {
     private val json = Json { ignoreUnknownKeys = true }
 
     fun request(
-        day: Long,
+        plan: DailyPlan,
         results: List<DailyResult>,
     ): String =
         json.encodeToString(
             DailyRunRequest.serializer(),
-            DailyRunRequest(day, results.map { DailyRunGame(it.outcome == Outcome.Won, it.millisLeft) }),
+            DailyRunRequest(
+                plan.day,
+                results.map { DailyRunGame(it.outcome == Outcome.Won, it.millisLeft) },
+                plan.games.map { it.id.name },
+            ),
         )
 
     fun games(plan: DailyPlan): String =

@@ -505,7 +505,56 @@ object Labels {
 
     object Daily {
         const val FASTER = "Faster!"
-        const val BIT_FLIP_HINT = "Tap the switches to make the number"
+
+        fun hint(game: MicrogameId): String? =
+            when (game) {
+                MicrogameId.BitFlip -> "Tap switches to make the number"
+
+                MicrogameId.GateKeeper -> "Flip the switches to light the lamp"
+
+                MicrogameId.ClockTick -> "Tap when the pulse hits the gate"
+
+                MicrogameId.PixelMix -> "Mix R, G and B to match the target"
+
+                MicrogameId.CoreJuggle -> "Serve the hungriest customer first"
+
+                MicrogameId.LockIt -> "Tap the lock as the first thread arrives"
+
+                MicrogameId.Interrupt -> "Tap each device while it rings"
+
+                MicrogameId.Untangle -> "Tap one diner inside the loop"
+
+                MicrogameId.PacketRush -> "Swipe each packet to its house"
+
+                MicrogameId.Firewall -> "Tap only the spiky packets"
+
+                MicrogameId.LostPacket -> "Tap the missing numbers"
+
+                MicrogameId.NameLookup -> "Drag the name onto its address"
+
+                MicrogameId.Sweep -> "Tap the boxes main can't reach"
+
+                MicrogameId.CacheCatch -> "Keep the items asked for next"
+
+                MicrogameId.Defrag -> "Swipe files up to close the gaps"
+
+                MicrogameId.StackTower -> "Tap functions in the order they return"
+
+                MicrogameId.SameList -> "Pick what the list holds at the end"
+
+                MicrogameId.FindTheBug -> "Tap the piece that breaks the output"
+
+                MicrogameId.LoopCount -> "Count what the loop prints"
+
+                MicrogameId.MissingPiece -> "Tap the piece that fills the gap"
+
+                MicrogameId.FullAdder,
+                MicrogameId.DinnerRush,
+                MicrogameId.TrafficJam,
+                MicrogameId.MemoryLeak,
+                MicrogameId.InfiniteLoop,
+                -> null
+            }
 
         fun done(games: Int): String = "$games of 5 done"
 

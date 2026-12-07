@@ -2,10 +2,12 @@ package id.harissabil.kompyouter.core.daily
 
 import id.harissabil.kompyouter.core.game.District
 import id.harissabil.kompyouter.core.game.GlitchEffect
+import id.harissabil.kompyouter.core.game.MicrogameId
 import id.harissabil.kompyouter.core.game.Outcome
 import id.harissabil.kompyouter.core.kompydex.CardDetail
 import id.harissabil.kompyouter.core.kompydex.Cards
 import id.harissabil.kompyouter.core.kompydex.Unlocks
+import id.harissabil.kompyouter.core.story.Labels
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -14,11 +16,37 @@ import kotlin.test.assertTrue
 
 class DailyWireTest {
     @Test
-    fun aRunIsSentAsWinsAndTimeLeft() {
-        val text = DailyJson.request(20_800, listOf(DailyResult(Outcome.Won, 1_200), DailyResult(Outcome.Lost, 0)))
+    fun aRunIsSentAsWinsTimeLeftAndTheGamesPlayed() {
+        val plan = DailyBoot.plan(SUNDAY, DailyBoot.pool)
+        val text = DailyJson.request(plan, listOf(DailyResult(Outcome.Won, 1_200), DailyResult(Outcome.Lost, 0)))
+        val games = plan.games.joinToString(",") { "\"${it.id.name}\"" }
         assertEquals(
-            """{"day":20800,"results":[{"won":true,"millisLeft":1200},{"won":false,"millisLeft":0}]}""",
+            """{"day":$SUNDAY,"results":[{"won":true,"millisLeft":1200},{"won":false,"millisLeft":0}],"games":[$games]}""",
             text,
+        )
+    }
+
+    @Test
+    fun theGamesAPlayerHasMetAreReadByName() {
+        val today =
+            DailyJson.today(
+                """{"day":20800,"number":8,"players":3,"you":{"streak":0,"best":0,"played":false,"guest":false,"met":["Sweep","NotAGame","LoopCount"]}}""",
+            )
+        assertEquals(setOf(MicrogameId.Sweep, MicrogameId.LoopCount), today?.metGames)
+    }
+
+    @Test
+    fun everyDailyGameHasAHintAndTheOthersHaveNone() {
+        val withoutHint = MicrogameId.entries.filter { Labels.Daily.hint(it) == null }
+        assertEquals(
+            listOf(
+                MicrogameId.FullAdder,
+                MicrogameId.DinnerRush,
+                MicrogameId.TrafficJam,
+                MicrogameId.MemoryLeak,
+                MicrogameId.InfiniteLoop,
+            ).sorted(),
+            withoutHint.sorted(),
         )
     }
 
