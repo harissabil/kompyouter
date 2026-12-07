@@ -3,6 +3,8 @@ package id.harissabil.kompyouter.core.daily
 import id.harissabil.kompyouter.core.game.District
 import id.harissabil.kompyouter.core.game.GlitchEffect
 import id.harissabil.kompyouter.core.game.Outcome
+import id.harissabil.kompyouter.core.kompydex.CardDetail
+import id.harissabil.kompyouter.core.kompydex.Cards
 import id.harissabil.kompyouter.core.kompydex.Unlocks
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
@@ -61,14 +63,17 @@ class DailyWireTest {
     }
 
     @Test
-    fun thePageGetsTheThirtyConceptCardsWithoutMarkdown() {
+    fun thePageGetsTheThirtyConceptCardsWithTheirFullKompydexText() {
         val cards =
             Json.decodeFromString(
                 DailyCards.serializer(),
                 DailyJson.cards(DailyBoot.plan(SUNDAY, DailyBoot.pool)),
             )
         assertEquals((1..30).toList(), cards.all.map { it.number })
-        assertTrue(cards.all.none { "**" in it.line })
+        cards.all.forEach { card ->
+            val concept = Cards.details.getValue(card.number) as CardDetail.Concept
+            assertEquals(concept.explanation to concept.inRealLife, card.explanation to card.inRealLife)
+        }
         assertEquals("Binary" to "SiliconStreet", cards.all.first().title to cards.all.first().district)
         assertEquals(cards.all.first { it.number == cards.today.number }, cards.today)
     }

@@ -72,7 +72,8 @@ data class DailyRunRequest(
 data class DailyCardWire(
     val number: Int,
     val title: String,
-    val line: String,
+    val explanation: String,
+    val inRealLife: String,
     val district: String,
 )
 
@@ -112,11 +113,8 @@ object DailyJson {
                 DailyCardWire(
                     number = number,
                     title = concept.title,
-                    line =
-                        concept.explanation
-                            .substringBefore(". ")
-                            .trimEnd('.')
-                            .replace("**", "") + ".",
+                    explanation = concept.explanation,
+                    inRealLife = concept.inRealLife,
                     district = (district ?: District.CodeLibrary).name,
                 )
             }
