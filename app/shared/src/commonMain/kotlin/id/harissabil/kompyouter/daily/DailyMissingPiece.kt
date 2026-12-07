@@ -50,7 +50,7 @@ fun DrawScope.drawDailyMissingPiece(
         measurer,
         type,
         interMood(MissingPiece.outcome(round)),
-        interFeet = Offset(380f, 812f),
+        interFeet = Offset(240f, 530f),
         books = false,
     )
     shelfBooks.forEach { (book, color) ->
