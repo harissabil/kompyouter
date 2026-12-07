@@ -108,12 +108,7 @@ fun DailyScene(
                         )
                     }
                     Labels.Daily.hint(play.microgame.id)?.takeIf { play.microgame.id !in met }?.let { hint ->
-                        drawSticker(
-                            measurer,
-                            hint,
-                            Sticker(type.body, 22f, Palette.Cream, outline = 6f, shadow = 0f),
-                            Offset(PortraitStage.width / 2, 180f),
-                        )
+                        drawDailyHint(hint, state.hintAlpha, measurer, type)
                     }
                 }
                 val millisLeft = play.durationMillis - play.elapsedMillis

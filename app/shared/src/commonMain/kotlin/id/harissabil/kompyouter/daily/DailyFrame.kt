@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.util.lerp
 import id.harissabil.kompyouter.core.game.District
 import id.harissabil.kompyouter.core.game.Outcome
@@ -191,4 +192,27 @@ fun DrawScope.drawDailyResult(
             translate(center.x, center.y) { inkLine(if (outcome == Outcome.Won) check else cross, 17f) }
         }
     }
+}
+
+private const val HINT_Y = 180f
+private const val HINT_PAD_X = 18f
+private const val HINT_HEIGHT = 40f
+
+fun DrawScope.drawDailyHint(
+    text: String,
+    alpha: Float,
+    measurer: TextMeasurer,
+    type: GameType,
+) {
+    if (alpha <= 0f) return
+    val sticker =
+        Sticker(type.body, 20f, Palette.Cream.copy(alpha = alpha), outline = 0f, shadow = 0f, weight = FontWeight.Bold)
+    val width = measureSticker(measurer, text, sticker).width + HINT_PAD_X * 2
+    drawRoundRect(
+        Palette.Ink.copy(alpha = alpha),
+        Offset(PortraitStage.width / 2 - width / 2, HINT_Y - HINT_HEIGHT / 2),
+        Size(width, HINT_HEIGHT),
+        CornerRadius(HINT_HEIGHT / 2),
+    )
+    drawSticker(measurer, text, sticker, Offset(PortraitStage.width / 2, HINT_Y))
 }

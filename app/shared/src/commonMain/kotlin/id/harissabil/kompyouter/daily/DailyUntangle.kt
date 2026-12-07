@@ -22,11 +22,11 @@ private const val TOUCH_RADIUS = 76f
 
 private fun seat(landscape: ScenePoint): ScenePoint =
     when {
-        landscape.x < 250f -> ScenePoint(72f, 430f)
-        landscape.x < 500f -> ScenePoint(118f, 665f)
-        landscape.x < 760f -> ScenePoint(220f, 240f)
-        landscape.x < 1000f -> ScenePoint(322f, 665f)
-        else -> ScenePoint(368f, 430f)
+        landscape.x < 250f -> ScenePoint(72f, 490f)
+        landscape.x < 500f -> ScenePoint(118f, 725f)
+        landscape.x < 760f -> ScenePoint(220f, 300f)
+        landscape.x < 1000f -> ScenePoint(322f, 725f)
+        else -> ScenePoint(368f, 490f)
     }
 
 private fun Diner.portrait(): Diner = copy(center = seat(center))
@@ -40,7 +40,7 @@ fun DrawScope.drawDailyUntangle(
 ) {
     drawRect(Palette.DinerMint, screen.topLeft, screen.size)
     drawDots(screen, 26f, 3f, Palette.DinerMintDot, Offset.Zero)
-    inkOval(220f, 455f, 160f, 250f, Palette.Case, 8f)
+    inkOval(220f, 515f, 160f, 250f, Palette.Case, 8f)
     val outcome = Untangle.outcome(round)
     val diners = round.diners.map { it.portrait() }
     diners.forEachIndexed { index, diner ->

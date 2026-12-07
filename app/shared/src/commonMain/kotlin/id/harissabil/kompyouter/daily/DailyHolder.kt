@@ -18,6 +18,8 @@ import kotlinx.coroutines.flow.update
 
 private const val RESULT_HOLD_MILLIS = 1_000L
 private const val BETWEEN_MILLIS = 1_500L
+private const val HINT_MILLIS = 2_500L
+private const val HINT_FADE_MILLIS = 300L
 
 sealed interface DailyPhase {
     data object Playing : DailyPhase
@@ -40,7 +42,14 @@ data class DailyState(
     val playMillis: Long,
     val results: List<DailyResult>,
     val phase: DailyPhase,
+    val firstTouchMillis: Long? = null,
 ) {
+    val hintAlpha: Float
+        get() {
+            val fadeFrom = minOf(firstTouchMillis ?: HINT_MILLIS, HINT_MILLIS)
+            return 1f - ((playMillis - fadeFrom).toFloat() / HINT_FADE_MILLIS).coerceIn(0f, 1f)
+        }
+
     val outcome: Outcome?
         get() = Microgames.outcome(play)
 
@@ -161,8 +170,9 @@ class DailyHolder(
             val play = state.play
             if (state.phase != DailyPhase.Playing) return@update state
             val twist = plan.games[state.results.size].twist
-            val mapped = dailyInput(play, untwisted(twist, gesture)) ?: return@update state
-            state.copy(play = Microgames.handle(play, mapped))
+            val touched = state.copy(firstTouchMillis = state.firstTouchMillis ?: state.playMillis)
+            val mapped = dailyInput(play, untwisted(twist, gesture)) ?: return@update touched
+            touched.copy(play = Microgames.handle(play, mapped))
         }
     }
 
