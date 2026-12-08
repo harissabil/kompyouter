@@ -23,6 +23,7 @@ data class DailyStats(
     val played: Boolean,
     val fresh: Boolean = false,
     val guest: Boolean = false,
+    val muted: Boolean = false,
     val met: List<String> = emptyList(),
     val score: Int? = null,
     val rank: Int? = null,

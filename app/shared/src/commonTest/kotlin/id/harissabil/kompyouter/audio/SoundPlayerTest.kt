@@ -43,6 +43,25 @@ class SoundPlayerTest {
     }
 
     @Test
+    fun aPreparedTrackIsRenderedAheadAndStartsTheMomentItIsWanted() {
+        player.music(Track.Silicon)
+        framesUntil { out.loops.isNotEmpty() }
+        player.prepare(listOf(Track.Memory to 1.5f))
+        repeat(5_000) { player.renderAhead() }
+        val before = out.loops.size
+        player.music(Track.Memory, 1.5f)
+        assertEquals(before + 1, out.loops.size)
+        assertTrue(
+            renderTrack(Track.Memory, 1.5f).samples.contentEquals(
+                out.loops
+                    .last()
+                    .first
+                    ?.samples,
+            ),
+        )
+    }
+
+    @Test
     fun aTrackThatIsNotReadyRendersOverFramesAndThenStartsOnceWithTheSameSamples() {
         player.music(Track.Docks)
         assertTrue(out.loops.isEmpty())

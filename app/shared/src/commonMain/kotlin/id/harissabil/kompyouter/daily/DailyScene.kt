@@ -15,7 +15,9 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import id.harissabil.kompyouter.audio.LocalSoundPlayer
+import id.harissabil.kompyouter.audio.PlayMusic
 import id.harissabil.kompyouter.audio.SoundId
+import id.harissabil.kompyouter.audio.districtTracks
 import id.harissabil.kompyouter.core.daily.DailyPlan
 import id.harissabil.kompyouter.core.daily.DailyResult
 import id.harissabil.kompyouter.core.game.Gesture
@@ -62,6 +64,17 @@ fun DailyScene(
     LaunchedEffect(runs) { if (runs > 1) holder.onPractice() }
     val playing = state.phase == DailyPhase.Playing
     LaunchedEffect(state.results.size, playing) { if (playing) sounds.play(SoundId.GameCommand) }
+    val musicGame =
+        when (state.phase) {
+            DailyPhase.Playing, is DailyPhase.Result -> plan.games[state.results.size]
+            is DailyPhase.Between -> plan.games[state.results.size - 1]
+            DailyPhase.Finished -> null
+        }
+    PlayMusic(musicGame?.let { districtTracks(it.district).first }, musicGame?.tempo?.speed ?: 1f)
+    val between = state.phase is DailyPhase.Between
+    LaunchedEffect(between, state.results.size) {
+        if (between) sounds.playJingle(plan.games[state.results.size].tempo.speed)
+    }
     LaunchedEffect(state.outcome) {
         state.outcome?.let { sounds.play(if (it == Outcome.Won) SoundId.GameWin else SoundId.GameFail) }
     }

@@ -28,6 +28,7 @@ fun WebDailyApp() {
     var runs by remember { mutableIntStateOf(0) }
     var bonusRuns by remember { mutableIntStateOf(0) }
     var showBonus by remember { mutableStateOf(false) }
+    var muted by remember { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(Unit) {
         onStart {
             showBonus = false
@@ -37,6 +38,7 @@ fun WebDailyApp() {
             showBonus = true
             bonusRuns += 1
         }
+        onMute { muted = it }
         today = DailyJson.today(todayText().await<JsString>().toString())
     }
     val loaded = today
@@ -48,6 +50,7 @@ fun WebDailyApp() {
             showBonus = showBonus,
             onFinished = { results -> runFinished(DailyJson.request(dailyPlan(loaded), results)) },
             onBonusFinished = ::bonusFinished,
+            muted = muted ?: loaded.you.muted,
         )
         LaunchedEffect(Unit) {
             val plan = dailyPlan(loaded)
@@ -74,6 +77,9 @@ private fun bonusFinished(won: Boolean): Unit = js("window.kompyouterBonusFinish
 
 @OptIn(ExperimentalWasmJsInterop::class)
 private fun onBonus(start: () -> Unit): Unit = js("window.kompyouterBonus = start")
+
+@OptIn(ExperimentalWasmJsInterop::class)
+private fun onMute(mute: (Boolean) -> Unit): Unit = js("window.kompyouterMute = mute")
 
 @OptIn(ExperimentalWasmJsInterop::class)
 private fun onStart(start: () -> Unit): Unit = js("window.kompyouterStart = start")

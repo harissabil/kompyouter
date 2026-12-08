@@ -94,6 +94,7 @@ class SoundPlayer(
     private val renders = mutableMapOf<Playing, LoopRender>()
     private var sounding: Playing? = null
     private var wanted: Playing? = null
+    private var prepared: List<Playing> = emptyList()
     private var ahead: List<Playing> = upcoming(null)
     private var scenePaused = false
     private var appHidden = false
@@ -118,19 +119,24 @@ class SoundPlayer(
         val next = track?.let { Playing(it, if (followsTempo(it)) speed else 1f) }
         if (fromStart && next != null && next == sounding) {
             wanted = next
-            ahead = upcoming(next)
+            ahead = prepared + upcoming(next)
             loops[next]?.let { out.loop(it, keepPhase = false) }
             return
         }
         if (next == wanted) return
         wanted = next
-        ahead = upcoming(next)
+        ahead = prepared + upcoming(next)
         if (next == sounding) return
         if (next == null) {
             switch(null, null)
         } else {
             loops[next]?.let { switch(next, it) }
         }
+    }
+
+    fun prepare(tracks: List<Pair<Track, Float>>) {
+        prepared = tracks.map { (track, speed) -> Playing(track, if (followsTempo(track)) speed else 1f) }.distinct()
+        ahead = (prepared + ahead).distinct()
     }
 
     fun applyMusicVolume() = out.musicVolume(volumes().music)

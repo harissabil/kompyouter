@@ -30,9 +30,10 @@ class DailyWireTest {
     fun theGamesAPlayerHasMetAreReadByName() {
         val today =
             DailyJson.today(
-                """{"day":20800,"number":8,"players":3,"you":{"streak":0,"best":0,"played":false,"guest":false,"met":["Sweep","NotAGame","LoopCount"]}}""",
+                """{"day":20800,"number":8,"players":3,"you":{"streak":0,"best":0,"played":false,"guest":false,"muted":true,"met":["Sweep","NotAGame","LoopCount"]}}""",
             )
         assertEquals(setOf(MicrogameId.Sweep, MicrogameId.LoopCount), today?.metGames)
+        assertEquals(true, today?.you?.muted)
     }
 
     @Test

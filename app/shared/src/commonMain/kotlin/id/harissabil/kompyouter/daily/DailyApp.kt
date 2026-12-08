@@ -2,13 +2,17 @@ package id.harissabil.kompyouter.daily
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import id.harissabil.kompyouter.audio.LocalSoundPlayer
+import id.harissabil.kompyouter.audio.RenderMusicAhead
 import id.harissabil.kompyouter.audio.SoundPlayer
 import id.harissabil.kompyouter.audio.Volumes
+import id.harissabil.kompyouter.audio.districtTracks
 import id.harissabil.kompyouter.audio.rememberAudioOut
 import id.harissabil.kompyouter.core.daily.DailyBoot
 import id.harissabil.kompyouter.core.daily.DailyPlan
@@ -35,13 +39,23 @@ fun DailyApp(
     showBonus: Boolean,
     onFinished: (List<DailyResult>) -> Unit,
     onBonusFinished: (Boolean) -> Unit,
+    muted: Boolean,
 ) {
     val audioOut = rememberAudioOut()
-    val player = remember(audioOut) { SoundPlayer(audioOut) { Volumes(effects = 1f, music = 0.8f) } }
+    val silent by rememberUpdatedState(muted)
+    val player =
+        remember(audioOut) {
+            SoundPlayer(
+                audioOut,
+            ) { if (silent) Volumes(effects = 0f, music = 0f) else Volumes(effects = 1f, music = 0.8f) }
+        }
     val save = remember { GameSave(MemorySaveStore()) }
     val plan = remember(today.day) { dailyPlan(today) }
     var met by remember(today.day) { mutableStateOf(today.metGames) }
     val bonus = remember(today.day) { dailyBonus(today) }
+    RenderMusicAhead(player)
+    LaunchedEffect(plan) { player.prepare(plan.games.map { districtTracks(it.district).first to it.tempo.speed }) }
+    LaunchedEffect(muted) { player.applyMusicVolume() }
     CompositionLocalProvider(LocalSoundPlayer provides player, LocalGameSave provides save) {
         KompyouterTheme {
             if (showBonus && bonus != null && bonusRuns > 0) {
