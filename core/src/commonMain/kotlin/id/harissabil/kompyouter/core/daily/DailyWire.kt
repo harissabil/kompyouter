@@ -38,19 +38,31 @@ data class DailyToday(
     val you: DailyStats,
     val breaks: List<DailyBreakWire> = emptyList(),
     val bonus: DailyBonusWire? = null,
+    val schedule: DailyScheduleWire? = null,
 ) {
     val metGames: Set<MicrogameId>
         get() = MicrogameId.entries.filter { it.name in you.met }.toSet()
 
     val brokenDistricts: Map<District, GlitchEffect>
-        get() =
-            breaks
-                .mapNotNull { wire ->
-                    val district = District.entries.firstOrNull { it.name == wire.district }
-                    val twist = DailyBoot.twists.firstOrNull { it.name == wire.twist }
-                    if (district != null && twist != null) district to twist else null
-                }.toMap()
+        get() = brokenOf(breaks)
+
+    val breakSchedule: Schedule?
+        get() = schedule?.let { wire -> Schedule(wire.from, wire.breaks.map(::brokenOf)) }
 }
+
+@Serializable
+data class DailyScheduleWire(
+    val from: Long,
+    val breaks: List<List<DailyBreakWire>>,
+)
+
+private fun brokenOf(breaks: List<DailyBreakWire>): Map<District, GlitchEffect> =
+    breaks
+        .mapNotNull { wire ->
+            val district = District.entries.firstOrNull { it.name == wire.district }
+            val twist = DailyBoot.twists.firstOrNull { it.name == wire.twist }
+            if (district != null && twist != null) district to twist else null
+        }.toMap()
 
 @Serializable
 data class DailyBreakWire(

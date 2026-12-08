@@ -31,7 +31,8 @@ import id.harissabil.kompyouter.theme.KompyouterTheme
 private val portraitPools =
     DailyBoot.pool.mapValues { (_, games) -> games.filter { it in portraitGames }.ifEmpty { portraitGames.toList() } }
 
-fun dailyPlan(today: DailyToday): DailyPlan = DailyBoot.plan(today.day, portraitPools, today.brokenDistricts)
+fun dailyPlan(today: DailyToday): DailyPlan =
+    DailyBoot.plan(today.day, portraitPools, today.brokenDistricts, today.breakSchedule)
 
 private const val GAME_MUSIC = 0.8f
 private const val MENU_MUSIC = 0.35f
@@ -69,8 +70,8 @@ fun DailyApp(
         player.prepare(plan.games.map { districtTracks(it.district).first to it.tempo.speed } + (Track.Map to 1f))
     }
     LaunchedEffect(muted, menu) { player.applyMusicVolume() }
-    if (menu) PlayMusic(Track.Map)
     CompositionLocalProvider(LocalSoundPlayer provides player, LocalGameSave provides save) {
+        if (menu) PlayMusic(Track.Map)
         KompyouterTheme {
             if (showBonus && bonus != null && bonusRuns > 0) {
                 DailyScene(

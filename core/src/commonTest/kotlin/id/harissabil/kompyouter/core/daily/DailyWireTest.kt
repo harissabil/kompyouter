@@ -27,6 +27,20 @@ class DailyWireTest {
     }
 
     @Test
+    fun theBreakScheduleIsReadDayByDayAndUnknownNamesAreSkipped() {
+        val today =
+            DailyJson.today(
+                """{"day":20797,"number":4,"players":0,"you":{"streak":0,"best":0,"played":false},"schedule":{"from":20795,"breaks":[[{"district":"OsDiner","twist":"Blink"}],[],[{"district":"Nowhere","twist":"Blink"},{"district":"MemoryLane","twist":"UpsideDown"}]]}}""",
+            )
+        val schedule = today?.breakSchedule
+        assertEquals(20795L, schedule?.from)
+        assertEquals(mapOf(District.OsDiner to GlitchEffect.Blink), schedule?.breaksOn(20795))
+        assertEquals(emptyMap(), schedule?.breaksOn(20796))
+        assertEquals(mapOf(District.MemoryLane to GlitchEffect.UpsideDown), schedule?.breaksOn(20797))
+        assertEquals(emptyMap(), schedule?.breaksOn(20798))
+    }
+
+    @Test
     fun theGamesAPlayerHasMetAreReadByName() {
         val today =
             DailyJson.today(

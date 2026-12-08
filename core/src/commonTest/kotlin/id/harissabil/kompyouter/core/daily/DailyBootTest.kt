@@ -1,8 +1,10 @@
 package id.harissabil.kompyouter.core.daily
 
 import id.harissabil.kompyouter.core.game.District
+import id.harissabil.kompyouter.core.game.GlitchEffect
 import id.harissabil.kompyouter.core.game.Level
 import id.harissabil.kompyouter.core.game.Outcome
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -10,6 +12,22 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 const val SUNDAY = 20_793L
+
+private const val SCHEDULE_DAYS = 120
+
+private fun randomSchedule(from: Long): Schedule {
+    val random = Random(from)
+    val fair = DailyBoot.fairBreaks(DailyBoot.pool)
+    return Schedule(
+        from,
+        List(SCHEDULE_DAYS + 1) {
+            fair.keys
+                .shuffled(random)
+                .take(random.nextInt(1, 3))
+                .associateWith { district -> fair.getValue(district).random(random) }
+        },
+    )
+}
 
 class DailyBootTest {
     private val day = SUNDAY + 6
@@ -121,5 +139,51 @@ class DailyBootTest {
         val sunday = DailyBoot.plan(SUNDAY, DailyBoot.pool)
         val oneWinNoTimeLeft = listOf(DailyResult(Outcome.Won, 0)) + List(4) { DailyResult(Outcome.Lost, 0) }
         assertEquals(150, DailyBoot.total(sunday, oneWinNoTimeLeft))
+    }
+
+    @Test
+    fun noDistrictRepeatsYesterdaysGameAndATwistOnlyDropsWhenItsOnlyFairGameWasYesterdays() {
+        val schedule = randomSchedule(day)
+        val plans = (day until day + SCHEDULE_DAYS).map { DailyBoot.plan(it, DailyBoot.pool, schedule = schedule) }
+        val repeats = mutableListOf<String>()
+        val dropped = mutableListOf<String>()
+        plans.zipWithNext { yesterday, today ->
+            if (DailyBoot.featured(today.day) != null) return@zipWithNext
+            today.games.forEach { game ->
+                val before = yesterday.games.filter { it.district == game.district }.map { it.id }
+                if (before.size == 1 && game.id in before) repeats += "${today.day} ${game.district} ${game.id}"
+                val twist: GlitchEffect? = schedule.breaksOn(today.day)[game.district]
+                val fairGames = DailyBoot.pool.getValue(game.district).filter { twist?.fairOn(it) == true }
+                if (twist != null && game.twist == null && (fairGames - before.toSet()).isNotEmpty()) {
+                    dropped += "${today.day} ${game.district} $twist"
+                }
+            }
+        }
+        assertEquals(emptyList(), repeats)
+        assertEquals(emptyList(), dropped)
+    }
+
+    @Test
+    fun theScheduleStartAndEarlierDaysKeepTheGamesTheyAlwaysHad() {
+        val schedule = randomSchedule(day)
+        assertEquals(
+            DailyBoot.plan(day, DailyBoot.pool, schedule.breaksOn(day)),
+            DailyBoot.plan(day, DailyBoot.pool, schedule = schedule),
+        )
+        assertEquals(
+            DailyBoot.plan(day - 3, DailyBoot.pool),
+            DailyBoot.plan(day - 3, DailyBoot.pool, schedule = schedule),
+        )
+    }
+
+    @Test
+    fun aDaysRunDoesNotChangeAsTheScheduleGrows() {
+        val long = randomSchedule(day)
+        val target = day + 30
+        val short = Schedule(long.from, long.breaks.take((target - day + 2).toInt()))
+        assertEquals(
+            DailyBoot.plan(target, DailyBoot.pool, schedule = long),
+            DailyBoot.plan(target, DailyBoot.pool, schedule = short),
+        )
     }
 }

@@ -49,6 +49,13 @@ enum class Difficulty(
     }
 }
 
+data class Schedule(
+    val from: Long,
+    val breaks: List<Map<District, GlitchEffect>>,
+) {
+    fun breaksOn(day: Long): Map<District, GlitchEffect> = breaks.getOrElse((day - from).toInt()) { emptyMap() }
+}
+
 data class DailyResult(
     val outcome: Outcome,
     val millisLeft: Long,
@@ -87,6 +94,26 @@ object DailyBoot {
         day: Long,
         pools: Map<District, List<MicrogameId>>,
         breaks: Map<District, GlitchEffect> = emptyMap(),
+        schedule: Schedule? = null,
+    ): DailyPlan {
+        if (schedule == null || day < schedule.from) {
+            return planned(day, pools, breaks, previous = null, next = emptyMap())
+        }
+        val start = planned(schedule.from, pools, schedule.breaksOn(schedule.from), previous = null, next = emptyMap())
+        if (day == schedule.from) return start
+        var previous = start
+        for (earlier in schedule.from + 1 until day) {
+            previous = planned(earlier, pools, schedule.breaksOn(earlier), previous, schedule.breaksOn(earlier + 1))
+        }
+        return planned(day, pools, schedule.breaksOn(day), previous, schedule.breaksOn(day + 1))
+    }
+
+    private fun planned(
+        day: Long,
+        pools: Map<District, List<MicrogameId>>,
+        breaks: Map<District, GlitchEffect>,
+        previous: DailyPlan?,
+        next: Map<District, GlitchEffect>,
     ): DailyPlan {
         val random = Random(day * DAY_SEED)
         val difficulty = Difficulty.of(day)
@@ -99,7 +126,20 @@ object DailyBoot {
                 val id =
                     featuredGames?.let { it[index % it.size] }
                         ?: pools.getValue(district).let { all ->
-                            val choices = all.filter { twist?.fairOn(it) == true }.ifEmpty { all }
+                            val yesterday =
+                                previous
+                                    ?.games
+                                    .orEmpty()
+                                    .filter { it.district == district }
+                                    .map { it.id }
+                            val forcedTomorrow =
+                                next[district]?.takeIf { it in twists }?.let { all.filter(it::fairOn).singleOrNull() }
+                            val fresh = (all - yesterday.toSet()).ifEmpty { all }
+                            val fair = fresh.filter { twist?.fairOn(it) == true }
+                            val choices =
+                                (fair - setOfNotNull(forcedTomorrow))
+                                    .ifEmpty { fair }
+                                    .ifEmpty { (fresh - setOfNotNull(forcedTomorrow)).ifEmpty { fresh } }
                             choices[random.nextInt(choices.size)]
                         }
                 DailyGame(
