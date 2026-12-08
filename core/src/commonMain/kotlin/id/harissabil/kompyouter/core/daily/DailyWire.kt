@@ -36,12 +36,8 @@ data class DailyToday(
     val players: Int,
     val you: DailyStats,
     val breaks: List<DailyBreakWire> = emptyList(),
-    val testGame: String? = null,
     val bonus: DailyBonusWire? = null,
 ) {
-    val forcedGame: MicrogameId?
-        get() = MicrogameId.entries.firstOrNull { it.name == testGame }
-
     val metGames: Set<MicrogameId>
         get() = MicrogameId.entries.filter { it.name in you.met }.toSet()
 

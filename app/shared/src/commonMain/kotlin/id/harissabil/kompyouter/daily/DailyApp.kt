@@ -25,11 +25,7 @@ import id.harissabil.kompyouter.theme.KompyouterTheme
 private val portraitPools =
     DailyBoot.pool.mapValues { (_, games) -> games.filter { it in portraitGames }.ifEmpty { portraitGames.toList() } }
 
-fun dailyPlan(today: DailyToday): DailyPlan {
-    val forced = today.forcedGame?.takeIf { it in portraitGames }
-    val pools = forced?.let { game -> portraitPools + (Microgames.districtOf(game) to listOf(game)) } ?: portraitPools
-    return DailyBoot.plan(today.day, pools, today.brokenDistricts)
-}
+fun dailyPlan(today: DailyToday): DailyPlan = DailyBoot.plan(today.day, portraitPools, today.brokenDistricts)
 
 @Composable
 fun DailyApp(
