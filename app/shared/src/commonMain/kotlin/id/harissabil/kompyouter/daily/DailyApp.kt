@@ -9,8 +9,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import id.harissabil.kompyouter.audio.LocalSoundPlayer
+import id.harissabil.kompyouter.audio.PlayMusic
 import id.harissabil.kompyouter.audio.RenderMusicAhead
 import id.harissabil.kompyouter.audio.SoundPlayer
+import id.harissabil.kompyouter.audio.Track
 import id.harissabil.kompyouter.audio.Volumes
 import id.harissabil.kompyouter.audio.districtTracks
 import id.harissabil.kompyouter.audio.rememberAudioOut
@@ -31,6 +33,9 @@ private val portraitPools =
 
 fun dailyPlan(today: DailyToday): DailyPlan = DailyBoot.plan(today.day, portraitPools, today.brokenDistricts)
 
+private const val GAME_MUSIC = 0.8f
+private const val MENU_MUSIC = 0.35f
+
 @Composable
 fun DailyApp(
     today: DailyToday,
@@ -40,22 +45,31 @@ fun DailyApp(
     onFinished: (List<DailyResult>) -> Unit,
     onBonusFinished: (Boolean) -> Unit,
     muted: Boolean,
+    menu: Boolean,
 ) {
     val audioOut = rememberAudioOut()
     val silent by rememberUpdatedState(muted)
+    val onMenu by rememberUpdatedState(menu)
     val player =
         remember(audioOut) {
-            SoundPlayer(
-                audioOut,
-            ) { if (silent) Volumes(effects = 0f, music = 0f) else Volumes(effects = 1f, music = 0.8f) }
+            SoundPlayer(audioOut) {
+                when {
+                    silent -> Volumes(effects = 0f, music = 0f)
+                    onMenu -> Volumes(effects = 1f, music = MENU_MUSIC)
+                    else -> Volumes(effects = 1f, music = GAME_MUSIC)
+                }
+            }
         }
     val save = remember { GameSave(MemorySaveStore()) }
     val plan = remember(today.day) { dailyPlan(today) }
     var met by remember(today.day) { mutableStateOf(today.metGames) }
     val bonus = remember(today.day) { dailyBonus(today) }
     RenderMusicAhead(player)
-    LaunchedEffect(plan) { player.prepare(plan.games.map { districtTracks(it.district).first to it.tempo.speed }) }
-    LaunchedEffect(muted) { player.applyMusicVolume() }
+    LaunchedEffect(plan) {
+        player.prepare(plan.games.map { districtTracks(it.district).first to it.tempo.speed } + (Track.Map to 1f))
+    }
+    LaunchedEffect(muted, menu) { player.applyMusicVolume() }
+    if (menu) PlayMusic(Track.Map)
     CompositionLocalProvider(LocalSoundPlayer provides player, LocalGameSave provides save) {
         KompyouterTheme {
             if (showBonus && bonus != null && bonusRuns > 0) {
