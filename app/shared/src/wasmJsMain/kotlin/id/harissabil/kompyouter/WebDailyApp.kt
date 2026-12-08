@@ -11,6 +11,7 @@ import id.harissabil.kompyouter.core.daily.DailyJson
 import id.harissabil.kompyouter.core.daily.DailyToday
 import id.harissabil.kompyouter.daily.DailyApp
 import id.harissabil.kompyouter.daily.dailyPlan
+import id.harissabil.kompyouter.theme.KompyouterTheme
 import kompyouter.app.shared.generated.resources.Res
 import kompyouter.app.shared.generated.resources.baloo_2
 import kompyouter.app.shared.generated.resources.lilita_one
@@ -45,6 +46,7 @@ fun WebDailyApp() {
     }
     val loaded = today
     if (loaded != null && fonts.all { it.value != null }) {
+        KompyouterTheme { ProvideCardArt() }
         DailyApp(
             today = loaded,
             runs = runs,
